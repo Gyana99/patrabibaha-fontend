@@ -1,0 +1,71 @@
+<div class="pb-page">
+  <header class="pb-page-head pb-container">
+    <span class="pb-eyebrow">Success stories</span>
+    <h1>{{ isDetail && maritalstatus.length ? maritalstatus[0].login_name + ' & ' + maritalstatus[0].partner_name : 'Couples who found each other' }}</h1>
+    <p *ngIf="!isDetail">Real stories from Patarabibaha members who began their journey together.</p>
+  </header>
+
+  <div class="pb-container">
+    <!-- Loading -->
+    <div class="pb-stories" *ngIf="loading" aria-busy="true" aria-label="Loading stories">
+      <div class="pb-skeleton-card" *ngFor="let s of [1, 2, 3]">
+        <div class="pb-skeleton" style="aspect-ratio: 4 / 3"></div>
+        <div class="pb-skeleton-card__body">
+          <div class="pb-skeleton" style="height: 18px; width: 70%"></div>
+          <div class="pb-skeleton" style="height: 12px"></div>
+          <div class="pb-skeleton" style="height: 12px; width: 60%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div class="pb-empty" *ngIf="!loading && !maritalstatus.length">
+      <span class="pb-empty__icon" aria-hidden="true"><i class="fa-regular fa-heart"></i></span>
+      <h3>{{ isDetail ? 'Story not found' : 'No stories yet' }}</h3>
+      <p>{{ isDetail ? 'This story may have been removed.' : 'Success stories shared by our members will appear here.' }}</p>
+      <a *ngIf="isDetail" class="pb-btn pb-btn--secondary mt-2" routerLink="/success_story">All stories</a>
+    </div>
+
+    <!-- Detail -->
+    <article class="pb-story-detail pb-card" *ngIf="!loading && isDetail && maritalstatus.length">
+      <ng-container *ngFor="let story of maritalstatus">
+        <figure class="pb-story-detail__media">
+          <img [src]="url + story.wedding_photo" [alt]="story.login_name + ' and ' + story.partner_name + ' wedding photo'"
+            onerror="this.onerror=null;this.src='assets/img/6635100_3344439_cover.jpg'" />
+        </figure>
+        <div class="pb-story-detail__body">
+          <ul class="pb-story-detail__dates">
+            <li *ngIf="story.ring_exchange_date"><i class="fa-regular fa-gem" aria-hidden="true"></i> Ring exchange {{ story.ring_exchange_date | date: 'd MMM yyyy' }}</li>
+            <li *ngIf="story.marriage_date"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Married {{ story.marriage_date | date: 'd MMM yyyy' }}</li>
+          </ul>
+          <section *ngIf="story.how_we_met"><h2>How we met</h2><p>{{ story.how_we_met }}</p></section>
+          <section *ngIf="story.the_proposal"><h2>The proposal</h2><p>{{ story.the_proposal }}</p></section>
+          <section *ngIf="story.our_wedding_day"><h2>Our wedding day</h2><p>{{ story.our_wedding_day }}</p></section>
+          <section *ngIf="story.life_after_marriage"><h2>Life after marriage</h2><p>{{ story.life_after_marriage }}</p></section>
+          <a class="pb-btn pb-btn--secondary" routerLink="/success_story"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All stories</a>
+        </div>
+      </ng-container>
+    </article>
+
+    <!-- List -->
+    <div class="pb-stories" *ngIf="!loading && !isDetail && maritalstatus.length">
+      <article class="pb-story-card" *ngFor="let story of maritalstatus">
+        <a class="pb-story-card__media" [routerLink]="['/success_story', story.id]" tabindex="-1" aria-hidden="true">
+          <img [src]="url + story.wedding_photo" alt="" loading="lazy"
+            onerror="this.onerror=null;this.src='assets/img/6635100_3344439_cover.jpg'" />
+        </a>
+        <div class="pb-story-card__body">
+          <h2>{{ story.login_name }} &amp; {{ story.partner_name }}</h2>
+          <p class="pb-story-card__date" *ngIf="story.marriage_date">Married {{ story.marriage_date | date: 'MMM yyyy' }}</p>
+          <p class="pb-story-card__text">{{ story.life_after_marriage || story.how_we_met || story.our_wedding_day }}</p>
+          <a class="pb-link" [routerLink]="['/success_story', story.id]">Read their story <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+      </article>
+    </div>
+
+    <div class="pb-stories-cta" *ngIf="!loading">
+      <p>Found your partner on Patarabibaha?</p>
+      <a class="pb-btn pb-btn--primary" routerLink="/add_success_story">Share your story</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+.payment-img-holder {
+  img {
+
+    border-radius: 15px;
+    // box-shadow: rgba(50, 50, 93, 0.25) 0px 50px 100px -20px,
+    //   rgba(66, 71, 71, 0.3) 0px 30px 60px -30px;
+      box-shadow: rgba(66, 71, 71, 0.15) 0px 5px 15px 0px;
+  }
+}
+.contact-information {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .plan-information-holder{
+    // box-shadow: rgba(66, 71, 71, 0.15) 0px 5px 15px 0px;
+    border-radius: 15px;
+    padding: 12px;
+    // width: 350px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }

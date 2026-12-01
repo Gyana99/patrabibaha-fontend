@@ -1,0 +1,220 @@
+<!-- ================= HERO ================= -->
+<section class="pb-hero" aria-labelledby="hero-title">
+  <div class="pb-container pb-hero__grid">
+    <div class="pb-hero__copy pb-reveal">
+      <span class="pb-eyebrow">Patarabibaha Matrimony</span>
+      <h1 id="hero-title" class="pb-hero__title">
+        Find Your Perfect <span>Life Partner</span>
+      </h1>
+      <p class="pb-hero__lead">
+        Begin your beautiful journey with Patarabibaha and discover meaningful connections
+        built on trust, tradition, and compatibility.
+      </p>
+      <div class="pb-hero__actions">
+        <button type="button" class="pb-btn pb-btn--primary pb-btn--lg" (click)="openAuth(false)">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Register Free
+        </button>
+        <button type="button" class="pb-btn pb-btn--secondary pb-btn--lg" (click)="openAuth(true)">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Find Your Match
+        </button>
+      </div>
+      <ul class="pb-hero__trust" aria-label="Why members trust us">
+        <li><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Admin-approved profiles</li>
+        <li><i class="fa-solid fa-lock" aria-hidden="true"></i> Privacy controls</li>
+        <li><i class="fa-solid fa-star-and-crescent" aria-hidden="true"></i> Horoscope support</li>
+      </ul>
+
+    </div>
+
+    <!-- Account panel -->
+    <div id="account" class="pb-hero__panel pb-reveal pb-reveal--d1" *ngIf="!isLogin">
+      <div class="pb-card pb-auth-card">
+        <div class="pb-segmented" role="tablist" aria-label="Account">
+          <button type="button" role="tab" id="tab-register" class="pb-segmented__tab"
+            [attr.aria-selected]="!signAndRegisterBtnClick" aria-controls="panel-auth"
+            (click)="signAndRegisterBtnClick = false">Register</button>
+          <button type="button" role="tab" id="tab-login" class="pb-segmented__tab"
+            [attr.aria-selected]="signAndRegisterBtnClick" aria-controls="panel-auth"
+            (click)="signAndRegisterBtnClick = true">Sign In</button>
+        </div>
+        <div id="panel-auth" role="tabpanel" class="pb-auth-card__body"
+          [attr.aria-labelledby]="signAndRegisterBtnClick ? 'tab-login' : 'tab-register'">
+          <ng-container *ngIf="signAndRegisterBtnClick">
+            <div class="pb-fade"><app-login></app-login></div>
+          </ng-container>
+          <ng-container *ngIf="!signAndRegisterBtnClick">
+            <div class="pb-fade"><app-register></app-register></div>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+
+    <figure class="pb-hero__art">
+      <img src="assets/img/6635100_3344439.jpg" alt="Illustration of a bride and groom embracing within a floral heart"
+          width="560" height="560" fetchpriority="high" decoding="async" />
+    </figure>
+  </div>
+</section>
+
+<!-- ================= TOP ADVERTISEMENTS (dynamic) ================= -->
+<section class="pb-section--tight" *ngIf="adv1?.length" aria-label="Featured announcements">
+  <div class="pb-container">
+    <div class="pb-ad">
+      <owl-carousel-o [options]="customOptionsadv">
+        <ng-container *ngFor="let ad of adv1">
+          <ng-template carouselSlide>
+            <img [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('top', ad)" />
+          </ng-template>
+        </ng-container>
+      </owl-carousel-o>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section class="pb-section" aria-labelledby="how-title">
+  <div class="pb-container">
+    <header class="pb-section-head">
+      <span class="pb-eyebrow">How it works</span>
+      <h2 id="how-title" class="pb-section-title">Three simple steps to your match</h2>
+      <p class="pb-section-lead">A guided, family-friendly process from sign-up to your first conversation.</p>
+    </header>
+    <ol class="pb-steps-cards">
+      <li class="pb-card pb-card--hover">
+        <span class="pb-icon-disc"><i class="fa-regular fa-id-card" aria-hidden="true"></i></span>
+        <span class="pb-steps-cards__num">01</span>
+        <h3>Create your profile</h3>
+        <p>Register free and add your personal, family, career and horoscope details with photos.</p>
+      </li>
+      <li class="pb-card pb-card--hover">
+        <span class="pb-icon-disc"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></span>
+        <span class="pb-steps-cards__num">02</span>
+        <h3>Find suitable matches</h3>
+        <p>Get recommended and perfect matches, or search by community, location, ID and keywords.</p>
+      </li>
+      <li class="pb-card pb-card--hover">
+        <span class="pb-icon-disc"><i class="fa-regular fa-comments" aria-hidden="true"></i></span>
+        <span class="pb-steps-cards__num">03</span>
+        <h3>Connect with your partner</h3>
+        <p>Send requests, shortlist profiles and chat securely once you are ready to take the next step.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= WHY CHOOSE ================= -->
+<section class="pb-section pb-section--soft" aria-labelledby="why-title">
+  <div class="pb-container pb-why">
+    <div class="pb-why__intro">
+      <span class="pb-eyebrow">Why Patarabibaha</span>
+      <h2 id="why-title" class="pb-section-title">Built around trust, privacy and tradition</h2>
+      <p class="pb-section-lead">
+        Every feature is designed to help families search with confidence while keeping
+        personal information protected.
+      </p>
+      <button type="button" class="pb-btn pb-btn--primary" (click)="openAuth(false)">Create My Profile</button>
+    </div>
+    <ul class="pb-why__list">
+      <li>
+        <span class="pb-icon-disc"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
+        <div><h3>Profile verification</h3><p>Profiles are reviewed and approved by our team, with ID proof upload supported.</p></div>
+      </li>
+      <li>
+        <span class="pb-icon-disc"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
+        <div><h3>Privacy controls</h3><p>Choose public or private visibility. Contact details are shared only as your membership allows.</p></div>
+      </li>
+      <li>
+        <span class="pb-icon-disc"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span>
+        <div><h3>Personalised search</h3><p>Partner preferences power recommended, community and perfect-match suggestions.</p></div>
+      </li>
+      <li>
+        <span class="pb-icon-disc"><i class="fa-solid fa-moon" aria-hidden="true"></i></span>
+        <div><h3>Horoscope friendly</h3><p>Add horoscope details or upload your kundali for families who value it.</p></div>
+      </li>
+      <li>
+        <span class="pb-icon-disc"><i class="fa-solid fa-headset" aria-hidden="true"></i></span>
+        <div><h3>Helpful support</h3><p>Reach our team through the contact page or WhatsApp whenever you need help.</p></div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= SUCCESS STORIES (dynamic) ================= -->
+<section class="pb-section" aria-labelledby="stories-title" *ngIf="maritalstatus?.length">
+  <div class="pb-container">
+    <header class="pb-section-head">
+      <span class="pb-eyebrow">Success stories</span>
+      <h2 id="stories-title" class="pb-section-title">Couples who found each other here</h2>
+    </header>
+    <div class="pb-story-grid">
+      <article class="pb-story" *ngFor="let story of maritalstatus">
+        <a class="pb-story__media" [routerLink]="['/success_story', story.id]" tabindex="-1" aria-hidden="true">
+          <img [src]="urlsstory + story.wedding_photo" alt="" loading="lazy" width="400" height="300"
+            onerror="this.onerror=null;this.src='assets/img/6635100_3344439_cover.jpg'" />
+        </a>
+        <div class="pb-story__body">
+          <h3>{{ story.login_name }} &amp; {{ story.partner_name }}</h3>
+          <p *ngIf="story.marriage_date" class="pb-story__date">
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i> Married {{ story.marriage_date | date: 'MMM yyyy' }}
+          </p>
+          <p class="pb-story__text">{{ story.how_we_met || story.our_wedding_day || story.the_proposal }}</p>
+          <a class="pb-link" [routerLink]="['/success_story', story.id]">
+            Read more <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MEMBERSHIP PREVIEW (dynamic) ================= -->
+<section class="pb-section pb-section--soft" aria-labelledby="plans-title" *ngIf="plans?.length">
+  <div class="pb-container">
+    <header class="pb-section-head">
+      <span class="pb-eyebrow">Membership</span>
+      <h2 id="plans-title" class="pb-section-title">Choose a plan that suits your search</h2>
+      <p class="pb-section-lead">Upgrade any time to view contacts, send messages and unlock horoscopes.</p>
+    </header>
+    <app-plan-cards class="pb-home-plans" [plans]="plans" [limit]="4"></app-plan-cards>
+    <div class="text-center mt-4">
+      <a class="pb-btn pb-btn--outline" routerLink="/subscription/plan">Compare all plans</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BOTTOM ADVERTISEMENTS (dynamic) ================= -->
+<section class="pb-section--tight" *ngIf="adv2?.length" aria-label="More announcements">
+  <div class="pb-container">
+    <div class="pb-ad">
+      <owl-carousel-o [options]="customOptionsadv">
+        <ng-container *ngFor="let ad of adv2">
+          <ng-template carouselSlide>
+            <img [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('bottom', ad)" />
+          </ng-template>
+        </ng-container>
+      </owl-carousel-o>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FINAL CTA ================= -->
+<section class="pb-section" aria-labelledby="cta-title">
+  <div class="pb-container">
+    <div class="pb-cta">
+      <div>
+        <h2 id="cta-title">Your story could be next</h2>
+        <p>Create your free Patarabibaha profile today and start meeting compatible matches.</p>
+      </div>
+      <div class="pb-cta__actions">
+        <button type="button" class="pb-btn pb-btn--lg pb-cta__btn" (click)="openAuth(false)">Register Free</button>
+        <button type="button" class="pb-btn pb-btn--lg pb-btn--ghost pb-cta__ghost" (click)="openAuth(true)">Sign In</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WhatsApp help -->
+<a *ngIf="whatsapp" class="pb-whatsapp" [href]="'https://wa.me/' + whatsapp + '?text=Hi'" target="_blank"
+  rel="noopener noreferrer" aria-label="Chat with us on WhatsApp">
+  <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+</a>

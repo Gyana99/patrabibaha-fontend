@@ -1,0 +1,62 @@
+<section class="pb-matches" [attr.aria-label]="sectionName">
+  <div class="pb-bar" *ngIf="sectionNameRequired">
+    <h2>{{ sectionName }} <span class="pb-badge pb-badge--muted">{{ matchUserList.length }}</span></h2>
+  </div>
+
+  <!-- Loading skeletons -->
+  <div [ngClass]="sideScollView ? 'pb-rail' : 'pb-profile-grid'" *ngIf="loadingSkeltonLoader" aria-busy="true" aria-label="Loading profiles">
+    <div class="pb-skeleton-card" *ngFor="let s of [1, 2, 3, 4]">
+      <div class="pb-skeleton" style="aspect-ratio: 4 / 5"></div>
+      <div class="pb-skeleton-card__body">
+        <div class="pb-skeleton" style="height: 16px; width: 70%"></div>
+        <div class="pb-skeleton" style="height: 12px; width: 50%"></div>
+        <div class="pb-skeleton" style="height: 38px; margin-top: 6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profiles -->
+  <div [ngClass]="sideScollView ? 'pb-rail' : 'pb-profile-grid'" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0">
+    <article class="pb-profile-card" *ngFor="let profile of matchUserList; let i = index">
+      <a class="pb-profile-card__media" [routerLink]="'/v1/member-profile/' + profile?.user_id || profile?.auth_ID"
+        [attr.aria-label]="'View profile ' + (profile?.user_id || profile?.auth_ID)">
+        <img [src]="imgURL + profile?.user_profile_image" alt="" loading="lazy" width="320" height="400"
+          onerror="this.onerror=null;this.src='assets/img/no_profile_picture_found.jpg'" />
+        <span class="pb-profile-card__badges">
+          <span class="pb-badge pb-badge--gold" *ngIf="!['Free', '', null].includes(profile?.user_membership_plan_type)">
+            <i class="fa-solid fa-crown" aria-hidden="true"></i> Premium
+          </span>
+        </span>
+      </a>
+      <div class="pb-profile-card__body">
+        <h3 class="pb-profile-card__name" [title]="profile?.user_id || profile?.auth_ID">{{ profile?.user_id || profile?.auth_ID }}</h3>
+        <p class="pb-profile-card__meta">
+          <ng-container *ngIf="profile?.user_dob">{{ profile?.user_dob | age }} yrs</ng-container>
+          <ng-container *ngIf="profile?.user_height"> · {{ hight(profile?.user_height) }}</ng-container>
+        </p>
+        <p class="pb-profile-card__meta" *ngIf="profile?.user_occupation || profile?.user_caste">
+          {{ profile?.user_occupation }}<ng-container *ngIf="profile?.user_occupation && profile?.user_caste"> · </ng-container>{{ profile?.user_caste }}
+        </p>
+        <p class="pb-profile-card__meta" *ngIf="profile?.user_Permanent_state">
+          <i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ profile?.user_Permanent_state }}
+        </p>
+        <div class="pb-profile-card__actions">
+          <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + profile?.auth_ID">View Profile</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="pb-matches__more" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0 && link">
+    <a [routerLink]="'/v1/search_match/' + link" class="pb-btn pb-btn--outline pb-btn--sm">
+      See all <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  </div>
+
+  <div class="pb-empty" *ngIf="!loadingSkeltonLoader && matchUserList.length == 0">
+    <span class="pb-empty__icon" aria-hidden="true"><i class="fa-regular fa-face-smile"></i></span>
+    <h3>No profiles here yet</h3>
+    <p>Update your partner preferences to see more matches.</p>
+    <a class="pb-btn pb-btn--secondary pb-btn--sm mt-1" routerLink="/v1/my-preference">Edit preferences</a>
+  </div>
+</section>

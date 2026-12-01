@@ -1,0 +1,16 @@
+<div class="pb-page">
+  <header class="pb-page-head pb-container">
+    <span class="pb-eyebrow">Membership plans</span>
+    <h1>Choose the plan that suits your search</h1>
+    <p>Upgrade to view contact details, send more messages and unlock horoscopes. Plans are activated after payment confirmation.</p>
+  </header>
+  <div class="pb-container">
+    <app-plan-cards *ngIf="plan?.length" [plans]="plan"></app-plan-cards>
+    <div class="pb-empty" *ngIf="plan && !plan.length">
+      <span class="pb-empty__icon" aria-hidden="true"><i class="fa-regular fa-gem"></i></span>
+      <h3>No plans available right now</h3>
+      <p>Please check back soon or contact our team for help.</p>
+      <a class="pb-btn pb-btn--secondary mt-2" routerLink="/contact-us">Contact Us</a>
+    </div>
+  </div>
+</div>

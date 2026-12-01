@@ -1,0 +1,91 @@
+.pb-stories {
+  display: grid;
+  gap: clamp(16px, 2.4vw, 26px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+
+.pb-story-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  &:hover { transform: translateY(-4px); box-shadow: var(--shadow-raised-lg); }
+
+  &__media {
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: #ececec;
+    img { display: block !important; width: 100%; height: 100%; object-fit: cover; }
+  }
+  &__body { display: flex; flex-direction: column; gap: 6px; padding: 16px; flex: 1; }
+  h2 { margin: 0; font-size: 1.125rem; }
+  &__date { margin: 0; color: var(--gold); font-size: 0.8125rem; font-weight: 600; }
+  &__text {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pb-link { margin-top: auto; align-self: flex-start; padding-left: 0; }
+}
+
+.pb-story-detail {
+  display: grid;
+  gap: clamp(18px, 3vw, 32px);
+  max-width: 1040px;
+  margin: 0 auto;
+  @media (min-width: 900px) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; }
+
+  &__media {
+    margin: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-raised);
+    img { display: block !important; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+    @media (min-width: 900px) { position: sticky; top: 110px; }
+  }
+  &__body {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+    h2 { margin: 0 0 6px; font-size: 1.125rem; color: var(--primary-dark); }
+    p { margin: 0; line-height: 1.75; }
+    .pb-btn { justify-self: start; }
+  }
+  &__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--background);
+      box-shadow: var(--shadow-inset-sm);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    i { color: var(--primary); }
+  }
+}
+
+.pb-stories-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  margin-top: clamp(28px, 5vw, 48px);
+  p { margin: 0; font-weight: 600; }
+}

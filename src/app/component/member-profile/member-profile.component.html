@@ -1,0 +1,434 @@
+<div class="pb-mp-top">
+  <!-- Photo gallery (plan-gated) -->
+  <section class="pb-mp-gallery pb-card" aria-label="Profile photos">
+    <ng-container *ngxPermissionsOnly="'PROFILE_PHOTO'; else noAccess">
+      <div id="carouselExampleIndicators" class="carousel slide pb-mp-carousel">
+        <div class="pb-mp-stats" aria-label="Profile stats">
+          <span title="Profile views"><i class="fa-regular fa-eye" aria-hidden="true"></i> {{ profileviewcount || 0 }}</span>
+          <span title="Likes"><i class="fa-regular fa-thumbs-up" aria-hidden="true"></i> {{ likecount || 0 }}</span>
+        </div>
+        <div class="carousel-inner">
+          <div class="carousel-item" *ngFor="let data of filteredArray; let i = index" [class.active]="i === 0">
+            <img [src]="imgURL + data.user_profile_images" class="d-block w-100" [alt]="'Profile photo ' + (i + 1)"
+              onerror="this.onerror=null;this.src='assets/img/no_profile_picture_found.jpg'" />
+            <img *ngIf="watermarkimg" [src]="watermarkimg" alt="" class="watermark_img" aria-hidden="true" />
+          </div>
+          <div class="carousel-item active" *ngIf="!filteredArray?.length">
+            <img src="assets/img/no_profile_picture_found.jpg" class="d-block w-100" alt="No photo uploaded" />
+          </div>
+        </div>
+        <ng-container *ngIf="(filteredArray?.length || 0) > 1">
+          <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="prev">
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Previous photo</span>
+          </button>
+          <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide="next">
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span class="visually-hidden">Next photo</span>
+          </button>
+          <div class="carousel-indicators">
+            <button *ngFor="let data of filteredArray; let i = index" type="button" data-bs-target="#carouselExampleIndicators"
+              [attr.data-bs-slide-to]="i" [class.active]="i === 0" [attr.aria-current]="i === 0 ? 'true' : null"
+              [attr.aria-label]="'Photo ' + (i + 1)"></button>
+          </div>
+        </ng-container>
+      </div>
+    </ng-container>
+    <ng-template #noAccess>
+      <div class="pb-empty">
+        <span class="pb-empty__icon" aria-hidden="true"><i class="fa-regular fa-images"></i></span>
+        <h3>Photos are for members</h3>
+        <p>Upgrade your plan to view this member's photos.</p>
+        <a class="pb-btn pb-btn--primary pb-btn--sm mt-1" routerLink="/subscription/plan">View Plans</a>
+      </div>
+    </ng-template>
+  </section>
+
+  <!-- Summary + actions -->
+  <section class="pb-mp-summary pb-card" aria-label="Profile summary" *ngxPermissionsOnly="'PROFILE_DETAILS'">
+    <div class="pb-mp-summary__head">
+      <span class="pb-eyebrow">Profile ID</span>
+      <h1>{{ member_profile_Data?.auth_ID || member_profile_Data?.user_id }}</h1>
+    </div>
+    <ul class="pb-mp-facts">
+      <li *ngIf="member_profile_Data?.user_dob"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ member_profile_Data?.user_dob | age }} years</li>
+      <li *ngIf="member_profile_Data?.user_height"><i class="fa-solid fa-ruler-vertical" aria-hidden="true"></i>{{ hight(member_profile_Data?.user_height) }}</li>
+      <li *ngIf="member_profile_Data?.user_marital_status"><i class="fa-regular fa-heart" aria-hidden="true"></i>{{ member_profile_Data?.user_marital_status }}</li>
+      <li *ngIf="member_profile_Data?.user_religion"><i class="fa-solid fa-hands-praying" aria-hidden="true"></i>{{ member_profile_Data?.user_religion }}<ng-container *ngIf="member_profile_Data?.user_caste">, {{ member_profile_Data?.user_caste }}</ng-container></li>
+      <li *ngIf="member_profile_Data?.user_mother_toungh"><i class="fa-regular fa-comments" aria-hidden="true"></i>{{ member_profile_Data?.user_mother_toungh }}</li>
+      <li *ngIf="member_profile_Data?.user_highest_education"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>{{ member_profile_Data?.user_highest_education }}</li>
+      <li *ngIf="member_profile_Data?.user_occupation"><i class="fa-solid fa-briefcase" aria-hidden="true"></i>{{ member_profile_Data?.user_occupation }}</li>
+      <li *ngIf="member_profile_Data?.user_city || member_profile_Data?.user_state"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ member_profile_Data?.user_city }}<ng-container *ngIf="member_profile_Data?.user_city && member_profile_Data?.user_state">, </ng-container>{{ member_profile_Data?.user_state }}</li>
+    </ul>
+
+    <div class="pb-mp-actions">
+      <button type="button" class="pb-btn pb-btn--primary" (click)="initiateChatConnection(member_profile_Data)">
+        <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Send Message
+      </button>
+      <button type="button" class="pb-btn pb-btn--secondary" (click)="viewContact()">
+        <i class="fa-solid fa-phone" aria-hidden="true"></i> View Contact
+      </button>
+      <button type="button" class="pb-btn pb-btn--secondary" (click)="viewContactHoroscop()">
+        <i class="fa-solid fa-moon" aria-hidden="true"></i> View Horoscope
+      </button>
+    </div>
+
+    <div class="pb-mp-quick" role="group" aria-label="Profile actions">
+      <button type="button" class="pb-mp-quick__btn" (click)="shortlistedProfile(member_profile_Data)">
+        <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Shortlist</span>
+      </button>
+      <button type="button" class="pb-mp-quick__btn" (click)="like(member_profile_Data)">
+        <i class="fa-regular fa-thumbs-up" aria-hidden="true"></i><span>Like</span>
+      </button>
+      <button type="button" class="pb-mp-quick__btn pb-mp-quick__btn--danger" (click)="confirmBlock(member_profile_Data?.user_id)">
+        <i class="fa-solid fa-ban" aria-hidden="true"></i><span>Block</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<div class="pb-mp-details" *ngxPermissionsOnly="'PROFILE_DETAILS'; else noAccessForPROFILE_Header">
+  <mat-accordion class="example-headers-align pb-accordion" multi>
+
+    <mat-expansion-panel [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading">Basic Details</span>
+        </mat-panel-title>
+        <!-- <mat-panel-description>
+            Click Me {{panelOpenState ? 'open' : 'closed'}}
+        </mat-panel-description> -->
+      </mat-expansion-panel-header>
+      <div class="row">
+        <div class="col">
+          <p class="text-muted">
+            <span class="fw-600 fw-bold hading">ID:</span>
+            <span class="detail fw-bold">{{ member_profile_Data?.auth_ID || 'NA' }}</span>
+          </p>
+          <p class="text-muted">
+            <span class="fw-600 fw-bold hading">Gender:</span>
+            <span class="detail fw-bold">{{ member_profile_Data?.user_gender || 'NA' }}</span>
+          </p>
+          <p class="text-muted">
+            <span class="fw-600 fw-bold hading">Marital Status:</span>
+            <span class="detail fw-bold">{{ member_profile_Data?.user_marital_status || 'NA' }}</span>
+          </p>
+          <p class="text-muted">
+            <span class="fw-600 fw-bold hading">Mother Tongue:</span>
+            <span class="detail fw-bold">{{ member_profile_Data?.user_mother_toungh || 'NA' }}</span>
+          </p>
+          <p class="text-muted">
+            <span class="fw-600 fw-bold hading">D.O.B:</span>
+            <span class="detail fw-bold"> {{ member_profile_Data?.user_dob ? (member_profile_Data.user_dob | date:
+              'dd-MMM-yyyy') : 'NA' }}</span>
+          </p>
+        </div>
+
+        <!-- <div class="col">
+
+          <p class="text-muted"><span class="fw-600 fw-bold">Job location :
+                        </span>{{member_profile_Data?.user_occupation_location}}
+                    </p>
+
+        </div> -->
+      </div>
+    </mat-expansion-panel>
+    <mat-expansion-panel [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading">Qualification & Occupation Details</span>
+
+        </mat-panel-title>
+        <!-- Job/Business -->
+      </mat-expansion-panel-header>
+      <div class="row">
+        <div class="col">
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Highest Education :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_highest_education || 'NA' }}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Additional Degree :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_additional_education || 'NA' }}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Occupation :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_occupation || 'NA' }}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Employed In : </span>
+            <span class="detail fw-bold">{{member_profile_Data?.user_employed_In || 'NA' }}</span>
+          </p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Desigstion : </span>
+            <span class="detail fw-bold">{{member_profile_Data?.user_deg || 'NA' }}</span>
+          </p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Annunal Income :
+            </span><span class="detail fw-bold">{{ member_profile_Data?.user_anual_income * 100000 || 'NA' }}</span>
+          </p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Occupation Details :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_occupation_details || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Job Location :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_occupation_location || 'NA'}}</span>
+          </p>
+          <!-- <p class="text-muted"><span class="fw-600 fw-bold">Height :
+                    </span>{{member_profile_Data?.user_height}}</p> -->
+        </div>
+        <!-- <div class="col">
+
+        </div> -->
+      </div>
+    </mat-expansion-panel>
+    <mat-expansion-panel [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading"> Physical Details</span>
+
+        </mat-panel-title>
+        <!-- <mat-panel-description>
+            Click Me {{panelOpenState ? 'open' : 'closed'}}
+        </mat-panel-description> -->
+      </mat-expansion-panel-header>
+      <div class="row">
+        <div class="col">
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Colour :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_complextion || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Height :
+            </span><span class="detail fw-bold">{{ hight(member_profile_Data?.user_height) }}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Body Type :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_body_type || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Physical Status :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_physical_status || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Weight (In KG) :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_weight || 'NA'}}</span></p>
+        </div>
+        <!-- <div class="col">
+
+
+
+        </div> -->
+      </div>
+    </mat-expansion-panel>
+    <mat-expansion-panel [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading"> Cast</span>
+
+        </mat-panel-title>
+        <!-- <mat-panel-description>
+            Click Me {{panelOpenState ? 'open' : 'closed'}}
+        </mat-panel-description> -->
+      </mat-expansion-panel-header>
+      <div class="row">
+        <div class="col">
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Religion :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_religion || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Caste :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_caste || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Sub Caste :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_subcaste || 'NA'}}</span></p>
+
+
+        </div>
+        <!-- <div class="col">
+                    <p class="text-muted"><span class="fw-600 fw-bold">Fiscal Status :
+                        </span>{{member_profile_Data?.user_body_type}}</p>
+                    <p class="text-muted"><span class="fw-600 fw-bold">Weight :
+                        </span>{{member_profile_Data?.user_weight}}</p>
+
+
+                </div> -->
+      </div>
+    </mat-expansion-panel>
+    <mat-expansion-panel [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading"> Family Details</span>
+
+        </mat-panel-title>
+
+      </mat-expansion-panel-header>
+      <div class="row">
+        <div class="col">
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Family Type :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_family_type || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Family Value :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_family_value || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Family Status :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_family_status || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">No Of Unmarried Brother :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_no_of_unmarried_sister || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">No Of Unmarried Sister :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_no_of_unmarried_sister || 'NA'}} </span></p>
+
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Father Name :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_father_name || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Father Occupation :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_father_occupation || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Mother Name :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_mother_name || 'NA'}} </span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Mothers Occupation :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_mothers_occupation || 'NA'}} </span></p>
+
+          <p class="text-muted"><span class="fw-600 fw-bold hading">No Of Married Sister :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_no_of_married_sister || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">No Of Married Sister :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_no_of_married_sister || 'NA'}}</span></p>
+
+
+
+
+        </div>
+        <!--
+        <div class="col">
+
+
+
+
+
+
+        </div> -->
+      </div>
+    </mat-expansion-panel>
+    <!-- <mat-expansion-panel [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading">Address Details</span>
+
+        </mat-panel-title>
+
+      </mat-expansion-panel-header>
+      <div class="row">
+
+
+        <div class="col">
+
+
+
+
+
+
+        </div>
+      </div>
+    </mat-expansion-panel> -->
+    <mat-expansion-panel [expanded]="valueforshowhide" id="HoroscopeDetails" [expanded]="true">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading"> View Horoscope </span>
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+      <div class="row">
+        <!--  -->
+        <!-- <button class="button-1" *ngIf="hororsopebtn" role="button" (click)="showHoroscopeDetails()">View
+          Horoscope</button> -->
+        <!--  -->
+        <!-- *ngIf="hororsopecon" -->
+        <div class="col">
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Horoscope :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_horoscope || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Mangalik :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_mangalik || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Rasi :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_zodiacs || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Nakhyatra :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_nakhyatra || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Gotra :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_gotra || 'NA'}}</span></p>
+
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Time Of
+              Bath
+              :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_dateoftime | timeConversion }}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Place Of Bath :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_dateofplace || 'NA'}}</span></p>
+
+          <!-- <p class="text-muted"><span class="fw-600 fw-bold hading">View Kundali :
+            </span><button ><span class="detail fw-bold">
+                <i class="fas fa-eye"></i> View</span>
+            </button></p> -->
+        </div>
+        <button class="button-1" (click)="showHoroscopeDetails()" role="button">{{ Requestkundali }}</button>
+        <!-- <div class="col" id="rright">
+
+
+
+
+
+        </div> -->
+      </div>
+    </mat-expansion-panel>
+
+
+
+
+
+
+    <mat-expansion-panel [expanded]="true" id="contactPanel">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <span class="fw-bold mainhading"> Address Details</span>
+
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <div class="row">
+
+        <div class="col">
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Current Country :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_country || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Current State :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_state || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Current City :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_city || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Permanent Country :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_Permanent_country || 'NA'}}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Permanent State :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_Permanent_state || 'NA' }}</span></p>
+          <p class="text-muted"><span class="fw-600 fw-bold hading">Permanent City :
+            </span><span class="detail fw-bold">{{member_profile_Data?.user_Permanent_city || 'NA'}}</span></p>
+          <ng-container *ngIf="contactcontent">
+            <!-- <div class="col"  id="leftColumn"> -->
+            <p class="text-muted"><span class="fw-600 fw-bold hading">Gmail :
+              </span><span class="detail fw-bold">{{member_profile_Data?.user_email || 'NA'}}</span></p>
+            <p class="text-muted"><span class="fw-600 fw-bold hading">Whatsapp Number :
+              </span><span class="detail fw-bold">{{member_profile_Data?.user_whatsapp_no || 'NA'}}</span></p>
+            <p class="text-muted"><span class="fw-600 fw-bold hading">Permanent Address :
+              </span><span class="detail fw-bold">{{member_profile_Data?.user_Permanent_Address || 'NA'}}</span></p>
+            <p class="text-muted"><span class="fw-600 fw-bold hading">Phone Number :
+              </span><span class="detail fw-bold">{{member_profile_Data?.user_whatsapp_no || 'NA'}}</span></p>
+            <p class="text-muted"><span class="fw-600 fw-bold hading">Name :
+              </span><span class="detail fw-bold">{{member_profile_Data?.user_full_name || 'NA'}}</span></p>
+            <p class="text-muted"><span class="fw-600 fw-bold hading">Current Address :
+              </span><span class="detail fw-bold">{{member_profile_Data?.user_Address || 'NA'}}</span></p>
+          </ng-container>
+        </div>
+        <button class="button-1"  *ngIf="contactbtn" id="contact" role="button"
+          (click)="showContactDetails()">View
+          contact</button>
+
+        <button class="button-1" *ngIf="viewadminbtn" id="contact" role="button"
+          (click)="contactAdmin()">Contact Admin</button>
+
+
+        <!-- <div class="col" id="rightColumn">
+
+        </div> -->
+
+      </div>
+    </mat-expansion-panel>
+
+  </mat-accordion>
+</div>
+<ng-template #noAccessForPROFILE_Header>
+  <div class="rounded custom-card card container pt-2 pb-2 mt-2">
+
+    <p class="text-center text-danger">You do not have plan to view profile details </p>
+  </div>
+</ng-template>
+
+
+
+<p-galleria [value]="selecteduploadedFiles" [(visible)]="displayBasic" [responsiveOptions]="responsiveOptions"
+  [containerStyle]="{ 'max-width': '100%' }" [numVisible]="selecteduploadedFiles.length" [circular]="true"
+  [fullScreen]="true" [showItemNavigators]="true" [baseZIndex]="100000">
+  <ng-template pTemplate="item" let-item>
+    <p-image [src]="item.previewImageSrc | safeUrlPipe" alt="Image" width="600" height="350" [preview]="true"></p-image>
+    <!-- <img [src]="item.previewImageSrc" style=" display: block;" width="600" height="350"/> -->
+  </ng-template>
+  <ng-template pTemplate="thumbnail" let-item>
+    <div class="grid grid-nogutter justify-content-center">
+      <img [src]="item.thumbnailImageSrc | safeUrlPipe" style="display: block" width="50" height="50" />
+    </div>
+  </ng-template>
+</p-galleria>
+<p-confirmDialog [style]="{ width: '450px' }"></p-confirmDialog>
