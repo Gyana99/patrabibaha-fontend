@@ -63,7 +63,7 @@
       <owl-carousel-o [options]="customOptionsadv">
         <ng-container *ngFor="let ad of adv1">
           <ng-template carouselSlide>
-            <img [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('top', ad)" />
+            <img pbFallback="banner" [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('top', ad)" />
           </ng-template>
         </ng-container>
       </owl-carousel-o>
@@ -149,8 +149,7 @@
     <div class="pb-story-grid">
       <article class="pb-story" *ngFor="let story of maritalstatus">
         <a class="pb-story__media" [routerLink]="['/success_story', story.id]" tabindex="-1" aria-hidden="true">
-          <img [src]="urlsstory + story.wedding_photo" alt="" loading="lazy" width="400" height="300"
-            onerror="this.onerror=null;this.src='assets/img/6635100_3344439_cover.jpg'" />
+          <img pbFallback="story" [src]="urlsstory + story.wedding_photo" alt="" loading="lazy" width="400" height="300" />
         </a>
         <div class="pb-story__body">
           <h3>{{ story.login_name }} &amp; {{ story.partner_name }}</h3>
@@ -189,7 +188,7 @@
       <owl-carousel-o [options]="customOptionsadv">
         <ng-container *ngFor="let ad of adv2">
           <ng-template carouselSlide>
-            <img [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('bottom', ad)" />
+            <img pbFallback="banner" [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('bottom', ad)" />
           </ng-template>
         </ng-container>
       </owl-carousel-o>

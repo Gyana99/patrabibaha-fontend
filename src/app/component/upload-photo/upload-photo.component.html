@@ -14,7 +14,7 @@
 
       <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
         <div *ngFor="let file of uploadedFile" class="image-holder">
-          <img class="img-thumbnail mb-3" [src]="file.user_profile_images" alt="Uploaded Image">
+          <img pbFallback="profile" class="img-thumbnail mb-3" [src]="file.user_profile_images" alt="Uploaded Image">
           <div class="d-flex justify-content-between">
             <ng-container *ngIf="file.user_profile_images_for_approval == 1">
               <ng-container *ngIf="!file.user_profile_images.endsWith(profileimg)">

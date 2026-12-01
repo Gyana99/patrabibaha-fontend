@@ -20,8 +20,7 @@
     <article class="pb-profile-card" *ngFor="let profile of matchUserList; let i = index">
       <a class="pb-profile-card__media" [routerLink]="'/v1/member-profile/' + profile?.user_id || profile?.auth_ID"
         [attr.aria-label]="'View profile ' + (profile?.user_id || profile?.auth_ID)">
-        <img [src]="imgURL + profile?.user_profile_image" alt="" loading="lazy" width="320" height="400"
-          onerror="this.onerror=null;this.src='assets/img/no_profile_picture_found.jpg'" />
+        <img pbFallback="profile" [pbGender]="profile?.user_gender" [src]="imgURL + profile?.user_profile_image" alt="" loading="lazy" width="320" height="400" />
         <span class="pb-profile-card__badges">
           <span class="pb-badge pb-badge--gold" *ngIf="!['Free', '', null].includes(profile?.user_membership_plan_type)">
             <i class="fa-solid fa-crown" aria-hidden="true"></i> Premium
@@ -30,15 +29,18 @@
       </a>
       <div class="pb-profile-card__body">
         <h3 class="pb-profile-card__name" [title]="profile?.user_id || profile?.auth_ID">{{ profile?.user_id || profile?.auth_ID }}</h3>
-        <p class="pb-profile-card__meta">
-          <ng-container *ngIf="profile?.user_dob">{{ profile?.user_dob | age }} yrs</ng-container>
-          <ng-container *ngIf="profile?.user_height"> · {{ hight(profile?.user_height) }}</ng-container>
+        <p class="pb-profile-card__meta" *ngIf="profile?.user_dob || profile?.user_height">
+          <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+          <span><ng-container *ngIf="profile?.user_dob">{{ profile?.user_dob | age }} yrs</ng-container><ng-container *ngIf="profile?.user_dob && profile?.user_height"> · </ng-container><ng-container *ngIf="profile?.user_height">{{ hight(profile?.user_height) }}</ng-container></span>
         </p>
-        <p class="pb-profile-card__meta" *ngIf="profile?.user_occupation || profile?.user_caste">
-          {{ profile?.user_occupation }}<ng-container *ngIf="profile?.user_occupation && profile?.user_caste"> · </ng-container>{{ profile?.user_caste }}
+        <p class="pb-profile-card__meta" *ngIf="profile?.user_occupation || profile?.user_caste"
+          [title]="(profile?.user_occupation || '') + (profile?.user_occupation && profile?.user_caste ? ' · ' : '') + (profile?.user_caste || '')">
+          <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+          <span>{{ profile?.user_occupation }}<ng-container *ngIf="profile?.user_occupation && profile?.user_caste"> · </ng-container>{{ profile?.user_caste }}</span>
         </p>
-        <p class="pb-profile-card__meta" *ngIf="profile?.user_Permanent_state">
-          <i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ profile?.user_Permanent_state }}
+        <p class="pb-profile-card__meta" *ngIf="profile?.user_Permanent_state" [title]="profile?.user_Permanent_state">
+          <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+          <span>{{ profile?.user_Permanent_state }}</span>
         </p>
         <div class="pb-profile-card__actions">
           <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + profile?.auth_ID">View Profile</a>

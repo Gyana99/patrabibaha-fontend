@@ -15,7 +15,7 @@
     <ng-template pTemplate="body" let-profile>
       <tr class="border" style="box-shadow: 0.063rem 0 1.25rem 0 #ced0d3;">
         <td class="justify-content-center">
-          <img [src]="imageURL+profile.shortlisted_profile_images" width="100" class="shadow-4" />
+          <img pbFallback="profile" [src]="imageURL+profile.shortlisted_profile_images" width="100" class="shadow-4" />
         </td>
         <td class="justify-content-center">{{profile?.shortlist_user_id}}</td>
         <td class="justify-content-center">{{profile?.created_At|date:'medium'}}</td>

@@ -3,7 +3,7 @@
     <ng-container *ngFor="let notification of notificationData">
       <div class="notification "  [ngClass]="notification.notify_status_view?'alert alert-light':'alert alert-danger'">
     
-        <img class="profile-picture" [src]="imageURL+notification.user_profile_image" alt="User Profile" (click)="viewNotification(notification)">
+        <img pbFallback="profile" class="profile-picture" [src]="imageURL+notification.user_profile_image" alt="User Profile" (click)="viewNotification(notification)">
         <div class="notification-content">
           <p class="m-0"><strong>{{notification.user_fname}}&nbsp;{{notification.user_lname}}</strong> </p>
           <p class="m-0">{{notification.notify_desc}}</p>
@@ -31,7 +31,7 @@
         style=" box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px; border-radius: 12px;">
         <div class="d-flex align-items-center">
           <div class="">
-            <img [src]="imageURL+notification.user_profile_image" alt="User Profile"
+            <img pbFallback="profile" [src]="imageURL+notification.user_profile_image" alt="User Profile"
               class="img-fluid rounded profile-picture" width="50" height="50" />
           </div>
           <div>

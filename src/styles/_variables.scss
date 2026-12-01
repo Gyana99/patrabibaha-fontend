@@ -57,6 +57,7 @@
   // Layout
   --container-max: 1240px;
   --header-h: 72px;
+  --pb-bottom-nav-h: 64px; // mobile bottom navigation (excl. safe-area inset)
   --gutter: clamp(16px, 4vw, 32px);
 
   // Typography

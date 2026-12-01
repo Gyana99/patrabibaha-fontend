@@ -3,7 +3,7 @@
     <owl-carousel-o [options]="customOptions">
         <ng-container *ngFor="let banner of bannerSlider">
             <ng-template carouselSlide>
-                <img [src]="banner.image_url" class="banner img-fluidss" alt="Responsive image" >
+                <img pbFallback="banner" [src]="banner.image_url" class="banner img-fluidss" alt="Responsive image" >
             </ng-template>
         </ng-container>
     </owl-carousel-o>
@@ -25,7 +25,7 @@
     <div class="carousel-inner">
 
         <div class="carousel-item active" *ngFor="let banner of bannerSlider">
-            <img [src]="banner.image_url" class="d-block w-100" alt="...">
+            <img pbFallback="banner" [src]="banner.image_url" class="d-block w-100" alt="...">
             <!-- <div class="carousel-caption d-none d-md-block">
                 <h5>First slide label</h5>
                 <p>Some representative placeholder content for the first slide.</p>

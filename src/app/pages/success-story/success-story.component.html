@@ -30,8 +30,7 @@
     <article class="pb-story-detail pb-card" *ngIf="!loading && isDetail && maritalstatus.length">
       <ng-container *ngFor="let story of maritalstatus">
         <figure class="pb-story-detail__media">
-          <img [src]="url + story.wedding_photo" [alt]="story.login_name + ' and ' + story.partner_name + ' wedding photo'"
-            onerror="this.onerror=null;this.src='assets/img/6635100_3344439_cover.jpg'" />
+          <img pbFallback="story" [src]="url + story.wedding_photo" [alt]="story.login_name + ' and ' + story.partner_name + ' wedding photo'" />
         </figure>
         <div class="pb-story-detail__body">
           <ul class="pb-story-detail__dates">
@@ -51,8 +50,7 @@
     <div class="pb-stories" *ngIf="!loading && !isDetail && maritalstatus.length">
       <article class="pb-story-card" *ngFor="let story of maritalstatus">
         <a class="pb-story-card__media" [routerLink]="['/success_story', story.id]" tabindex="-1" aria-hidden="true">
-          <img [src]="url + story.wedding_photo" alt="" loading="lazy"
-            onerror="this.onerror=null;this.src='assets/img/6635100_3344439_cover.jpg'" />
+          <img pbFallback="story" [src]="url + story.wedding_photo" alt="" loading="lazy" />
         </a>
         <div class="pb-story-card__body">
           <h2>{{ story.login_name }} &amp; {{ story.partner_name }}</h2>

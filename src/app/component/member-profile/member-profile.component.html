@@ -9,12 +9,11 @@
         </div>
         <div class="carousel-inner">
           <div class="carousel-item" *ngFor="let data of filteredArray; let i = index" [class.active]="i === 0">
-            <img [src]="imgURL + data.user_profile_images" class="d-block w-100" [alt]="'Profile photo ' + (i + 1)"
-              onerror="this.onerror=null;this.src='assets/img/no_profile_picture_found.jpg'" />
-            <img *ngIf="watermarkimg" [src]="watermarkimg" alt="" class="watermark_img" aria-hidden="true" />
+            <img pbFallback="profile" [pbGender]="member_profile_Data?.user_gender" [src]="imgURL + data.user_profile_images" class="d-block w-100" [alt]="'Profile photo ' + (i + 1)" />
+            <img *ngIf="watermarkimg" pbNoFallback onerror="this.style.display='none'" [src]="watermarkimg" alt="" class="watermark_img" aria-hidden="true" />
           </div>
           <div class="carousel-item active" *ngIf="!filteredArray?.length">
-            <img src="assets/img/no_profile_picture_found.jpg" class="d-block w-100" alt="No photo uploaded" />
+            <img pbFallback="profile" [pbGender]="member_profile_Data?.user_gender" src="assets/img/no_profile_picture_found.jpg" class="d-block w-100" alt="No photo uploaded" />
           </div>
         </div>
         <ng-container *ngIf="(filteredArray?.length || 0) > 1">
@@ -427,7 +426,7 @@
   </ng-template>
   <ng-template pTemplate="thumbnail" let-item>
     <div class="grid grid-nogutter justify-content-center">
-      <img [src]="item.thumbnailImageSrc | safeUrlPipe" style="display: block" width="50" height="50" />
+      <img pbFallback="profile" [pbGender]="member_profile_Data?.user_gender" [src]="item.thumbnailImageSrc | safeUrlPipe" style="display: block" width="50" height="50" />
     </div>
   </ng-template>
 </p-galleria>

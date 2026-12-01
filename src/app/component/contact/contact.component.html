@@ -21,7 +21,7 @@
           <tr class="border" style="box-shadow: 0.063rem 0 1.25rem 0 #ced0d3;">
 
               <td class="justify-content-center">
-                  <img [src]="profile.user_profile_image"  width="100" class="shadow-4" onerror="this.src='/assets/img/no_profile_picture_found.jpg'" style="border-radius: 12px;"/>
+                  <img pbFallback="profile" [pbGender]="profile?.user_gender" [src]="profile.user_profile_image"  width="100" class="shadow-4" style="border-radius: 12px;"/>
               </td>
               <td class="justify-content-center">{{profile?.viewed_profile_id}}</td>
               <td class="justify-content-center">{{ profile?.viewed_contact == 1 ? profile?.auth_phone_no : 'Contact Admin' }}</td>

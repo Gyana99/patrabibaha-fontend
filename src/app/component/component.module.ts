@@ -1,3 +1,4 @@
+import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
 import { VerificationStatusModule } from './setup-account/verification-status/verification-status.module';
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
 import { NgModule } from '@angular/core';
@@ -109,6 +110,7 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
 
   ],
   imports: [
+    ImgFallbackModule,
     PbSelectModule,
     VerificationStatusModule,
     CommonModule,

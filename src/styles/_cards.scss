@@ -131,73 +131,158 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  height: 100%;                       // equal heights within a row / rail
   overflow: hidden;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-raised);
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  padding: 8px;                       // image sits in an inset glass frame
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.78));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 24px rgba(140, 40, 60, 0.07),
+    0 2px 6px rgba(66, 71, 71, 0.06);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
 
-  &:hover { transform: translateY(-4px); box-shadow: var(--shadow-raised-lg); }
+  // soft water-drop reflection across the top of the card
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(120% 40% at 15% -5%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 60%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: rgba(247, 210, 217, 0.95);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 16px 32px rgba(140, 40, 60, 0.11),
+      0 3px 8px rgba(66, 71, 71, 0.06);
+  }
+  &:active { transform: translateY(-1px); }
 
   &__media {
     position: relative;
     display: block;
     aspect-ratio: 4 / 5;
-    background: #e7e8e8;
+    border-radius: 16px;
+    background: #f6eef0;
     overflow: hidden;
     cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
     img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center top;   // faces stay in frame
       display: block !important;
       transition: transform 0.5s var(--ease);
     }
+    img.pb-img-fallback { object-position: center; }
+    // gentle fade at the bottom so badges/labels read on any photo
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 28%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.18));
+      pointer-events: none;
+    }
+    &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
   }
-  &:hover &__media img { transform: scale(1.04); }
+  &:hover &__media img { transform: scale(1.035); }
 
   &__badges {
     position: absolute;
-    top: 10px;
-    left: 10px;
-    right: 10px;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 1;
     display: flex;
     justify-content: space-between;
     gap: 6px;
     pointer-events: none;
+    .pb-badge--gold {
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background:
+        radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.55) 0 12%, rgba(255, 255, 255, 0) 40%),
+        var(--gold-gradient);
+      box-shadow: 0 4px 10px rgba(216, 135, 34, 0.35);
+      font-size: 0.6875rem;
+    }
   }
 
   &__body {
+    position: relative;
+    z-index: 3;
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 12px 14px 14px;
+    gap: 5px;
+    padding: 12px 6px 4px;
+    min-width: 0;
   }
   &__name {
-    margin: 0;
+    margin: 0 0 2px;
     font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
     font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
     color: var(--text-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   &__meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     margin: 0;
+    min-width: 0;
     font-size: 0.8125rem;
+    line-height: 1.35;
     color: var(--text-secondary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    > i {
+      flex: none;
+      width: 14px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--primary);
+      opacity: 0.85;
+    }
+    > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
   &__actions {
     margin-top: auto;
     padding-top: 10px;
     display: flex;
     gap: 8px;
-    .pb-btn { flex: 1; --btn-h: 42px; padding: 0 10px; font-size: 0.8125rem; }
+    .pb-btn {
+      flex: 1;
+      --btn-h: 42px;
+      min-width: 0;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8125rem;
+    }
+    .pb-btn--primary { box-shadow: 0 6px 14px rgba(189, 38, 60, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
   }
+
+  @media (max-width: 480px) {
+    padding: 6px;
+    border-radius: 18px;
+    &__media { border-radius: 13px; }
+    &__body { padding: 10px 4px 2px; gap: 4px; }
+    &__meta { font-size: 0.75rem; }
+  }
+  // glass is lighter on small/low-power devices: no hover lift on touch
+  @media (hover: none) { &:hover { transform: none; } }
 }
 
 // Horizontal scrolling rail of cards

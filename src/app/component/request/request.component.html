@@ -5,8 +5,7 @@
         profile</p>
     <div class="text-center">
 
-        <img [src]="imgURL+request_profile?.user_profile_image"
-            onerror="this.onerror=null;this.src='https://demo.activeitzone.com/matrimonial/public/assets/img/female-avatar-place.png';"
+        <img pbFallback="profile" [pbGender]="request_profile?.user_gender" [src]="imgURL+request_profile?.user_profile_image"
             class="rounded-circlef" width="150" height="150">
     </div>
 

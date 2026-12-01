@@ -1,3 +1,4 @@
+import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -48,6 +49,7 @@ import { CustomPipeModule } from '../customPipe/custom-pipe.module';
 
     ],
     imports: [
+    ImgFallbackModule,
         PbSelectModule,
         CommonModule,
         PagesRoutingModule,

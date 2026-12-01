@@ -4,7 +4,7 @@
     <div class="pb-mp-head__avatar">
       <button type="button" class="pb-mp-avatar" (click)="displayBasic = true"
         [disabled]="!selecteduploadedFiles.length" [attr.aria-label]="selecteduploadedFiles.length ? 'View your photos' : 'No photos yet'">
-        <img [src]="avatarSrc" (error)="onAvatarError()" [alt]="fullName ? fullName + ' profile photo' : 'Profile photo'"
+        <img pbFallback="profile" [pbGender]="info.user_gender" [src]="avatarSrc" (error)="onAvatarError()" [alt]="fullName ? fullName + ' profile photo' : 'Profile photo'"
           width="148" height="148" />
       </button>
       <button type="button" class="pb-mp-avatar__cam" (click)="openPhotoUpload()" aria-label="Upload or change profile photo"
@@ -731,8 +731,7 @@
     <div class="pb-mp-photos" *ngIf="selecteduploadedFiles.length; else noPhotos">
       <button type="button" class="pb-mp-photos__item" *ngFor="let p of selecteduploadedFiles; let i = index"
         (click)="displayBasic = true" [attr.aria-label]="'View photo ' + (i + 1)">
-        <img [src]="p.thumbnailImageSrc" alt="" loading="lazy" width="160" height="200"
-          (error)="$any($event.target).src = defaultAvatar" />
+        <img pbFallback="profile" [pbGender]="info.user_gender" [src]="p.thumbnailImageSrc" alt="" loading="lazy" width="160" height="200" />
       </button>
     </div>
     <ng-template #noPhotos>
@@ -752,6 +751,6 @@
   [containerStyle]="{ 'max-width': '640px' }" [numVisible]="9" [circular]="true" [fullScreen]="true"
   [showItemNavigators]="true" [showThumbnails]="false">
   <ng-template pTemplate="item" let-item>
-    <img [src]="item.previewImageSrc" style="width: 100%; display: block" alt="Profile photo" />
+    <img pbFallback="profile" [pbGender]="info.user_gender" [src]="item.previewImageSrc" style="width: 100%; display: block" alt="Profile photo" />
   </ng-template>
 </p-galleria>

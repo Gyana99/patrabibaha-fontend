@@ -20,7 +20,7 @@
                 <!-- <td class="justify-content-center">{{profile?.request_by_profile_id}}</td> -->
                 <td class="justify-content-center">{{profile?.request_by_name}}</td>
                  <td class="justify-content-center">
-                    <img [src]="imageURL+profile.requested_by_profile_img"  width="100" class="shadow-4" onerror="this.src='/assets/img/no_profile_picture_found.jpg'" style="border-radius: 12px;"/>
+                    <img pbFallback="profile" [src]="imageURL+profile.requested_by_profile_img"  width="100" class="shadow-4" style="border-radius: 12px;"/>
                 </td>
                 <td class="justify-content-center">{{profile?.created_At |date:'medium'}}</td>
                 <td class="justify-content-center"><button class="button-88" role="button">{{profile?.acceptance_status}} </button></td>

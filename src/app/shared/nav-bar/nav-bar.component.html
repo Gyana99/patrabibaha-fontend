@@ -48,7 +48,7 @@
         </a>
         <div class="dropdown pb-hide-md">
           <button class="pb-account" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <img [src]="profileImageUrl" onerror="this.onerror=null;this.src='assets/img/border-male.gif'" alt="" width="34" height="34" />
+            <img pbFallback="profile" [src]="profileImageUrl" alt="" width="34" height="34" />
             <span class="pb-account__name">{{ authInfo?.profile_name }}</span>
             <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
           </button>
@@ -86,7 +86,7 @@
 
   <!-- Member summary -->
   <div class="pb-drawer__profile" *ngIf="isLogin">
-    <img [src]="profileImageUrl" onerror="this.onerror=null;this.src='assets/img/border-male.gif'" alt="Your profile photo" width="64" height="64" />
+    <img pbFallback="profile" [src]="profileImageUrl" alt="Your profile photo" width="64" height="64" />
     <div class="pb-drawer__who">
       <strong>{{ authInfo?.profile_name }}</strong>
       <span>ID: {{ authInfo?.profile_id }}</span>
@@ -143,6 +143,17 @@
         <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Logout
       </button>
     </ng-container>
+  </nav>
+
+
+  <nav class="pb-drawer__links" aria-label="Help and policies">
+    <p>Help &amp; policies</p>
+    <a routerLink="/about-us">About Us</a>
+    <a routerLink="/contact-us">Contact Us</a>
+    <a routerLink="/success_story">Success Stories</a>
+    <a routerLink="/subscription/plan">Membership Plans</a>
+    <a routerLink="/privacy_policy">Privacy Policy</a>
+    <a routerLink="/terms_conditions">Terms &amp; Conditions</a>
   </nav>
 
   <div class="pb-drawer__apps" *ngIf="applicationlinkand || applicationlinkios">

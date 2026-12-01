@@ -415,3 +415,25 @@ button.dropdown-item { border: 0; background: none; width: 100%; text-align: lef
   .pb-hide-xs { display: none; }
   .pb-show-xs { display: inline; }
 }
+
+// Footer links inside the drawer (the footer is hidden on phones)
+.pb-drawer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding-top: 12px;
+  border-top: 1px solid #dcdfde;
+  p { width: 100%; margin: 0 0 4px; font-size: 0.8125rem; font-weight: 700; color: var(--text-secondary); }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    text-decoration: none;
+    &:hover { color: var(--primary); background: #fff; }
+  }
+}

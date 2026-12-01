@@ -21,11 +21,11 @@
 
     <div class="d-flex flex-column align-items-center p-3">
       <div class="mb-3">
-        <img [src]="url+image" id="kkk" alt="Image 1" class="m-2">
+        <img pbFallback="story" [src]="url+image" id="kkk" alt="Image 1" class="m-2">
         <span for="kkk" class="text-center d-block"> {{ id }}</span>
       </div>
       <div *ngIf="imagetag">
-        <img [src]="url+alldata.user_profile_image" id="lll" alt="Image 2" class="m-2">
+        <img pbFallback="profile" [src]="url+alldata.user_profile_image" id="lll" alt="Image 2" class="m-2">
         <span for="lll" class="text-center d-block"> {{ changeid }}</span>
       </div>
     </div>

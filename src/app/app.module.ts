@@ -1,3 +1,4 @@
+import { ImgFallbackModule } from './shared/img-fallback/img-fallback.module';
 import { NgModule, NO_ERRORS_SCHEMA } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -71,6 +72,7 @@ export function checkPermission(auth: AuthService) {
 
   ],
   imports: [
+    ImgFallbackModule,
     BrowserModule,
     AppRoutingModule,
     BrowserAnimationsModule,

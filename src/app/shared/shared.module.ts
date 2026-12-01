@@ -1,3 +1,4 @@
+import { ImgFallbackModule } from './img-fallback/img-fallback.module';
 import { PbSelectModule } from './pb-select/pb-select.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -44,6 +45,7 @@ import { PlanCardsComponent } from './plan-cards/plan-cards.component';
 
   ],
   imports: [
+    ImgFallbackModule,
     PbSelectModule,
     RouterModule,
     CommonModule,

@@ -125,7 +125,7 @@ img { height: auto; }
 
 // Space for the fixed mobile bottom navigation
 @media (max-width: 767.98px) {
-  body.pb-has-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body.pb-has-bottom-nav { padding-bottom: calc(var(--pb-bottom-nav-h) + 16px + env(safe-area-inset-bottom)); }
 }
 
 .pb-content-card { max-width: 920px; margin-inline: auto; }

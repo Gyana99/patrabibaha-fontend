@@ -1,3 +1,4 @@
+import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -25,6 +26,7 @@ import { PbSelectModule } from '../shared/pb-select/pb-select.module';
     GenerateLinkComponent
   ],
   imports: [
+    ImgFallbackModule,
     CommonModule,
     AuthRoutingModule,
     FormsModule,
