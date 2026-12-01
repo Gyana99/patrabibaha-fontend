@@ -1,5 +1,6 @@
 import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
+import { PbSearchModule } from '../shared/pb-search/pb-search.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HomeComponent } from './home/home.component';
@@ -49,6 +50,7 @@ import { CustomPipeModule } from '../customPipe/custom-pipe.module';
 
     ],
     imports: [
+    PbSearchModule,
     ImgFallbackModule,
         PbSelectModule,
         CommonModule,

@@ -1,5 +1,5 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
+import { Component, Input, OnInit } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
@@ -23,6 +23,13 @@ export class ImageCroperComponent implements OnInit {
   crop_imgae: any
 
   uploadedFileDetail: any
+  /** Optional: a file the page already picked (Upload Photo drop zone) — skips the in-modal picker. */
+  @Input() initialFile?: File;
+  /** When true, close the modal with 'uploaded' instead of reloading the whole page. */
+  @Input() closeOnSuccess = false;
+  uploading = false;
+  /** Measured upload %, null while it cannot be measured. */
+  progress: number | null = null;
   transform: ImageTransform = {
     translateUnit: 'px',
     scale: 1,
@@ -57,6 +64,7 @@ export class ImageCroperComponent implements OnInit {
     this.uploadedFileDetail = event
     console.log(event);
     this.imageChangedEvent = event;
+    this.initialFile = undefined;
     this.fileSelected = true
   }
   imageCropped(event: any) {
@@ -81,40 +89,42 @@ export class ImageCroperComponent implements OnInit {
     this.fileSelected = false
   }
   ngOnInit(): void {
+    if (this.initialFile) this.fileSelected = true;
   }
 
   uploadFile() {
+    if (this.uploading || !this.crop_imgae) return;
     const uploadData = new FormData();
     uploadData.append('file', this.crop_imgae);
-    this.blockUI.start('Uploading ....')
+    this.uploading = true;
+    this.progress = null;
     var loginInfo = this.appservices.authStatus;
     var headers = new HttpHeaders()
-      // .set("Access-Control-Allow-Origin", "*")
       .set('Authorization', `Bearer ${loginInfo._refreshkey}`)
-    // .set("Content-Type", "application/x-www-form-urlencoded; charset=utf-8, application/json")
 
-    this.http.post<any>(this.uploadURL, uploadData, { headers: headers }).subscribe(
-      (response: any) => {
-        this.blockUI.stop()
-        if (response.success) {
+    this.http.post<any>(this.uploadURL, uploadData, { headers: headers, reportProgress: true, observe: 'events' }).subscribe(
+      (event: any) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.progress = Math.round((100 * event.loaded) / event.total);
+          return;
+        }
+        if (event.type !== HttpEventType.Response) return;
+        const response = event.body;
+        this.uploading = false;
+        if (response?.success) {
           Swal.fire('Success', response.message, 'success').then(() => {
-            location.reload()
+            if (this.closeOnSuccess) this.activeModal.close('uploaded');
+            else location.reload()
           })
         } else {
-          Swal.fire("Error", response.message, 'error')
+          Swal.fire("Error", response?.message || 'Upload failed', 'error')
         }
-        // console.log('Upload successful!', response);
-        // Handle success response
       },
       (error: any) => {
-        this.blockUI.stop()
+        this.uploading = false;
         Swal.fire('Error occurred during file upload', '', 'error')
-        // console.error('Error occurred during file upload:', error);
-        // Handle error response
       }
     );
-
-
   }
 
 

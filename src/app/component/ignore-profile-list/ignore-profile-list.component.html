@@ -1,33 +1,17 @@
-<div class="container">
-    
-    <div class="pb-bar">
-        <h2><i class="fa-solid fa-circle-check me-2"></i>Block User List</h2>
-    </div>
-   
-    <p-table [value]="ignoreProfileData" [resizableColumns]="true" [resizableColumns]="true" responsiveLayout="stack">
-        
-        <ng-template pTemplate="header" class="justify-content-center">
-            <tr>
-                <th>Block ID</th>
-                <th>Action</th>
-            </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-profile>
-            <tr class="border" style="box-shadow: 0.063rem 0 1.25rem 0 #ced0d3;">
-                <td class="justify-content-center">{{profile}}</td>
-                <td class="justify-content-center">
-                    <button class="btn btn-success me-1 me-md-3 p-1 px-md-4 w-50"
-                        [routerLink]="'/v1//member-profile/'+profile">View</button>
-                    <button class="btn btn-danger me-1 me-md-3 p-1 px-md-4 w-50"
-                      (click)="removeFromIgnoreList(profile)">Delete</button>
-                    
-                </td>
-                
-            </tr>
-        </ng-template>
+<pb-activity-page icon="fa-solid fa-ban" title="Blocked Profiles"
+  lead="Manage the members you have blocked. You can unblock them at any time." [state]="state"
+  [count]="ignoreProfileData.length" emptyIcon="fa-solid fa-ban" emptyTitle="No blocked profiles"
+  emptyText="You have not blocked any profiles." (retry)="load()">
 
-    </p-table>
-    <ng-container *ngIf="ignoreProfileData.length==0">
-        <app-no-data-availble></app-no-data-availble>
+  <pb-member-card *ngFor="let id of ignoreProfileData; trackBy: trackById" [memberId]="id" [summary]="summaries[id]"
+    statusLabel="Blocked" statusTone="muted" statusIcon="fa-solid fa-ban" [busy]="busyId === id">
+    <ng-container pbCardActions>
+      <button type="button" class="pb-btn pb-btn--secondary" (click)="removeFromIgnoreList(id)" [disabled]="!!busyId"
+        [attr.aria-label]="'Unblock ' + id">
+        <span *ngIf="busyId === id" class="pb-spinner" aria-hidden="true"></span>
+        <i *ngIf="busyId !== id" class="fa-solid fa-unlock" aria-hidden="true"></i><span>Unblock</span>
+      </button>
+      <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + id">View</a>
     </ng-container>
-</div>
+  </pb-member-card>
+</pb-activity-page>

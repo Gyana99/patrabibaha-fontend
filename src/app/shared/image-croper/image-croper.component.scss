@@ -145,3 +145,25 @@ img {
 .light-blue-backdrop {
   background-color: blue !important;
 }
+
+// ---- upload progress (brand red, real % when measurable) ----
+.modal-footer { gap: 10px; }
+.pb-crop-progress {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 50px;
+  background: rgba(189, 38, 60, 0.1);
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary-gradient);
+    transition: width 0.2s linear;
+    &.is-indeterminate { animation: pb-crop-indet 1.2s ease-in-out infinite; }
+  }
+}
+@keyframes pb-crop-indet {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}

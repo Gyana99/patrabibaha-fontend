@@ -12,7 +12,7 @@ export const environment = {
   baseApiURL:'https://choicemarriage.com/backend-api/public/',
   // baseApiURL:'http://localhost:8080/',
   
-  filePath:"http://localhost/storage/",
+  filePath:"https://choicemarriage.com/storage/",
   application_url:"http://localhost:64590/"
 
 

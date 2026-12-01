@@ -1,303 +1,410 @@
-import {
-  AfterContentChecked,
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnInit,
-  Renderer2,
-  ViewChild,
-} from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
+import * as moment from 'moment';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { AppService } from 'src/app/services/app.service';
-import Swal from 'sweetalert2';
-import { chat_messages } from '../chat_message_interface';
-import * as moment from 'moment';
-import { BlockUI, NgBlockUI } from 'ng-block-ui';
-import * as _ from 'lodash';
 import { AuthService } from 'src/app/auth/auth.service';
 import { PlanService } from 'src/app/services/plan.service';
 import { CommonService } from 'src/app/services/common.service';
+import { ChatComponent } from '../chat.component';
 
+type SendState = 'pending' | 'sent' | 'failed';
+
+interface ChatMessage {
+  message_id?: any;
+  message_content: string;
+  receiver_id: string;
+  sender_id: string;
+  chat_room_id: string;
+  created_At: string;
+  is_read?: any;
+  /** client-only */
+  _key?: string;
+  _state?: SendState;
+}
+
+interface Row {
+  kind: 'date' | 'msg';
+  key: string;
+  label?: string;
+  msg?: ChatMessage;
+  mine?: boolean;
+  first?: boolean; // first of a consecutive group from the same sender
+  last?: boolean; // last of the group (gets the tail + time)
+}
+
+/**
+ * One conversation. Same APIs and rules as before:
+ *  - chat_connection_details → room members, block_status
+ *  - chat_messages (paged, newest first) → history; savedata → send
+ *  - predefined messages from the `message` table (members pick, they don't free-type)
+ *  - PROFILE_SEND_MESSAGE permission gates the composer; plan counter + notification on send
+ * Added on top of the existing backend (no sockets): 10 s refresh while visible,
+ * mark-as-read on open, pending/failed send states with retry.
+ */
 @Component({
   selector: 'app-chat-room',
   templateUrl: './chat-room.component.html',
   styleUrls: ['./chat-room.component.scss'],
 })
-export class ChatRoomComponent
-  implements OnInit, AfterContentChecked, AfterViewInit
-{
-  @BlockUI() blockUI: NgBlockUI;
-  @ViewChild('chatContainer') chatContainer!: ElementRef;
+export class ChatRoomComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('scroller') scroller?: ElementRef<HTMLElement>;
 
-  message: any[] = [];
-  offset: number = 0; // Current offset
-  limit: number = 10;
-  establishConnection: any = {
-    sender_id: '',
-    receiver_id: '',
-    sender_img: '',
-    reciver_name: '',
-    sender_name: '',
-    reciver_img: '',
-  };
-  imgURL: string = 'http://localhost/matrimonial/storage/';
+  readonly pageSize = 15;
+  messages: ChatMessage[] = [];
+  rows: Row[] = [];
+  staticMessageData: any[] = [];
+  chat_rome_id = '';
+  me = '';
+
+  partner = { id: '', name: '', img: '', online: null as boolean | null, gender: '' };
+  blocked = false;
+
+  loadingRoom = true;
+  roomError = '';
+  loadingOlder = false;
+  hasOlder = false;
+  newBelow = 0; // new messages that arrived while reading older ones
+
   messageCreationForm = new FormGroup({
-    message_content: new FormControl('', [Validators.required]),
+    message_content: new FormControl<string | null>('', [Validators.required]),
     receiver_id: new FormControl('', [Validators.required]),
     sender_id: new FormControl('', [Validators.required]),
     chat_room_id: new FormControl('', [Validators.required]),
     created_At: new FormControl(moment().toISOString(), [Validators.required]),
   });
 
-  staticMessageData: any[] = [];
-  containerHeight: number;
-  show: boolean = false;
-  online: boolean = false;
-  messagesLoader: boolean = false;
-  isFetchingMessages: boolean = false;
-  totalMessageAvailble: number = 0;
-  chat_rome_id: string;
+  private serverCount = 0; // messages received from the server (drives paging offsets)
+  private total = 0;
+  private pollTimer: any;
+  private subs = new Subscription();
+  private keySeq = 0;
+
   constructor(
-    private _rout: ActivatedRoute,
+    private route: ActivatedRoute,
     private appServices: AppService,
     private apiParameterScript: ApiParameterScript,
-    private el: ElementRef,
-    private renderer: Renderer2,
     private AUTH: AuthService,
     private plan: PlanService,
-    private commonService: CommonService
+    private commonService: CommonService,
+    private zone: NgZone,
+    @Optional() private shell: ChatComponent | null
   ) {}
 
-  ngAfterViewInit() {
-    this.chatContainer.nativeElement.addEventListener(
-      'scroll',
-      this.handleScroll.bind(this)
+  ngOnInit(): void {
+    this.me = this.appServices.authStatus?.profile_id;
+    this.AUTH.setupPermissionForViewProfile().subscribe();
+    this.loadPredefinedMessages();
+    this.subs.add(
+      this.route.params.subscribe((p: any) => {
+        this.reset();
+        this.chat_rome_id = p.chat_rome_id;
+        this.initiateConnection(this.chat_rome_id);
+      })
+    );
+    this.zone.runOutsideAngular(() => {
+      this.pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && !this.loadingRoom && !this.roomError) {
+          this.zone.run(() => this.pollNew());
+        }
+      }, 10000);
+    });
+  }
+
+  ngAfterViewInit(): void {}
+
+  private reset() {
+    this.messages = [];
+    this.rows = [];
+    this.serverCount = 0;
+    this.total = 0;
+    this.hasOlder = false;
+    this.newBelow = 0;
+    this.blocked = false;
+    this.roomError = '';
+    this.loadingRoom = true;
+    this.partner = { id: '', name: '', img: '', online: null, gender: '' };
+  }
+
+  // ---------- room ----------
+  private initiateConnection(connectionId: string) {
+    this.apiParameterScript
+      .fetchdata('chat_connection_details', { projection: ['*'], whereConditions: { connection_id: connectionId } })
+      .subscribe((res: any) => {
+        const conn = res?.success && res['data']?.length ? res['data'][0] : null;
+        if (!conn) {
+          this.loadingRoom = false;
+          this.roomError = 'This conversation could not be opened.';
+          return;
+        }
+        const partnerId = this.me == conn.requested_by ? conn.requested_to : conn.requested_by;
+        this.blocked = Number(conn.block_status) === 1;
+        this.partner.id = partnerId;
+        this.messageCreationForm.setValue({
+          message_content: null,
+          receiver_id: partnerId,
+          sender_id: this.me,
+          chat_room_id: connectionId,
+          created_At: moment().toISOString(),
+        });
+        this.loadPage(true);
+        this.loadPartner(partnerId);
+      });
+  }
+
+  private loadPartner(partnerId: string) {
+    this.apiParameterScript
+      .fetchdata('user_info', {
+        projection: ['user_id', 'user_fname', 'user_lname', 'user_profile_image', 'user_gender', 'online_status'],
+        whereConditions: { user_id: partnerId },
+      })
+      .subscribe((res: any) => {
+        const p = res?.success && res['data']?.length ? res['data'][0] : null;
+        if (!p) return;
+        this.partner.name = [p.user_fname, p.user_lname].filter(Boolean).join(' ');
+        this.partner.img = p.user_profile_image ? this.appServices.getFilePath() + p.user_profile_image : '';
+        this.partner.gender = p.user_gender || '';
+        this.partner.online = p.online_status == null ? null : Number(p.online_status) === 1;
+      });
+  }
+
+  private loadPredefinedMessages() {
+    this.apiParameterScript
+      .fetchdata('message', { projection: ['*'], whereConditions: { status: 1 } })
+      .subscribe((res: any) => {
+        if (res?.success && res['data']?.length) this.staticMessageData = res['data'];
+      });
+  }
+
+  // ---------- history ----------
+  /** Newest page first (offset 0), older pages when scrolling up. */
+  private loadPage(initial: boolean) {
+    const offset = initial ? 0 : this.serverCount;
+    if (!initial) this.loadingOlder = true;
+    const el = this.scroller?.nativeElement;
+    const prevHeight = el ? el.scrollHeight : 0;
+    const prevTop = el ? el.scrollTop : 0;
+
+    this.apiParameterScript
+      .fetchdata('chat_messages', { projection: ['*'], whereConditions: { chat_room_id: this.chat_rome_id } }, offset, this.pageSize, 'message_id')
+      .subscribe((res: any) => {
+        this.loadingRoom = false;
+        this.loadingOlder = false;
+        if (res?.success === false && !Array.isArray(res?.data)) {
+          if (initial) this.roomError = "Messages couldn't be loaded. Please try again.";
+          return;
+        }
+        const page: ChatMessage[] = Array.isArray(res?.data) ? [...res.data].reverse() : [];
+        this.total = Number(res?.totalCount) || this.total;
+        this.serverCount += page.length;
+        const known = new Set(this.messages.map((m) => String(m.message_id)));
+        const fresh = page.filter((m) => !known.has(String(m.message_id)));
+        this.messages = initial ? [...fresh, ...this.messages] : [...fresh, ...this.messages];
+        this.hasOlder = this.total > this.serverCount && page.length > 0;
+        this.buildRows();
+
+        setTimeout(() => {
+          const s = this.scroller?.nativeElement;
+          if (!s) return;
+          if (initial) s.scrollTop = s.scrollHeight;
+          else s.scrollTop = s.scrollHeight - prevHeight + prevTop; // keep the reader's place
+        });
+        if (initial) this.markRead();
+      });
+  }
+
+  loadOlder() {
+    if (this.hasOlder && !this.loadingOlder) this.loadPage(false);
+  }
+
+  onScroll() {
+    const s = this.scroller?.nativeElement;
+    if (!s) return;
+    if (s.scrollTop < 60) this.loadOlder();
+    if (this.nearBottom()) this.newBelow = 0;
+  }
+
+  /** Fetch the newest page and merge anything new (server ids, or our own sent messages). */
+  private pollNew() {
+    this.apiParameterScript
+      .fetchdata('chat_messages', { projection: ['*'], whereConditions: { chat_room_id: this.chat_rome_id } }, 0, this.pageSize, 'message_id')
+      .subscribe((res: any) => {
+        if (!Array.isArray(res?.data) || !res.data.length) return;
+        const latest: ChatMessage[] = [...res.data].reverse();
+        const known = new Set(this.messages.filter((m) => m.message_id != null).map((m) => String(m.message_id)));
+        let added = 0;
+        let incoming = 0;
+        latest.forEach((m) => {
+          if (known.has(String(m.message_id))) return;
+          // our own optimistic message → adopt the server copy instead of duplicating it
+          const local = this.messages.find(
+            (x) => x.message_id == null && x.sender_id === m.sender_id && x.message_content === m.message_content && x.created_At === m.created_At
+          );
+          if (local) {
+            local.message_id = m.message_id;
+            local.is_read = m.is_read;
+            local._state = 'sent';
+          } else {
+            this.messages.push(m);
+            added++;
+            if (m.sender_id !== this.me) incoming++;
+          }
+        });
+        // read receipts for our messages already on screen
+        latest.forEach((m) => {
+          const mine = this.messages.find((x) => x.message_id != null && String(x.message_id) === String(m.message_id));
+          if (mine) mine.is_read = m.is_read;
+        });
+        this.total = Math.max(this.total, Number(res?.totalCount) || 0);
+        if (added) {
+          this.serverCount += added;
+          const stick = this.nearBottom();
+          this.buildRows();
+          if (stick) this.scrollToBottom();
+          else this.newBelow += added;
+          if (incoming) this.markRead();
+        } else {
+          this.buildRows();
+        }
+      });
+  }
+
+  /** Incoming messages in this room are now read (the unread counter in the list uses this). */
+  private markRead() {
+    const hasUnread = this.messages.some((m) => m.receiver_id === this.me && Number(m.is_read) !== 1);
+    if (!hasUnread) return;
+    this.apiParameterScript
+      .updatedata('chat_messages', {
+        data: { is_read: 1 },
+        whereConditions: { chat_room_id: this.chat_rome_id, receiver_id: this.me, is_read: 0 },
+      })
+      .subscribe(() => {
+        this.messages.forEach((m) => { if (m.receiver_id === this.me) m.is_read = 1; });
+        this.shell?.roomUpdated(this.chat_rome_id, { unread: 0 });
+      });
+  }
+
+  // ---------- send ----------
+  get canSend(): boolean {
+    return !!(this.messageCreationForm.value.message_content || '').trim() && !this.blocked;
+  }
+
+  send() {
+    if (!this.canSend) return;
+    const value = { ...this.messageCreationForm.value, created_At: moment().toISOString() } as ChatMessage;
+    const msg: ChatMessage = { ...value, _key: 'local-' + ++this.keySeq, _state: 'pending' };
+    this.messages.push(msg);
+    this.buildRows();
+    this.scrollToBottom();
+    this.messageCreationForm.controls.message_content.reset();
+    this.deliver(msg);
+  }
+
+  retry(msg: ChatMessage) {
+    msg._state = 'pending';
+    this.deliver(msg);
+  }
+
+  private deliver(msg: ChatMessage) {
+    const { _key, _state, ...data } = msg;
+    this.apiParameterScript.savedata('chat_messages', { data }).subscribe(
+      (res: any) => {
+        if (res?.success) {
+          msg._state = 'sent';
+          this.plan.managementSendMessageCount();
+          this.commonService.createNotification(data, 'SEND_MESSAGE_NOTIFICATION_OPERATION', data.message_content);
+          this.shell?.roomUpdated(this.chat_rome_id, {
+            lastContent: data.message_content, lastAt: data.created_At, lastFromMe: true, unread: 0,
+            lastId: Number.MAX_SAFE_INTEGER,
+          });
+        } else {
+          msg._state = 'failed';
+        }
+      },
+      () => (msg._state = 'failed')
     );
   }
 
-  handleScroll(event: Event): void {
-    const container = event.target as HTMLElement;
-    // Check if the user has scrolled to the top
-    if (
-      container.scrollTop === 0 &&
-      !this.isFetchingMessages &&
-      this.totalMessageAvailble > this.offset
-    ) {
-      this.offset = this.message.length;
-      this.fetchOlderMessages();
-    }
-  }
-  fetchOlderMessages() {
-    console.log('Getting Older Message');
-    this.loadingChat(false);
-  }
-  ngAfterContentChecked(): void {
-    if (this.chatContainer && this.chatContainer.nativeElement) {
-    }
-  }
-  isChatBoxFocused(): boolean {
-    // Check if the chat box or any of its child elements have focus
-    return this.chatContainer.nativeElement.contains(document.activeElement);
-  }
-  ngOnInit(): void {
-
-
-    this.AUTH.setupPermissionForViewProfile().subscribe();
-    this._rout.params.subscribe((connection_params: any) => {
-      this.chat_rome_id = connection_params.chat_rome_id;
-      this.intiatingConnection(connection_params.chat_rome_id);
-    });
-    this.loadMessages();
-  }
-
-  loadMessages() {
-    this.messagesLoader = true;
-    this.apiParameterScript
-      .fetchdata('message', {
-        projection: ['*'],
-        whereConditions: { status: 1 },
-      })
-      .subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.messagesLoader = false;
-          this.staticMessageData = _.map(res['data']);
-          // this.scrollToBottom();
-        }
-      });
-  }
-  scrollToBottom() {
-    setTimeout(() => {
-      const chatContainer = this.chatContainer.nativeElement;
-      const lastMessage = chatContainer.lastElementChild;
-      if (lastMessage) {
-        lastMessage.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        this.chatContainer.nativeElement.scrollTop =
-          this.chatContainer.nativeElement.scrollHeight;
+  // ---------- rendering ----------
+  private buildRows() {
+    const rows: Row[] = [];
+    let lastDay = '';
+    const list = this.messages;
+    list.forEach((m, i) => {
+      const day = this.dayKey(m.created_At);
+      if (day !== lastDay) {
+        rows.push({ kind: 'date', key: 'd-' + day, label: this.dayLabel(m.created_At) });
+        lastDay = day;
       }
-    }, 200);
-  }
-  send() {
-    console.log(this.messageCreationForm);
-    console.log(this.chatContainer.nativeElement);
-    console.log(this.chatContainer.nativeElement.scrollHeight);
-    this.message.push(this.messageCreationForm.value);
-    if (this.messageCreationForm.valid) {
-      var saveData = {
-        data: this.messageCreationForm.value,
-      };
-      this.apiParameterScript
-        .savedata('chat_messages', saveData)
-        .subscribe((res: any) => {
-          if (res.success) {
-            this.scrollToBottom();
-            this.plan.managementSendMessageCount();
-            this.commonService.createNotification(
-              this.messageCreationForm.value,
-              'SEND_MESSAGE_NOTIFICATION_OPERATION',
-              this.messageCreationForm.value.message_content
-            );
-            this.messageCreationForm.controls.message_content.reset();
-          }
-        });
-    } else {
-      Swal.fire('Please Write Somethings', '', 'warning');
-    }
-  }
-
-  intiatingConnection(connection_id: string) {
-    let apiFetchDat = {
-      projection: ['*'],
-      whereConditions: { connection_id: connection_id },
-    };
-    this.blockUI.start('Loading Messages...');
-    this.apiParameterScript
-      .fetchdata('chat_connection_details', apiFetchDat)
-      .subscribe((chat_connection_res: any) => {
-        if (
-          chat_connection_res.success &&
-          chat_connection_res['data'].length > 0
-        ) {
-          console.log(chat_connection_res);
-
-          this.messageCreationForm.setValue({
-            message_content: null,
-            receiver_id:
-              this.appServices.authStatus.profile_id ==
-              chat_connection_res['data'][0].requested_by
-                ? chat_connection_res['data'][0].requested_to
-                : chat_connection_res['data'][0].requested_by,
-            sender_id: this.appServices.authStatus.profile_id,
-            chat_room_id: connection_id,
-            created_At: moment().toISOString(),
-          });
-          this.loadingChat();
-          let query = `SELECT user_profile_image,user_id,user_fname,user_lname FROM user_info WHERE user_id IN ('${chat_connection_res['data'][0].requested_by}','${chat_connection_res['data'][0].requested_to}')`;
-          this.apiParameterScript
-            .fetchDataFormQuery(query)
-            .subscribe((res: any) => {
-              if (res.success && res['data'].length > 0) {
-                res['data'].forEach((profile: any) => {
-                  if (
-                    profile.user_id == this.appServices.authStatus.profile_id
-                  ) {
-                    this.establishConnection.sender_img =
-                      this.appServices.getFilePath() +
-                      profile.user_profile_image;
-                    this.establishConnection.sender_name =
-                      profile.user_fname + ' ' + profile.user_lname;
-                    this.establishConnection.sender_id =
-                      this.appServices.authStatus.profile_id;
-                      console.log(this.establishConnection);
-                      console.log(this.establishConnection.receiver_id);
-                      this.apiParameterScript
-                      .fetchdata('user_info', {
-                        projection: ['online_status'],
-                        whereConditions: {
-                          user_id: this.establishConnection.receiver_id,
-                        },
-                      })
-                      .subscribe((res1: any) => {
-                        console.log(res1);
-                        if (res1.success && res1['data'].length > 0) {
-                          if (res1['data'][0].online_status == 1) {
-                            console.log(res1['data'][0].online_status);
-                            this.show = true;
-                            this.online = true;
-                          } else {
-                            this.show = true;
-                            this.online = false;
-                          }
-                        }
-                      });
-                  } else {
-                    this.establishConnection.reciver_img =
-                      this.appServices.getFilePath() +
-                      profile.user_profile_image;
-                    this.establishConnection.reciver_name =
-                      profile.user_fname + ' ' + profile.user_lname;
-                    this.establishConnection.receiver_id = profile.user_id;
-                    this.apiParameterScript
-                      .fetchdata('user_info', {
-                        projection: ['online_status'],
-                        whereConditions: {
-                          user_id: chat_connection_res['data'][0].requested_to,
-                        },
-                      })
-                      .subscribe((res: any) => {
-                        if (res.success && res['data'].length > 0) {
-                          if (res['data'][0].online_status == 1) {
-                            console.log(res['data'][0].online_status);
-                            this.show = true;
-                            this.online = true;
-                          } else {
-                            this.show = true;
-                            this.online = false;
-                          }
-                        }
-                      });
-                  }
-                });
-              }
-            });
-        } else {
-          this.blockUI.stop();
-          Swal.fire('Connection To Server Is failed', 'Unauthorize', 'error');
-        }
+      const prev = list[i - 1];
+      const next = list[i + 1];
+      const sameAsPrev = !!prev && prev.sender_id === m.sender_id && this.dayKey(prev.created_At) === day && this.minutes(prev, m) < 5;
+      const sameAsNext = !!next && next.sender_id === m.sender_id && this.dayKey(next.created_At) === day && this.minutes(m, next) < 5;
+      rows.push({
+        kind: 'msg',
+        key: m.message_id != null ? 'm-' + m.message_id : m._key || 'x-' + i,
+        msg: m,
+        mine: m.sender_id === this.me,
+        first: !sameAsPrev,
+        last: !sameAsNext,
       });
+    });
+    this.rows = rows;
   }
 
-  loadingChat(gotoButtom: boolean = true) {
-    this.apiParameterScript
-      .fetchdata(
-        'chat_messages',
-        {
-          projection: ['*'],
-          whereConditions: { chat_room_id: this.chat_rome_id },
-        },
-        this.offset,
-        this.limit,
-        'message_id'
-      )
-      .subscribe((messageRes: any) => {
-        console.log('Message Histroy', messageRes);
-        this.blockUI.stop();
-        if (messageRes.success && messageRes['data'].length > 0) {
-          this.totalMessageAvailble = messageRes['totalCount'];
-          let newMessage = _.reverse(messageRes['data']);
-          this.message = this.message.concat(newMessage);
-          if (gotoButtom) this.scrollToBottom();
-        }
-      });
+  trackByRow(_: number, r: Row) {
+    return r.key;
   }
-  trackByFn(index: number, message: any): string {
-    // console.log("hhii",message);
 
-    return message.message_id; // Use a unique identifier if available
+  time(v: string): string {
+    const d = new Date(v);
+    return isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
-  refresh() {
-    // this.loadingChat()
+
+  private dayKey(v: string): string {
+    const d = new Date(v);
+    return isNaN(d.getTime()) ? 'unknown' : `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }
+
+  private dayLabel(v: string): string {
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return 'Earlier';
+    const today = new Date();
+    const strip = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((strip(today) - strip(d)) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday: diff < 7 ? 'long' : undefined, day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+  }
+
+  private minutes(a: ChatMessage, b: ChatMessage): number {
+    return Math.abs(new Date(b.created_At).getTime() - new Date(a.created_At).getTime()) / 60000;
+  }
+
+  private nearBottom(): boolean {
+    const s = this.scroller?.nativeElement;
+    return !s || s.scrollHeight - s.scrollTop - s.clientHeight < 120;
+  }
+
+  scrollToBottom(smooth = true) {
+    this.newBelow = 0;
+    setTimeout(() => {
+      const s = this.scroller?.nativeElement;
+      if (s) s.scrollTo({ top: s.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    });
+  }
+
+  reload() {
+    const id = this.chat_rome_id;
+    this.reset();
+    this.chat_rome_id = id;
+    this.initiateConnection(id);
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    clearInterval(this.pollTimer);
   }
 }

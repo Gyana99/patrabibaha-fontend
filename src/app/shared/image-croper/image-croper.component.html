@@ -34,7 +34,7 @@
                     <div class="cropingImgHolder">
                         <p class="btn btn-outline-success d-block mb-2"><i class="fa-regular fa-image me-2"></i>Original
                         </p>
-                        <image-cropper [(transform)]="transform" [imageChangedEvent]="imageChangedEvent" [maintainAspectRatio]="true"
+                        <image-cropper [(transform)]="transform" [imageChangedEvent]="imageChangedEvent" [imageFile]="initialFile" [maintainAspectRatio]="true"
                             [aspectRatio]="3 /4 " accept="image/*" format="jpeg" (imageCropped)="imageCropped($event)"
                             (imageLoaded)="imageLoaded($event)" (cropperReady)="cropperReady()"
                             (loadImageFailed)="loadImageFailed()" [hideResizeSquares]="true"></image-cropper>
@@ -59,6 +59,13 @@
 </div>
 <div class="modal-footer text-center">
     <!-- <button type="button" class="upload-button w-100" (click)="uploadFile()"> Upload </button> -->
-    <button type="button" class="upload-button w-100" *ngIf="fileSelected" (click)="uploadFile()"><i class="fa-solid fa-upload pe-2"></i> Upload </button>
+    <div class="pb-crop-progress" *ngIf="uploading" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress">
+        <span [class.is-indeterminate]="progress === null" [style.width.%]="progress === null ? 40 : progress"></span>
+    </div>
+    <button type="button" class="pb-btn pb-btn--primary pb-btn--block" *ngIf="fileSelected" (click)="uploadFile()" [disabled]="uploading" [attr.aria-busy]="uploading">
+        <span *ngIf="uploading" class="pb-spinner" aria-hidden="true"></span>
+        <i *ngIf="!uploading" class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+        {{ uploading ? (progress === null || progress >= 100 ? 'Uploading…' : 'Uploading ' + progress + '%') : 'Upload photo' }}
+    </button>
 
 </div>

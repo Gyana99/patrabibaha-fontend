@@ -88,13 +88,18 @@
 
   <!-- ======================= SECTION NAV ======================= -->
   <nav class="pb-mp-nav" aria-label="Profile sections">
-    <button type="button" *ngFor="let s of sections; trackBy: trackByKey" class="pb-mp-nav__item"
-      [class.is-active]="activeSection === s.key" [attr.aria-current]="activeSection === s.key ? 'true' : null"
-      (click)="scrollTo(s.key)">
-      <i [class]="s.icon" aria-hidden="true"></i>
-      <span>{{ s.title }}</span>
-      <b *ngIf="userAllData && !isSectionDone(s.key)" class="pb-mp-nav__dot" title="Incomplete" aria-label="incomplete"></b>
-    </button>
+    <div class="pb-mp-nav__track" #navTrack (scroll)="onNavScroll()"
+      [class.has-more-left]="!navAtStart" [class.has-more-right]="!navAtEnd">
+      <button type="button" *ngFor="let s of sections; trackBy: trackByKey" class="pb-mp-nav__item"
+        [attr.data-key]="s.key" [class.is-active]="activeSection === s.key"
+        [attr.aria-current]="activeSection === s.key ? 'true' : null" [attr.aria-label]="s.title"
+        (click)="scrollTo(s.key)">
+        <i [class]="s.icon" aria-hidden="true"></i>
+        <span class="pb-mp-nav__full">{{ s.title }}</span>
+        <span class="pb-mp-nav__short" aria-hidden="true">{{ s.short }}</span>
+        <b *ngIf="userAllData && !isSectionDone(s.key)" class="pb-mp-nav__dot" title="Incomplete"></b>
+      </button>
+    </div>
   </nav>
 
   <!-- Reusable view row -->

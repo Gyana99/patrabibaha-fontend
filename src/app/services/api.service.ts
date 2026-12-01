@@ -281,6 +281,14 @@ export class ApiService {
   public paymentSlipUplode(param: any) {
     return this.http.post(this.appservices.getApipath() + 'paymentSlipUplode', param, { headers: this.httpHeaders })
   }
+  /** Same endpoints and body as the three methods above, but emits HttpEvents so the page can show real progress. */
+  public documentUploadWithProgress(endpoint: 'idProofUplode' | 'horoscopeUplode' | 'paymentSlipUplode', param: any) {
+    return this.http.post(this.appservices.getApipath() + endpoint, param, {
+      headers: this.httpHeaders,
+      reportProgress: true,
+      observe: 'events',
+    })
+  }
   public perfactMatch(param: any) {
     return this.http.post(this.appservices.getApipath() + 'Perfect_Match', param, { headers: this.httpHeaders })
   }

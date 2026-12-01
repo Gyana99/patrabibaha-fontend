@@ -1,147 +1,107 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import * as _ from 'lodash';
-import { BlockUI, NgBlockUI } from 'ng-block-ui';
+import { Subscription } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { AppService } from 'src/app/services/app.service';
 import { CommonService } from 'src/app/services/common.service';
-import Swal from 'sweetalert2';
-import { profileObject } from './profileObject';
+import { activityLabel, byNewest } from 'src/app/shared/pb-activity/activity-date';
+import { MemberSummaryService, PbMemberSummary } from 'src/app/shared/pb-activity/member-summary.service';
+import { PbListState } from 'src/app/shared/pb-activity/pb-activity-page.component';
 
+interface ViewRow {
+  id: string;
+  image: string;
+  activity: string;
+  date: string;
+}
+
+/** /v1/activity/my_view_profile_list and /v1/activity/who_view_my_profile_list */
 @Component({
   selector: 'app-view-profile-list',
   templateUrl: './view-profile-list.component.html',
   styleUrls: ['./view-profile-list.component.scss'],
 })
-export class ViewProfileListComponent implements OnInit {
-  @BlockUI() blockUI: NgBlockUI;
-  profileList: profileObject[] = [];
-  imageURL: string = 'http://localhost/matrimonial/';
-  sectionTitel: string;
-  operationType: string;
+export class ViewProfileListComponent implements OnInit, OnDestroy {
+  operationType = '';
+  state: PbListState = 'loading';
+  rows: ViewRow[] = [];
+  summaries: Record<string, PbMemberSummary> = {};
+
+  private paramSub?: Subscription;
+  private loadSub?: Subscription;
+
   constructor(
     private AppService: AppService,
     private ApiParameterScript: ApiParameterScript,
     private commonService: CommonService,
+    private summaryService: MemberSummaryService,
     private router: ActivatedRoute
   ) {}
 
+  get mine(): boolean {
+    return this.operationType === 'my_view_profile_list';
+  }
+
   ngOnInit(): void {
-    this.profileList = [];
-    let casepass = 0;
-
-    this.imageURL = this.AppService.getFilePath();
-
-    this.router.params.subscribe((res: any) => {
-      this.operationType = res.view_profile_type;
-      // console.log("res", res.view_profile_type);
-      switch (res.view_profile_type) {
-        case 'who_view_my_profile_list':
-          this.sectionTitel = 'Who View My Profile ';
-          casepass = 1;
-          break;
-        case 'my_view_profile_list':
-          this.sectionTitel = 'My Viewed Profile ';
-          casepass = 1;
-          break;
-
-        case 'my_view_profile_list':
-          this.sectionTitel = 'My Viewed Profile ';
-          casepass = 1;
-          break;
-
-        default:
-          break;
-      }
-
-      var LOGIN_INFO = this.AppService.authStatus;
-
-      var apiData: any = {
-        projection: ['*'],
-        whereConditions: { viewed_profile_id: LOGIN_INFO.profile_id },
-      };
-
-      if (this.operationType == 'my_view_profile_list') {
-        apiData = {
-          projection: ['*'],
-          whereConditions: {
-            profile_view_by_profile_id: LOGIN_INFO.profile_id,
-          },
-        };
-      }
-
-      this.blockUI.start('Loading...');
-      this.ApiParameterScript.fetchdata(
-        'user_activities_for_view_profile',
-        apiData
-      ).subscribe((res: any) => {
-        this.blockUI.stop();
-        if (res.success && res['data'].length > 0) {
-          res['data'].map((i: any) => {
-            // console.log(i);
-            i['profile_id'] =
-              this.operationType == 'my_view_profile_list'
-                ? i['viewed_profile_id']
-                : i['profile_view_by_profile_id'];
-            i['profile_name'] =
-              this.operationType == 'my_view_profile_list'
-                ? i['viewed_profile_name']
-                : i['profile_view_by_name'];
-            i['modify_date_time'] = i['modify_date_time']
-              ? i['modify_date_time']
-              : i['created_At'];
-            i['profile_image_url'] =
-              this.operationType == 'my_view_profile_list'
-                ? this.imageURL + i.viewed_profile_picture
-                : this.imageURL + i.profile_view_by_profile_picture;
-          });
-          // console.log("res",res);
-          this.profileList = res['data'];
-          // console.log("profileList",this.profileList);
-        } else {
-          this.profileList = [];
-        }
-      });
+    this.paramSub = this.router.params.subscribe((p: any) => {
+      this.operationType = p.view_profile_type;
+      this.load();
     });
   }
 
-  removeFromIgnoreList(profile_id: any) {
-    var updatedblocklistarray = this.profileList;
-    _.pull(updatedblocklistarray, profile_id);
-
-    this.blockUI.start('Please Wait...');
-
-    let updatedblocklistString = _.join(updatedblocklistarray, ',');
-    let updateData = {
-      data: {
-        user_block_list: updatedblocklistString,
-      },
-      whereConditions: { user_id: this.AppService.authStatus.profile_id },
-    };
-    this.ApiParameterScript.updatedata('user_activities', updateData).subscribe(
-      (res: any) => {
-        this.blockUI.stop();
-        if (res.success) {
-          Swal.fire(
-            'Success',
-            'You successfully Remove This profile form your ignore list',
-            'success'
-          ).then((ress: any) => {
-            this.ngOnInit();
-          });
-        } else {
-          Swal.fire({
-            icon: 'warning',
-            text: res.message,
-          });
-        }
-      }
-    );
+  ngOnDestroy(): void {
+    this.paramSub?.unsubscribe();
+    this.loadSub?.unsubscribe();
   }
 
-  intialtedChat(profile: any) {
-    //console.log(profile);
+  load() {
+    this.loadSub?.unsubscribe();
+    this.state = 'loading';
+    this.rows = [];
+    const me = this.AppService.authStatus.profile_id;
+    // same table and filters as before
+    const apiData = this.mine
+      ? { projection: ['*'], whereConditions: { profile_view_by_profile_id: me } }
+      : { projection: ['*'], whereConditions: { viewed_profile_id: me } };
 
-    this.commonService.initiateChatConnection(profile);
+    let rows: ViewRow[] = [];
+    this.loadSub = this.ApiParameterScript.fetchdata('user_activities_for_view_profile', apiData)
+      .pipe(
+        switchMap((res: any) => {
+          const seen = new Set<string>();
+          rows = (res?.success ? res.data || [] : [])
+            .map((i: any) => {
+              const date = i.modify_date_time || i.created_At;
+              return {
+                id: this.mine ? i.viewed_profile_id : i.profile_view_by_profile_id,
+                image: this.mine ? i.viewed_profile_picture : i.profile_view_by_profile_picture,
+                date,
+                activity: activityLabel(this.mine ? 'Viewed' : 'Visited your profile', date),
+              } as ViewRow;
+            })
+            .filter((r: ViewRow) => r.id && r.id !== me)
+            .sort(byNewest((r: ViewRow) => r.date))
+            .filter((r: ViewRow) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+          return this.summaryService.fetch(rows.map((r) => r.id));
+        })
+      )
+      .subscribe({
+        next: (summaries) => {
+          this.summaries = summaries;
+          this.rows = rows;
+          this.state = rows.length ? 'ready' : 'empty';
+        },
+        error: () => (this.state = 'error'),
+      });
+  }
+
+  message(id: string) {
+    // initiateChatConnection reads both fields; both must be the other member
+    this.commonService.initiateChatConnection({ user_id: id, viewed_profile_id: id });
+  }
+
+  trackById(_i: number, r: ViewRow) {
+    return r.id;
   }
 }

@@ -1,0 +1,123 @@
+<div class="pb-up">
+  <header class="pb-up__head">
+    <span class="pb-up__drop" aria-hidden="true"><i [class]="config.icon"></i></span>
+    <div class="pb-up__intro">
+      <h1>{{ config.title }}</h1>
+      <p>{{ config.lead }}</p>
+    </div>
+  </header>
+
+  <div class="pb-up__grid">
+    <!-- ===== upload card ===== -->
+    <section class="pb-up-card" aria-labelledby="pb-doc-upload-title">
+      <div class="pb-up-card__head">
+        <h2 id="pb-doc-upload-title">{{ current ? 'Replace your ' + config.docLabel : 'Upload your ' + config.docLabel }}</h2>
+      </div>
+
+      <pb-file-drop [accept]="accept" acceptLabel="JPG, PNG or GIF" [maxBytes]="maxBytes"
+        [label]="current ? 'Drag & drop a new file here' : 'Drag & drop your file here'" [icon]="config.icon"
+        [busy]="busy" [progress]="progress" [sensitive]="!!config.sensitive" [externalError]="requiredError"
+        (fileChange)="onFile($event)"></pb-file-drop>
+
+      <p *ngIf="current && selected && !busy" class="pb-up-note">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        Uploading replaces your current file, and it will be verified again.
+      </p>
+
+      <div *ngIf="uploadError" class="pb-up-alert pb-up-alert--error" role="alert">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>{{ uploadError }}</span>
+      </div>
+      <div *ngIf="successMsg" class="pb-up-alert pb-up-alert--success" role="status">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <span>{{ successMsg }}</span>
+      </div>
+
+      <div class="pb-up-card__actions">
+        <button type="button" class="pb-btn pb-btn--primary" (click)="upload()" [disabled]="busy"
+          [attr.aria-busy]="busy">
+          <span *ngIf="busy" class="pb-spinner" aria-hidden="true"></span>
+          <i *ngIf="!busy" [class]="uploadError ? 'fa-solid fa-rotate-right' : 'fa-solid fa-cloud-arrow-up'" aria-hidden="true"></i>
+          {{ busy ? 'Uploading…' : uploadError ? 'Try again' : current ? 'Upload replacement' : 'Upload ' + config.docLabel }}
+        </button>
+      </div>
+
+      <ul class="pb-up-tips">
+        <li *ngFor="let tip of config.tips"><i class="fa-solid fa-check" aria-hidden="true"></i><span>{{ tip }}</span></li>
+      </ul>
+    </section>
+
+    <!-- ===== current file + status ===== -->
+    <section class="pb-up-card pb-up-current" aria-labelledby="pb-doc-current-title" aria-live="polite">
+      <div class="pb-up-card__head">
+        <h2 id="pb-doc-current-title">Current {{ config.docLabel }}</h2>
+        <span *ngIf="!loading && !loadError" class="pb-up-status" [ngClass]="'pb-up-status--' + state">
+          <i [class]="state === 'verified' ? 'fa-solid fa-circle-check' : state === 'pending' ? 'fa-regular fa-clock' : 'fa-regular fa-circle'"
+            aria-hidden="true"></i>
+          {{ state === 'verified' ? 'Verified' : state === 'pending' ? 'Pending verification' : 'Not uploaded' }}
+        </span>
+      </div>
+
+      <div *ngIf="loading" class="pb-up-current__skeleton">
+        <div class="pb-skeleton"></div>
+        <div class="pb-skeleton"></div>
+      </div>
+
+      <div *ngIf="!loading && loadError" class="pb-up-alert pb-up-alert--error" role="alert">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>We couldn't load your current file.</span>
+        <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm" (click)="load()">Retry</button>
+      </div>
+
+      <ng-container *ngIf="!loading && !loadError">
+        <div *ngIf="!current" class="pb-up-empty">
+          <span class="pb-up-empty__icon" aria-hidden="true"><i class="fa-regular fa-folder-open"></i></span>
+          <p>You haven't uploaded your {{ config.docLabel }} yet.</p>
+        </div>
+
+        <ng-container *ngIf="current">
+          <div class="pb-up-doc" [class.is-blurred]="config.sensitive && !revealed">
+            <button *ngIf="current.isImage" type="button" class="pb-up-doc__media" (click)="openViewer()"
+              [attr.aria-label]="'View your ' + config.docLabel + ' larger'">
+              <img pbFallback="image" [src]="current.url" [alt]="'Your uploaded ' + config.docLabel" loading="lazy" />
+              <span class="pb-up-doc__zoom" aria-hidden="true"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
+            </button>
+            <div *ngIf="!current.isImage" class="pb-up-doc__file">
+              <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+              <span>{{ current.file }}</span>
+            </div>
+          </div>
+
+          <div class="pb-up-doc__actions">
+            <button *ngIf="config.sensitive && current.isImage" type="button" class="pb-btn pb-btn--secondary pb-btn--sm"
+              (click)="revealed = !revealed">
+              <i [class]="revealed ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'" aria-hidden="true"></i>
+              {{ revealed ? 'Hide' : 'Show' }}
+            </button>
+            <button *ngIf="current.isImage" type="button" class="pb-btn pb-btn--secondary pb-btn--sm" (click)="openViewer()">
+              <i class="fa-solid fa-expand" aria-hidden="true"></i> View
+            </button>
+            <a *ngIf="!current.isImage" class="pb-btn pb-btn--secondary pb-btn--sm" [href]="current.url" target="_blank"
+              rel="noopener">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open
+            </a>
+          </div>
+
+          <p class="pb-up-current__hint">
+            <ng-container *ngIf="state === 'verified'">Our team has verified this {{ config.docLabel }}.</ng-container>
+            <ng-container *ngIf="state === 'pending'">Our team will review it shortly. You don't need to upload it again.</ng-container>
+          </p>
+        </ng-container>
+      </ng-container>
+    </section>
+  </div>
+</div>
+
+<!-- simple lightbox for the current image -->
+<div *ngIf="viewerOpen && current" class="pb-up-viewer" role="dialog" aria-modal="true"
+  [attr.aria-label]="'Your ' + config.docLabel" (click)="closeViewer()">
+  <img pbFallback="image" [src]="current.url" [alt]="'Your uploaded ' + config.docLabel" (click)="$event.stopPropagation()" />
+  <button type="button" class="pb-up-viewer__close" (click)="closeViewer()" aria-label="Close">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</div>

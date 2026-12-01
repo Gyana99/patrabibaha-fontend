@@ -1,6 +1,8 @@
 import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
 import { VerificationStatusModule } from './setup-account/verification-status/verification-status.module';
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
+import { PbUploadModule } from '../shared/pb-upload/pb-upload.module';
+import { PbActivityModule } from '../shared/pb-activity/pb-activity.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -112,6 +114,8 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
   imports: [
     ImgFallbackModule,
     PbSelectModule,
+    PbUploadModule,
+    PbActivityModule,
     VerificationStatusModule,
     CommonModule,
     ComponentRoutingModule,

@@ -1,53 +1,105 @@
-<div class="container-fluid w-95 pb-5">
-  <div class="row gx-0 gx-lg-3 mt-3">
-    <div class="col-12 col-lg-9">
-      <h2 class="text-danger text-center text-uppercase mb-3">Upload Photo</h2>
-      <form class="mt-4 text-center" (click)="loadUploadComponent()">
-        <label for="uploadphoto" class="btn btn-lg btn-danger upload-btn">
-          Upload Photo
-          <i class="bi bi-upload"></i>
-        </label>
-        <div class="m-3">
-          <small>Note: Photo must be in .JPG, .GIF, or .PNG format, not larger than 3 MB.</small>
-        </div>
-      </form>
-
-      <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
-        <div *ngFor="let file of uploadedFile" class="image-holder">
-          <img pbFallback="profile" class="img-thumbnail mb-3" [src]="file.user_profile_images" alt="Uploaded Image">
-          <div class="d-flex justify-content-between">
-            <ng-container *ngIf="file.user_profile_images_for_approval == 1">
-              <ng-container *ngIf="!file.user_profile_images.endsWith(profileimg)">
-                <div>
-                  <button class="btn btn-primary btn-sm mb-2 w-100"
-                    (click)="setAsProfilePicture(file.user_profile_images)">
-                    <i class="bi bi-person-circle me-2"></i> Make Profile Picture
-                  </button>
-                </div>
-              </ng-container>
-              <ng-container *ngIf="file.user_profile_images.endsWith(profileimg)">
-                <div>
-                  <button class="btn btn-success btn-sm mb-2 w-100">
-                    <i class="bi bi-check-circle me-2"></i> Profile Picture
-                  </button>
-                </div>
-              </ng-container>
-            </ng-container>
-            <ng-container *ngIf="file.user_profile_images_for_approval == 0">
-              <div>
-                <button class="btn btn-primary btn-sm mb-2 w-100">
-                  <i class="bi bi-x-circle me-2"></i> Not Approved
-                </button>
-              </div>
-            </ng-container>
-            <div>
-              <button class="btn btn-danger btn-sm mb-2 w-100" (click)="deletePhoto(file.id)">
-                <i class="bi bi-trash me-2"></i> Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+<div class="pb-up">
+  <header class="pb-up__head">
+    <span class="pb-up__drop" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+    <div class="pb-up__intro">
+      <h1>Your Photos</h1>
+      <p>Add clear, recent photos of yourself. Every photo is checked by our team before other members can see it.</p>
     </div>
+  </header>
+
+  <div class="pb-up__grid pb-up__grid--photo">
+    <!-- ===== current profile picture ===== -->
+    <section class="pb-up-card pb-photo-current" aria-labelledby="pb-photo-current-title">
+      <div class="pb-photo-frame">
+        <img pbFallback="profile" [pbGender]="gender" [src]="profilePictureUrl" alt="Your profile picture" />
+      </div>
+      <div class="pb-photo-current__body">
+        <h2 id="pb-photo-current-title">Profile picture</h2>
+        <p>{{ profileimg ? 'Shown on your profile and in search results.' : 'Choose an approved photo below as your profile picture.' }}</p>
+        <ul class="pb-photo-stats" *ngIf="!loading">
+          <li><strong>{{ uploadedFile.length }}</strong><span>Photos</span></li>
+          <li><strong>{{ approvedCount }}</strong><span>Approved</span></li>
+          <li><strong>{{ pendingCount }}</strong><span>Awaiting approval</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== add a photo ===== -->
+    <section class="pb-up-card" aria-labelledby="pb-photo-add-title">
+      <div class="pb-up-card__head">
+        <h2 id="pb-photo-add-title">Add a photo</h2>
+      </div>
+      <pb-file-drop [accept]="['image/*']" acceptLabel="JPG, PNG or GIF image" label="Drag & drop a photo here"
+        icon="fa-solid fa-camera" (fileChange)="onPhotoChosen($event)"></pb-file-drop>
+      <ul class="pb-up-tips">
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Next, you'll crop it to a portrait (3:4) before it uploads.</span></li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Use a recent photo where your face is clearly visible.</span></li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Avoid group photos, heavy filters and sunglasses.</span></li>
+      </ul>
+    </section>
   </div>
+
+  <!-- ===== gallery ===== -->
+  <section class="pb-up-card" aria-labelledby="pb-photo-gallery-title">
+    <div class="pb-up-card__head">
+      <h2 id="pb-photo-gallery-title">Your gallery</h2>
+      <span *ngIf="!loading && uploadedFile.length" class="pb-photo-count">{{ uploadedFile.length }} photo{{ uploadedFile.length === 1 ? '' : 's' }}</span>
+    </div>
+
+    <div *ngIf="loading" class="pb-photo-grid" aria-busy="true" aria-label="Loading photos">
+      <div class="pb-skeleton pb-photo-skel"></div>
+      <div class="pb-skeleton pb-photo-skel"></div>
+      <div class="pb-skeleton pb-photo-skel"></div>
+    </div>
+
+    <div *ngIf="!loading && loadError" class="pb-up-alert pb-up-alert--error" role="alert">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <span>We couldn't load your photos.</span>
+      <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm" (click)="load()">Retry</button>
+    </div>
+
+    <div *ngIf="!loading && !loadError && !uploadedFile.length" class="pb-up-empty">
+      <span class="pb-up-empty__icon" aria-hidden="true"><i class="fa-regular fa-images"></i></span>
+      <p>No photos yet. Profiles with photos get far more responses.</p>
+    </div>
+
+    <ul *ngIf="!loading && !loadError && uploadedFile.length" class="pb-photo-grid">
+      <li *ngFor="let file of uploadedFile; trackBy: trackById" class="pb-photo" [class.is-primary]="isPrimary(file)">
+        <button type="button" class="pb-photo__media" (click)="openViewer(file)" aria-label="View photo larger">
+          <img pbFallback="profile" [pbGender]="gender" [src]="file.user_profile_images" alt="Your uploaded photo" loading="lazy" />
+        </button>
+        <div class="pb-photo__badges">
+          <span *ngIf="isPrimary(file)" class="pb-photo__badge pb-photo__badge--primary">
+            <i class="fa-solid fa-star" aria-hidden="true"></i> Profile picture
+          </span>
+          <span class="pb-photo__badge" [class.pb-photo__badge--ok]="file.user_profile_images_for_approval == 1"
+            [class.pb-photo__badge--wait]="file.user_profile_images_for_approval != 1">
+            <i [class]="file.user_profile_images_for_approval == 1 ? 'fa-solid fa-circle-check' : 'fa-regular fa-clock'" aria-hidden="true"></i>
+            {{ file.user_profile_images_for_approval == 1 ? 'Approved' : 'Awaiting approval' }}
+          </span>
+        </div>
+        <div class="pb-photo__actions">
+          <button *ngIf="file.user_profile_images_for_approval == 1 && !isPrimary(file)" type="button"
+            class="pb-btn pb-btn--secondary pb-btn--sm" (click)="setAsProfilePicture(file)" [disabled]="workingId">
+            <i class="fa-regular fa-circle-user" aria-hidden="true"></i> Set as profile
+          </button>
+          <span *ngIf="file.user_profile_images_for_approval != 1" class="pb-photo__wait">Can be set as profile once approved</span>
+          <span *ngIf="isPrimary(file)" class="pb-photo__wait">In use</span>
+          <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm pb-photo__delete" (click)="deletePhoto(file)"
+            [disabled]="workingId" aria-label="Delete photo">
+            <span *ngIf="workingId === file.id" class="pb-spinner" aria-hidden="true"></span>
+            <i *ngIf="workingId !== file.id" class="fa-regular fa-trash-can" aria-hidden="true"></i>
+          </button>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<div *ngIf="viewer" class="pb-up-viewer" role="dialog" aria-modal="true" aria-label="Photo" (click)="closeViewer()">
+  <img pbFallback="profile" [pbGender]="gender" [src]="viewer.user_profile_images" alt="Your uploaded photo"
+    (click)="$event.stopPropagation()" />
+  <button type="button" class="pb-up-viewer__close" (click)="closeViewer()" aria-label="Close">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
 </div>

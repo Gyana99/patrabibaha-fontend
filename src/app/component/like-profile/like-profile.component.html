@@ -1,44 +1,23 @@
-<div class="container">
+<pb-activity-page icon="fa-solid fa-heart" title="Liked Profiles" lead="Revisit the profiles you have liked."
+  [state]="state" [count]="LikeProfileList.length" emptyIcon="fa-regular fa-heart"
+  emptyTitle="No liked profiles yet"
+  emptyText="Discover someone special and like their profile to find them here again."
+  emptyLink="/v1/search_match" emptyLinkLabel="Explore matches" (retry)="load()">
 
-    <div class="pb-bar">
-        <h2><i class="fa-solid fa-bullhorn me-2"></i>My Like Profile</h2>
-    </div>
-    <p-table [value]="LikeProfileList" [resizableColumns]="true" responsiveLayout="stack"  >
-        <ng-template pTemplate="header" class="justify-content-center">
-            <tr>
-
-
-                <th>Profile Images</th>
-                  <th>Profile ID</th>
-                <!-- <th>Profile Name</th> -->
-
-                <th>Created At</th>
-                <th>Like / Dislike</th>
-
-            </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-profile>
-            <tr class="border" style="box-shadow: 0.063rem 0 1.25rem 0 #ced0d3;">
-
-                <td class="justify-content-center" [routerLink]="'/v1/member-profile/'+profile?.user_id">
-                    <img pbFallback="profile" [pbGender]="profile?.user_gender" [src]="profile.profileImageUrl"  width="100" class="shadow-4" style="border-radius: 12px;"/>
-                </td>
-                <td class="justify-content-center" [routerLink]="'/v1/member-profile/'+profile?.user_id">{{profile?.user_id}}</td>
-                <!-- <td class="justify-content-center">{{profile?.profile_full_name}}</td> -->
-
-                <td class="justify-content-center" [routerLink]="'/v1/member-profile/'+profile?.user_id">{{profile?.created_At |date:'medium'}}</td>
-                <td class="justify-content-center">
-                    <button class="button-55 w-100" role="button">
-                        <i class="fa-solid fa-lg" [ngClass]="profile?.isLiked?'fa-thumbs-up text-success':'fa-thumbs-down text-danger'"></i>
-                    </button>
-                </td>
-
-
-
-            </tr>
-        </ng-template>
-    </p-table>
-    <ng-container *ngIf="LikeProfileList.length==0">
-        <p class="text-center text-danger">No Data Availble</p>
+  <pb-member-card *ngFor="let r of LikeProfileList; trackBy: trackById" [memberId]="r.id" [summary]="summaries[r.id]"
+    [activity]="r.activity" activityIcon="fa-solid fa-heart" statusLabel="Liked" statusTone="brand"
+    statusIcon="fa-solid fa-heart" [busy]="busyId === r.id">
+    <ng-container pbCardActions>
+      <button type="button" class="pb-btn pb-btn--secondary pb-btn--icon pb-like-btn" (click)="unlike(r)"
+        [disabled]="!!busyId" aria-pressed="true" [attr.aria-label]="'Unlike ' + r.id" title="Unlike">
+        <span *ngIf="busyId === r.id" class="pb-spinner" aria-hidden="true"></span>
+        <i *ngIf="busyId !== r.id" class="fa-solid fa-heart" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="pb-btn pb-btn--secondary pb-btn--icon" (click)="message(r.id)"
+        [attr.aria-label]="'Send message to ' + r.id" title="Send message">
+        <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+      </button>
+      <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + r.id">View</a>
     </ng-container>
-</div>
+  </pb-member-card>
+</pb-activity-page>

@@ -6,3 +6,23 @@
   .pb-results__sort { flex: 1; min-width: 0; }
   .pb-hide-narrow { display: none; }
 }
+
+// ---- Recommended Matches toolbar ----
+.pb-rec-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: -4px;
+  &__spacer { flex: 1 1 0; }
+  .pb-results__sort { min-width: 200px; }
+  @media (max-width: 480px) {
+    .pb-btn--secondary { flex: 1 1 auto; }
+    &__spacer { display: none; }
+    .pb-results__sort { flex: 1 1 100%; min-width: 0; }
+  }
+}
+@media (max-width: 359.98px) {
+  .pb-rec-long { display: none; }
+  .pb-rec-tools .pb-btn--secondary { text-transform: capitalize; }
+}

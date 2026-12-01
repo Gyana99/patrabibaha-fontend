@@ -1,0 +1,86 @@
+// Base look comes from the global .pb-profile-card (Search Match); only additions here.
+:host { display: block; min-width: 0; height: 100%; }
+
+.pb-mcard.is-busy { opacity: 0.7; pointer-events: none; }
+
+.pb-profile-card__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pb-mcard__id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-mcard__verified { flex: none; color: var(--success); font-size: 0.85em; }
+
+.pb-mcard__name {
+  margin: -2px 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.pb-mcard__activity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--primary-dark);
+  i { font-size: 0.8rem; }
+}
+
+.pb-mcard__status {
+  margin-left: auto; // sits on the right, like Search Match's badge row
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 6px rgba(66, 71, 71, 0.12);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  &--success { color: var(--success); }
+  &--pending { color: #9a5b12; }
+  &--muted { color: var(--text-secondary); }
+  &--brand { color: var(--primary); }
+}
+
+// badges: wrap onto a second line in narrow cards instead of clipping
+.pb-mcard .pb-profile-card__badges { flex-wrap: wrap; align-items: flex-start; }
+
+// projected buttons: same rhythm as Search Match, icon-only buttons stay square;
+// text buttons never shrink below their label, so in narrow (2-up mobile) cards
+// they wrap onto their own full-width row instead of being clipped
+.pb-mcard__actions {
+  flex-wrap: wrap;
+  ::ng-deep .pb-btn--icon { flex: none; width: var(--btn-h, 44px); padding: 0; }
+  ::ng-deep .pb-btn:not(.pb-btn--icon) { flex: 1 0 auto; }
+}
+
+// ---- Premium Matches: plan badge + subtle champagne ring (planBadge input) ----
+.pb-mcard.is-plan { outline: 1px solid rgba(212, 175, 55, 0.45); outline-offset: -1px; }
+
+.pb-mcard__plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: var(--radius-pill);
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.85) 0 12%, rgba(255, 255, 255, 0) 42%),
+    #fff5d9;
+  box-shadow: 0 3px 8px rgba(138, 101, 31, 0.18);
+  color: #8a651f;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  i { color: #d4af37; }
+  span { overflow: hidden; text-overflow: ellipsis; }
+}

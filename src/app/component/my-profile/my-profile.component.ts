@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -601,7 +601,8 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     private ApiParameterScript: ApiParameterScript,
     private router: Router,
     private confirmationService: ConfirmationService,
-    public NgbModal: NgbModal
+    public NgbModal: NgbModal,
+    private zone: NgZone
   ) {
     this.imgURL = this.appservices.getFilePath();
     this.loadingStaticDropDownData();
@@ -1813,18 +1814,18 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   private snapshots: { [key: string]: any } = {};
   private sectionObserver?: IntersectionObserver;
 
-  readonly sections: { key: string; title: string; icon: string }[] = [
-    { key: 'basic', title: 'Basic Information', icon: 'fa-regular fa-id-card' },
-    { key: 'religion', title: 'Religion & Community', icon: 'fa-solid fa-hands-praying' },
-    { key: 'education', title: 'Education & Career', icon: 'fa-solid fa-graduation-cap' },
-    { key: 'location', title: 'Location', icon: 'fa-solid fa-location-dot' },
-    { key: 'family', title: 'Family Details', icon: 'fa-solid fa-people-roof' },
-    { key: 'physical', title: 'Physical Details', icon: 'fa-solid fa-ruler-vertical' },
-    { key: 'lifestyle', title: 'Lifestyle', icon: 'fa-solid fa-leaf' },
-    { key: 'horoscope', title: 'Horoscope', icon: 'fa-solid fa-moon' },
-    { key: 'about', title: 'About Me', icon: 'fa-regular fa-comment-dots' },
-    { key: 'preferences', title: 'Partner Preferences', icon: 'fa-regular fa-heart' },
-    { key: 'photos', title: 'Profile Photos', icon: 'fa-regular fa-images' },
+  readonly sections: { key: string; title: string; short: string; icon: string }[] = [
+    { key: 'basic', short: 'Basic', title: 'Basic Information', icon: 'fa-regular fa-id-card' },
+    { key: 'religion', short: 'Religion', title: 'Religion & Community', icon: 'fa-solid fa-hands-praying' },
+    { key: 'education', short: 'Education', title: 'Education & Career', icon: 'fa-solid fa-graduation-cap' },
+    { key: 'location', short: 'Location', title: 'Location', icon: 'fa-solid fa-location-dot' },
+    { key: 'family', short: 'Family', title: 'Family Details', icon: 'fa-solid fa-people-roof' },
+    { key: 'physical', short: 'Physical', title: 'Physical Details', icon: 'fa-solid fa-ruler-vertical' },
+    { key: 'lifestyle', short: 'Lifestyle', title: 'Lifestyle', icon: 'fa-solid fa-leaf' },
+    { key: 'horoscope', short: 'Horoscope', title: 'Horoscope', icon: 'fa-solid fa-moon' },
+    { key: 'about', short: 'About', title: 'About Me', icon: 'fa-regular fa-comment-dots' },
+    { key: 'preferences', short: 'Preferences', title: 'Partner Preferences', icon: 'fa-regular fa-heart' },
+    { key: 'photos', short: 'Photos', title: 'Profile Photos', icon: 'fa-regular fa-images' },
   ];
 
   private get forms(): { [key: string]: FormGroup } {
@@ -2096,10 +2097,34 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   }
 
   // ---------- navigation ----------
+  @ViewChild('navTrack') navTrack?: ElementRef<HTMLElement>;
+  navAtStart = true;
+  navAtEnd = true;
+
+  /** Phones: the section strip scrolls sideways — show edge fades only where more chips exist. */
+  @HostListener('window:resize')
+  onNavScroll() {
+    const t = this.navTrack?.nativeElement;
+    if (!t) return;
+    this.navAtStart = t.scrollLeft <= 2;
+    this.navAtEnd = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
+  }
+
+  /** Highlight a section and bring its chip into the middle of the strip. */
+  setActive(key: string) {
+    if (this.activeSection === key) return;
+    this.activeSection = key;
+    const t = this.navTrack?.nativeElement;
+    const chip = t?.querySelector(`[data-key="${key}"]`) as HTMLElement | null;
+    if (t && chip && t.scrollWidth > t.clientWidth) {
+      t.scrollTo({ left: chip.offsetLeft - (t.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+    }
+  }
+
   scrollTo(key: string, smooth = true) {
     const el = document.getElementById('sec-' + key);
     if (!el) return;
-    this.activeSection = key;
+    this.setActive(key);
     const top = el.getBoundingClientRect().top + window.scrollY - 150;
     window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   }
@@ -2109,10 +2134,14 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     this.sectionObserver = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length) this.activeSection = (visible[0].target as HTMLElement).id.replace('sec-', '');
+        if (visible.length) {
+          const key = (visible[0].target as HTMLElement).id.replace('sec-', '');
+          this.zone.run(() => this.setActive(key));
+        }
       },
       { rootMargin: '-140px 0px -55% 0px', threshold: 0 }
     );
+    setTimeout(() => this.onNavScroll());
     setTimeout(() => this.sections.forEach((s) => {
       const el = document.getElementById('sec-' + s.key);
       if (el) this.sectionObserver?.observe(el);

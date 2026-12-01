@@ -1,42 +1,20 @@
-<div class="container">
-    <div class="pb-bar">
-        <h2><i class="fa-solid fa-circle-check"></i> {{sectionTitel}}</h2>
-    </div>
-    <ng-container *ngIf="profileList.length>0">
-        <div>
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item px-2 mb-2 " *ngFor="let profile of profileList"
-                    style="box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;">
-                    <div class="d-flex align-items-center">
-                        <div class="me-2">
-                            <img pbFallback="profile" [src]="profile?.profile_image_url" class="img-fluid rounded" width="50" height="50" />
-                        </div>
-                        <div>
-                            <span class="fw-bold">{{profile?.profile_id }}</span>
-                            <div class="text-grey fs-12">
-                                <!-- <span>{{profile?.user_occupation}}</span> -->
-                                <!-- <span class="ms-2">{{profile?.user_dob |age}} Years, 5ft 1in,</span> -->
-                            </div>
-                            <!-- <div class="text-grey fs-12"> {{profile?.user_caste}}, {{profile?.user_Permanent_state}}, {{profile?.user_Permanent_country}}</div> -->
-                        </div>
-                    </div>
-                    <div class="d-flex justify-content-end mt-2">
-                        <button class="btn btn-success btn-sm me-1 me-md-3 p-1 px-md-4"
-                            (click)="intialtedChat(profile)">Send Message</button>
-                        <!-- <button class="btn btn-success btn-sm me-1 me-md-3 p-1 px-md-4"  onclick="redirectToMessage(1)">Call Now</button> -->
-                        <button class="btn btn-success btn-sm me-1 me-md-3 p-1 px-md-4"
-                            (click)="intialtedChat(profile)">Chart Now</button>
-                        <button class="btn btn-success btn-sm me-1 me-md-3 p-1 px-md-4"
-                            [routerLink]="'/v1/member-profile/'+profile?.profile_id">
-                            View Profile
-                        </button>
-                    </div>
-                </li>
+<pb-activity-page [icon]="mine ? 'fa-regular fa-eye' : 'fa-solid fa-user-clock'"
+  [title]="mine ? 'Profiles I Viewed' : 'Who Viewed My Profile'"
+  [lead]="mine ? 'Revisit the profiles you have recently explored.' : 'Discover members who have viewed your profile.'"
+  [state]="state" [count]="rows.length"
+  [emptyIcon]="mine ? 'fa-regular fa-eye' : 'fa-solid fa-user-clock'"
+  [emptyTitle]="mine ? 'No viewed profiles yet' : 'No profile visits yet'"
+  [emptyText]="mine ? 'You haven’t viewed any profiles yet. Explore matches to find your perfect partner.' : 'No profile visits to display yet.'"
+  emptyLink="/v1/search_match" emptyLinkLabel="Explore matches" (retry)="load()">
 
-            </ul>
-        </div>
+  <pb-member-card *ngFor="let r of rows; trackBy: trackById" [memberId]="r.id" [summary]="summaries[r.id]"
+    [imageFile]="r.image" [activity]="r.activity" [activityIcon]="mine ? 'fa-regular fa-eye' : 'fa-solid fa-user-clock'">
+    <ng-container pbCardActions>
+      <button type="button" class="pb-btn pb-btn--secondary pb-btn--icon" (click)="message(r.id)"
+        [attr.aria-label]="'Send message to ' + r.id" title="Send message">
+        <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+      </button>
+      <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + r.id">View profile</a>
     </ng-container>
-    <ng-container *ngIf="profileList.length==0">
-        <app-no-data-availble></app-no-data-availble>
-    </ng-container>
-</div>
+  </pb-member-card>
+</pb-activity-page>

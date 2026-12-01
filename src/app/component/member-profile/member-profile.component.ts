@@ -24,6 +24,9 @@ import { ShowkundaliComponent } from '../showkundali/showkundali.component';
 import { ShowmeaagaeforhoroscpeComponent } from '../showmeaagaeforhoroscpe/showmeaagaeforhoroscpe.component';
 import { LockprofilealertComponent } from '../lockprofilealert/lockprofilealert.component';
 import { ApiService } from 'src/app/services/api.service';
+import { NgxPermissionsService } from 'ngx-permissions';
+import { Subscription } from 'rxjs';
+import { Permission } from 'src/app/auth/permissions.enum';
 
 @Component({
   selector: 'app-member-profile',
@@ -69,6 +72,13 @@ export class MemberProfileComponent
   likecount: number = 0;
   profileviewcount: number = 0;
   viewadminbtn:boolean = false;
+
+  // ---- Redesign: page state ----
+  loading = true;
+  notFound = false;
+  activePhoto = 0;
+  private paramSub?: Subscription;
+  private permissionSub?: Subscription;
   constructor(
     private ApiParameterScript: ApiParameterScript,
     private AppService: AppService,
@@ -79,16 +89,16 @@ export class MemberProfileComponent
     private AuthService: AuthService,
     private plan: PlanService,
     private dialog: MatDialog,
-    private ApiService: ApiService
+    private ApiService: ApiService,
+    private permissions: NgxPermissionsService
   ) {}
 
   ngOnInit(): void {
-    this.AuthService.setupPermissionForViewProfile().subscribe(
+    this.permissionSub = this.AuthService.setupPermissionForViewProfile().subscribe(
       (permission: any) => {
-        // alert(permission);
-        if (permission) {
+        // loadMember() subscribes to the route params; never do that twice
+        if (permission && !this.paramSub) {
           this.loadMember();
-        } else {
         }
       }
     );
@@ -100,8 +110,7 @@ export class MemberProfileComponent
   }
   viewContact(): void {
     // Ensure that the expansion panel containing Contact Details is expanded
-    this.accordion.openAll(); // This will expand all panels, adjust if needed
-    // Optionally, you can also scroll to the expansion panel for better visibility
+    this.accordion?.openAll();
     const contactPanel = document.getElementById('contactPanel');
     if (contactPanel) {
       contactPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -110,8 +119,7 @@ export class MemberProfileComponent
 
   viewContactHoroscop(): void {
     // Ensure that the expansion panel containing Contact Details is expanded
-    this.accordion.openAll(); // This will expand all panels, adjust if needed
-    // Optionally, you can also scroll to the expansion panel for better visibility
+    this.accordion?.openAll();
     const contactPanel = document.getElementById('HoroscopeDetails');
     if (contactPanel) {
       contactPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -119,7 +127,8 @@ export class MemberProfileComponent
   }
 
   ngOnDestroy() {
-    // this.AuthService.revokePermission()
+    this.paramSub?.unsubscribe();
+    this.permissionSub?.unsubscribe();
   }
 
   ngAfterViewInit(): void {
@@ -127,20 +136,25 @@ export class MemberProfileComponent
   }
   loadMember() {
     this.imgURL = this.AppService.getFilePath();
-    this.blockUI.start('Please Wait');
+    // page shows skeletons while loading (no full-screen overlay)
     this.getWotermark();
 
-    this._rout.params.subscribe((res: any) => {
+    this.paramSub = this._rout.params.subscribe((res: any) => {
       this.preferenceuserid = res.user_id;
       if (this.preferenceuserid == this.AppService.authStatus.profile_id) {
         this.roter.navigate(['v1/my-profile']);
+        return;
       }
-      this.profileImageSlider(this.preferenceuserid);
+      this.resetForMember();
       this.profileView(this.preferenceuserid);
       this.profileLike(this.preferenceuserid);
       let user_id = res.user_id;
       this.AuthService.setupPermissionBaseOnUserProfile(user_id).subscribe(
         () => {
+          if (user_id !== this.preferenceuserid) return; // a newer profile was opened
+          this.permissions.hasPermission(Permission.PROFILE_PHOTO).then((canSee) => {
+            if (canSee && user_id === this.preferenceuserid) this.profileImageSlider(user_id);
+          });
           var query = `SELECT viewed_contact
             FROM user_activities_for_contact_details
             WHERE viewed_profile_id = '${this.preferenceuserid}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
@@ -190,7 +204,13 @@ export class MemberProfileComponent
           this.CommonService.checkForUserAcceptanceSatus(user_id).subscribe(
             (satus: any) => {
               if (satus) {
-                let query = `SELECT *,auth_user.auth_phone_no FROM user_info
+                // Explicit columns, same table order as before (identical merge of same-named
+                // columns) but without auth_user.* — the login record (incl. password hash)
+                // must never reach the browser. Only auth_ID and auth_phone_no are used.
+                let query = `SELECT user_info.*, user_religion.*, auth_user.auth_ID, auth_user.auth_phone_no,
+        user_locations.*, user_family.*, user_physical_details.*, user_about.*, user_diet_hobbies.*,
+        user_education_occupations.*, user_horoscope.*
+        FROM user_info
         LEFT JOIN user_religion ON user_info.user_id = user_religion.user_ID
         LEFT JOIN auth_user ON user_info.user_id = auth_user.auth_ID
         LEFT JOIN user_locations ON user_info.user_id = user_locations.user_ID
@@ -205,6 +225,8 @@ export class MemberProfileComponent
                   (res: any) => {
                     this.blockUI.stop();
                     //console.log("hi");
+                    if (user_id !== this.preferenceuserid) return; // stale response
+                    this.loading = false;
                     if (res.success && res['data'].length > 0) {
                       this.member_profile_Data = res['data'][0];
                       // console.log(this.member_profile_Data);
@@ -213,7 +235,7 @@ export class MemberProfileComponent
                       );
                       this.plan.managementProfileViewPlanCount(user_id);
                     } else {
-                      this.roter.navigate(['/']);
+                      this.notFound = true;
                     }
                   }
                 );
@@ -892,5 +914,66 @@ export class MemberProfileComponent
         }
       }
     );
+  }
+
+  // =====================================================================
+  // Redesign helpers
+  // =====================================================================
+  /** Clear everything from the previously viewed member (no stale data between profiles). */
+  private resetForMember() {
+    this.loading = true;
+    this.notFound = false;
+    this.member_profile_Data = {};
+    this.filteredArray = [];
+    this.activePhoto = 0;
+    this.likecount = 0;
+    this.profileviewcount = 0;
+    this.contactbtn = true;
+    this.contactcontent = false;
+    this.viewadminbtn = false;
+    this.hororsopebtn = true;
+    this.hororsopecon = false;
+  }
+
+  get fullName(): string {
+    const d = this.member_profile_Data || {};
+    const n = [d.user_fname, d.user_lname].filter(Boolean).join(' ').trim();
+    return n || d.user_full_name || '';
+  }
+
+  /** Text for a profile value; '' for null / undefined / 'NA' / 'null' / NaN. */
+  val(v: any): string {
+    if (v === null || v === undefined) return '';
+    const s = String(v).trim();
+    return !s || /^(na|null|undefined|nan)$/i.test(s) ? '' : s;
+  }
+
+  join(...parts: any[]): string {
+    return parts.map((p) => this.val(p)).filter(Boolean).join(', ');
+  }
+
+  /** Annual income is stored in lakhs (the old page multiplied by 100000). */
+  income(v: any): string {
+    const n = Number(v);
+    if (!this.val(v) || isNaN(n) || n <= 0) return this.val(v);
+    return '₹' + (n * 100000).toLocaleString('en-IN');
+  }
+
+  photoUrl(p: any): string {
+    return p?.user_profile_images ? this.imgURL + p.user_profile_images : '';
+  }
+
+  prevPhoto() {
+    const n = this.filteredArray.length;
+    if (n) this.activePhoto = (this.activePhoto - 1 + n) % n;
+  }
+
+  nextPhoto() {
+    const n = this.filteredArray.length;
+    if (n) this.activePhoto = (this.activePhoto + 1) % n;
+  }
+
+  scrollToSection(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
