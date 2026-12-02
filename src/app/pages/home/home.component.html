@@ -1,5 +1,18 @@
 <!-- ================= HERO ================= -->
 <section class="pb-hero" aria-labelledby="hero-title">
+  <!-- Background photo slider: only these images cross-fade; all hero content below stays in place -->
+  <div class="pb-hero__bg" aria-hidden="true">
+    <img *ngFor="let slide of heroSlides; let i = index" #heroSlide class="pb-hero__slide" [class.is-active]="i === 0"
+      [attr.src]="i === 0 || heroSlidesReady ? slide.src : null"
+      [attr.srcset]="i === 0 || heroSlidesReady ? slide.srcset : null"
+      sizes="(max-width: 1023.98px) 180vw, 100vw" [style.object-position]="slide.position" alt="" width="1920" height="1280"
+      [attr.fetchpriority]="i === 0 ? 'high' : null" decoding="async" />
+  </div>
+  <button *ngIf="heroSlides.length > 1" type="button" class="pb-hero__bg-toggle" (click)="toggleHeroSlider()"
+    [attr.aria-pressed]="heroPaused" [attr.aria-label]="heroPaused ? 'Play background slideshow' : 'Pause background slideshow'"
+    [title]="heroPaused ? 'Play background slideshow' : 'Pause background slideshow'">
+    <i [class]="heroPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause'" aria-hidden="true"></i>
+  </button>
   <div class="pb-container pb-hero__grid">
     <div class="pb-hero__copy pb-reveal">
       <span class="pb-eyebrow">Patarabibaha Matrimony</span>
@@ -162,21 +175,6 @@
           </a>
         </div>
       </article>
-    </div>
-  </div>
-</section>
-
-<!-- ================= MEMBERSHIP PREVIEW (dynamic) ================= -->
-<section class="pb-section pb-section--soft" aria-labelledby="plans-title" *ngIf="plans?.length">
-  <div class="pb-container">
-    <header class="pb-section-head">
-      <span class="pb-eyebrow">Membership</span>
-      <h2 id="plans-title" class="pb-section-title">Choose a plan that suits your search</h2>
-      <p class="pb-section-lead">Upgrade any time to view contacts, send messages and unlock horoscopes.</p>
-    </header>
-    <app-plan-cards class="pb-home-plans" [plans]="plans" [limit]="4"></app-plan-cards>
-    <div class="text-center mt-4">
-      <a class="pb-btn pb-btn--outline" routerLink="/subscription/plan">Compare all plans</a>
     </div>
   </div>
 </section>

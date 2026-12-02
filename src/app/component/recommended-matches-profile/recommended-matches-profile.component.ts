@@ -101,6 +101,10 @@ export class RecommendedMatchesProfileComponent implements OnInit {
     //})
   }
 
+  trackById(_i: number, p: any) {
+    return p?.user_id || p?.auth_ID;
+  }
+
   hight(data:number){
     let flore = data * 0.0328084
     let inc = (data * 0.0328084 % 1) * 12;

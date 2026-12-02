@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { NgbModal, NgbModalConfig } from '@ng-bootstrap/ng-bootstrap';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { OwlOptions } from 'ngx-owl-carousel-o';
@@ -16,12 +16,32 @@ import { ForgetComponent } from 'src/app/auth/forget/forget.component';
 import { AppInitializationServiceService } from 'src/app/services/app-initialization-service.service';
 import { ApiService } from 'src/app/services/api.service';
 
+/** Hero background photos (existing project photos, resized copies in assets/img/hero-slides). */
+interface HeroSlide {
+  src: string;
+  srcset: string;
+  position: string;
+}
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    src: 'assets/img/hero-slides/wedding-hands-1920.jpg',
+    srcset: 'assets/img/hero-slides/wedding-hands-960.jpg 960w, assets/img/hero-slides/wedding-hands-1920.jpg 1920w',
+    position: '55% 45%',
+  },
+  {
+    src: 'assets/img/hero-slides/wedding-couple-1920.jpg',
+    srcset: 'assets/img/hero-slides/wedding-couple-960.jpg 960w, assets/img/hero-slides/wedding-couple-1920.jpg 1920w',
+    position: '62% 30%',
+  },
+];
+const HERO_SLIDE_MS = 5000;
+
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   @BlockUI() blockUI: NgBlockUI;
 
   isLogin: boolean = false;
@@ -47,6 +67,16 @@ export class HomeComponent implements OnInit {
   city: any[] = [];
   latitude: number;
   longitude: number;
+  // ---- hero background slider ----
+  readonly heroSlides = HERO_SLIDES;
+  /** Later slides get their src only after the first photo is shown (first photo loads first). */
+  heroSlidesReady = false;
+  /** Reduced motion: keep the first photo, no automatic rotation (the play button still works). */
+  heroPaused = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  @ViewChildren('heroSlide') private heroSlideEls!: QueryList<ElementRef<HTMLImageElement>>;
+  private heroIndex = 0;
+  private heroTimer: any = null;
+  private onVisibility = () => (document.hidden ? this.stopHeroTimer() : this.startHeroTimer());
   // **************************
   constructor(
     config: NgbModalConfig,
@@ -58,7 +88,8 @@ export class HomeComponent implements OnInit {
     private activeRouter: ActivatedRoute,
     private router: Router,
     private AppInitializationServiceService: AppInitializationServiceService,
-    private ApiService: ApiService
+    private ApiService: ApiService,
+    private zone: NgZone
   ) { }
   customOptionsMainBanner: OwlOptions = {
     loop: true,
@@ -152,6 +183,15 @@ export class HomeComponent implements OnInit {
     this.getAllData();
     this.redirectUrl =
       this.activeRouter.snapshot.queryParamMap.get('redirectUrl') || '/';
+    // A guest who taps a member-only item (e.g. in the mobile bottom bar) is sent here by AuthGuard
+    // with ?redirectUrl=…; show the Sign In panel instead of silently staying on the page.
+    this.activeRouter.queryParamMap.subscribe((q) => {
+      const target = q.get('redirectUrl');
+      if (target && !this.isLogin) {
+        this.redirectUrl = target;
+        this.openAuth(true);
+      }
+    });
     this.applik = this.app['appConfig']
       ? this.app['appConfig']['socialMediaList']['application_link']
       : {};
@@ -162,7 +202,6 @@ export class HomeComponent implements OnInit {
       ? this.app['appConfig']['homePageMainImage']['image']
       : 'relationship_cuple.png';
     this.whatsapp = this.app['appConfig']?.socialMediaList?.whatsapp_no;
-    this.getPlans();
     this.auth.authCredential.subscribe((res: any) => {
       if (res) {
         this.isLogin = res.token ? true : false;
@@ -178,16 +217,56 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  plans: any[] = [];
+  // ---------------- Hero background slider ----------------
+  ngAfterViewInit(): void {
+    if (this.heroSlides.length < 2) return;
+    const first = this.heroSlideEls.first?.nativeElement;
+    const ready = () =>
+      this.zone.run(() => {
+        this.heroSlidesReady = true; // the other photos start loading only now
+        this.startHeroTimer();
+      });
+    if (!first || (first.complete && first.naturalWidth)) setTimeout(ready);
+    else {
+      first.addEventListener('load', ready, { once: true });
+      first.addEventListener('error', ready, { once: true });
+    }
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
 
-  /** Membership preview — same API the /subscription/plan page uses. */
-  getPlans() {
-    this.ApiService.getAllData().subscribe({
-      next: (res: any) => {
-        if (res?.success && Array.isArray(res.message)) this.plans = res.message;
-      },
-      error: () => (this.plans = []),
+  ngOnDestroy(): void {
+    this.stopHeroTimer();
+    document.removeEventListener('visibilitychange', this.onVisibility);
+  }
+
+  toggleHeroSlider() {
+    this.heroPaused = !this.heroPaused;
+    this.heroPaused ? this.stopHeroTimer() : this.startHeroTimer();
+  }
+
+  /** One timer at most; runs outside Angular so a slide change does not trigger change detection. */
+  private startHeroTimer() {
+    if (this.heroTimer || this.heroPaused || !this.heroSlidesReady || document.hidden) return;
+    this.zone.runOutsideAngular(() => {
+      this.heroTimer = setInterval(() => this.showHeroSlide(this.heroIndex + 1), HERO_SLIDE_MS);
     });
+  }
+
+  private stopHeroTimer() {
+    if (this.heroTimer) clearInterval(this.heroTimer);
+    this.heroTimer = null;
+  }
+
+  /** Cross-fade to the next photo (only when it has loaded, so there is never a blank frame). */
+  private showHeroSlide(next: number) {
+    const els = this.heroSlideEls?.toArray().map((e) => e.nativeElement) || [];
+    if (els.length < 2) return;
+    const n = next % els.length;
+    const img = els[n];
+    if (!img.complete || !img.naturalWidth) return; // try again on the next tick
+    els[this.heroIndex].classList.remove('is-active');
+    img.classList.add('is-active');
+    this.heroIndex = n;
   }
 
   /** Hero / CTA buttons: switch the account panel tab and bring it into view. */

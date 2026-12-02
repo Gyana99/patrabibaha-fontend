@@ -16,7 +16,9 @@ interface BottomNavItem {
 }
 
 /**
- * Mobile bottom navigation (< 768px) for signed-in members. Desktop keeps the header + footer.
+ * Mobile bottom navigation (< 768px) for signed-in members, and for guests on the home page (same
+ * items; member-only links go through AuthGuard, which returns guests to the home Sign In panel).
+ * Desktop keeps the header + footer.
  * Hidden while the on-screen keyboard is open, inside a chat room (it has its own input bar)
  * and on profile setup (members are held there until their profile is complete).
  */
@@ -47,6 +49,8 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
   ];
 
   private readonly hiddenOn = [/^\/chat\/[^/]+/, /^\/v1\/setup\/profile/];
+  /** Public pages where guests also get the bar (the mobile footer is hidden site-wide). */
+  private readonly guestPages = [/^\/$/, /^\/home$/];
   private subs = new Subscription();
 
   constructor(
@@ -78,12 +82,23 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
 
   get visible(): boolean {
     const path = this.url.split('?')[0];
-    return this.isLogin && !this.hiddenOn.some((r) => r.test(path));
+    if (!this.isLogin) return this.isGuestPage(path);
+    return !this.hiddenOn.some((r) => r.test(path));
   }
 
   isActive(item: BottomNavItem): boolean {
-    const path = this.url.split('?')[0];
+    const path = this.url.split('?')[0].split('#')[0];
+    if (item.label === 'Home' && this.isGuestPage(path)) return true;
     return item.exact ? path === item.match[0] : item.match.some((m) => path.startsWith(m));
+  }
+
+  /** Guests: Home is the public home page; the other items keep their member links. */
+  linkFor(item: BottomNavItem): string {
+    return !this.isLogin && item.label === 'Home' ? '/' : item.link;
+  }
+
+  private isGuestPage(path: string): boolean {
+    return this.guestPages.some((r) => r.test(path.split('?')[0].split('#')[0]));
   }
 
   /** Reserve space under page content only when the bar is actually shown. */

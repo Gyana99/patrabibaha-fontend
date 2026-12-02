@@ -26,3 +26,6 @@
   .pb-rec-long { display: none; }
   .pb-rec-tools .pb-btn--secondary { text-transform: capitalize; }
 }
+
+// "Online now" marker on online-list cards (projected into pb-member-card)
+:host ::ng-deep .pb-online-dot { color: #15803d; font-size: 0.55rem !important; }

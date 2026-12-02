@@ -3,6 +3,7 @@ import { VerificationStatusModule } from './setup-account/verification-status/ve
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
 import { PbUploadModule } from '../shared/pb-upload/pb-upload.module';
 import { PbActivityModule } from '../shared/pb-activity/pb-activity.module';
+import { PbMembershipModule } from '../shared/pb-membership/pb-membership.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -56,6 +57,7 @@ import { LikeProfileComponent } from './like-profile/like-profile.component';
 import { SharedModule } from '../shared/shared.module';
 import { DeleteprofileComponent } from './deleteprofile/deleteprofile.component';
 import { ChangePasswordComponent } from './change-password/change-password.component';
+import { PbPasswordInputComponent } from './change-password/pb-password-input.component';
 import { ContactComponent } from './contact/contact.component';
 import { ShowkundaliComponent } from './showkundali/showkundali.component';
 import { FormatAnnualPipe } from './my-profile/format-annual.pipe';
@@ -66,6 +68,7 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
 
 @NgModule({
   declarations: [
+    PbPasswordInputComponent,
     SetupAccountComponent,
     ProfileComponent,
     FindmatchesComponent,
@@ -116,6 +119,7 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
     PbSelectModule,
     PbUploadModule,
     PbActivityModule,
+    PbMembershipModule,
     VerificationStatusModule,
     CommonModule,
     ComponentRoutingModule,

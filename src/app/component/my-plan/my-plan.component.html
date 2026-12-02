@@ -1,138 +1,106 @@
-<div class="pb-bar">
-    <h2><i class="fa-solid fa-circle-check me-2"></i>MY PLAN INFO</h2>
-</div>
+<div class="pb-myplan" [ngStyle]="vars">
+  <header class="pb-myplan__head">
+    <h1>My Plan</h1>
+    <a class="pb-btn pb-btn--secondary pb-btn--sm" routerLink="/subscription/plan"><i class="fa-regular fa-gem" aria-hidden="true"></i> View all plans</a>
+  </header>
 
-<ng-container *ngIf="plan?.success">
-    <div class="card custom-card p-3 p-md-5">
-        <div class="mt-4">
-            <div class="row">
-                <div class="col-md-8  col-12">
-                    <div class="row">
-                        <div class="col-md-4 col-xs-6 col-sm-4">
-                            <h5 class="text-grey fw-bold fs-12">Plan Duration</h5>
-                            <span class="Poppins-Semi-Bold fs-14">{{ daysLeft < 0 ? 'Plan Expired' : daysLeft + ' Days'
-                                    }} </span>
-                        </div>
-                        <div class="col-md-4 col-xs-6 col-sm-4">
-                            <h5 class="text-grey fw-bold fs-12">Plan Activated On</h5>
-                            <span class="Poppins-Semi-Bold fs-14">{{ planhistorydata?.plan_stating_date |date:'medium'
-                                }}</span>
-                        </div>
-                        <div class="col-md-4 col-xs-6 col-sm-3 current-plan-brd">
-                            <h5 class="text-grey fw-bold fs-12">Plan Expired On</h5>
-                            <span class="Poppins-Semi-Bold fs-14 color-d">{{ planhistorydata?.plan_ending_date |
-                                date:'medium' }}</span>
-                        </div>
+  <div *ngIf="state === 'loading'" class="pb-myplan__skel" aria-busy="true" aria-label="Loading your plan">
+    <div class="pb-skeleton" style="height: 210px; border-radius: 24px"></div>
+    <div class="pb-myplan__usage">
+      <div class="pb-skeleton" style="height: 120px; border-radius: 18px"></div>
+      <div class="pb-skeleton" style="height: 120px; border-radius: 18px"></div>
+      <div class="pb-skeleton" style="height: 120px; border-radius: 18px"></div>
+    </div>
+  </div>
 
-                        <div class="col-md-4 col-xs-6 col-sm-4 mt-4 mr-0">
-                            <h5 class="text-grey fw-bold fs-12">Allowed Chat</h5>
-                            <span class="Poppins-Semi-Bold fs-14">No</span>
-                        </div>
-                        <div class="col-md-8 col-xs-6 col-sm-8 mt-4 mr-0">
-                            <h5 class="text-grey fw-bold fs-12">Allowed Message ( Remaining )
-                            </h5>
-                            <span class="Poppins-Semi-Bold fs-14"><span class="color-d Poppins-Semi-Bold fs-14">{{
-                                    planRemaingFeaturefrom?.sendmessage }}</span> out of {{
-                                planRemaingFeature?.sendmessage }}</span>
-                        </div>
-                        <div class="col-md-3 col-12 col-sm-3 mt-4">
-                            <h5 class="text-grey fw-bold fs-12">View Profile ( Remaining )</h5>
-                            <span class="Poppins-Semi-Bold fs-14"><span class="color-d Poppins-Semi-Bold fs-14">{{
-                                    planRemaingFeaturefrom?.profile_viwe }}</span> out of {{
-                                planRemaingFeature?.profile_viwe }}</span>
-                        </div>
+  <div *ngIf="state === 'error'" class="pb-empty" role="alert">
+    <span class="pb-empty__icon" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+    <h3>We couldn't load your plan</h3>
+    <p>Please check your connection and try again.</p>
+    <button type="button" class="pb-btn pb-btn--primary pb-btn--sm" (click)="load()"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try again</button>
+  </div>
 
-                        <div class="col-md-3 col-12 col-sm-3 mt-4">
-                            <h5 class="text-grey fw-bold fs-12">Horscope View ( Remaining )</h5>
-                            <span class="Poppins-Semi-Bold fs-14"><span class="color-d Poppins-Semi-Bold fs-14">{{
-                                    planRemaingFeaturefrom?.horscope }}</span> out of {{ planRemaingFeature?.horscope
-                                }}</span>
-                        </div>
+  <div *ngIf="state === 'none'" class="pb-empty">
+    <span class="pb-empty__icon" aria-hidden="true"><i class="fa-solid fa-crown"></i></span>
+    <h3>Unlock More with a Premium Membership</h3>
+    <p>You don't have an active membership plan. Choose a plan to view contacts, send messages and more.</p>
+    <a class="pb-btn pb-btn--primary pb-btn--sm" routerLink="/subscription/plan">View membership plans</a>
+  </div>
 
-                        <div class="col-md-3 col-12 col-sm-3 mt-4">
-                            <h5 class="text-grey fw-bold fs-12">Other Contact View ( Remaining )</h5>
-                            <span class="Poppins-Semi-Bold fs-14"><span class="color-d Poppins-Semi-Bold fs-14">{{
-                                    planRemaingFeaturefrom?.contact_view_other }}</span> out of {{
-                                planRemaingFeature?.contact_view_other }}</span>
-                        </div>
-
-                        <div class="col-md-4 col-12 col-sm-3 mt-4 allow_contact">
-                            <h5 class="text-grey fw-bold fs-12">Allowed Contacts ( Remaining )</h5>
-                            <span class="Poppins-Semi-Bold fs-14"><span class="color-d Poppins-Semi-Bold fs-14">{{
-                                    planRemaingFeaturefrom?.contact_view }}</span> out of {{
-                                planRemaingFeature?.contact_view }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-4 col-12 ">
-                    <div class="row mr-top-mb mr-0">
-                        <div class="col-md-7 col-xs-7 col-sm-7">
-                            <h5 class="text-grey fw-bold fs-12">Plan Amount</h5>
-                        </div>
-                        <div class="col-md-5 col-xs-5 col-sm-5">
-                            <h5 class="fs-14">INR {{ planhistorydata?.membership_plan_amount }}</h5>
-                        </div>
-                    </div>
-                    <div class="row mr-0">
-                        <div class="col-md-7 col-xs-7 col-sm-7">
-                            <h5 class="text-grey fw-bold fs-12">Tax (0%)</h5>
-                        </div>
-                        <div class="col-md-5 col-xs-5 col-sm-5">
-                            <h5 class="fs-14">INR 0</h5>
-                        </div>
-                    </div>
-
-                    <div class="row mr-0">
-                        <div class="col-md-7 col-xs-7 col-sm-7">
-                            <h5 class="text-grey fw-bold fs-12">Total Amount</h5>
-                        </div>
-                        <div class="col-md-5 col-xs-5 col-sm-5">
-                            <h5 class="fs-14">INR {{ planhistorydata?.membership_plan_amount }}</h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="mt-4 mt-md-5 text-center">
-                <a routerLink="/subscription/plan" class="btn btn-lg btn-danger me-3">
-                    {{ daysLeft < 0 ? 'Upgrade Now' : 'Add Plain' }} </a>
-                        <!-- <button
-                class="btn btn-lg btn-danger">
-                View Invoice
-            </button> -->
-            </div>
+  <ng-container *ngIf="state === 'ready'">
+    <!-- ===== current membership ===== -->
+    <section class="pb-myplan__card" aria-labelledby="myplan-name">
+      <span class="pb-myplan__drop" aria-hidden="true"></span>
+      <div class="pb-myplan__top">
+        <span class="pb-myplan__icon" aria-hidden="true"><i [class]="icon"></i></span>
+        <div class="pb-myplan__title">
+          <span class="pb-myplan__eyebrow">Current membership</span>
+          <h2 id="myplan-name">{{ name }}</h2>
         </div>
-    </div>
-    <div class="mt-3">
-        <mat-accordion>
+        <span class="pb-myplan__status" [class.is-expired]="expired">
+          <i [class]="expired ? 'fa-solid fa-circle-xmark' : 'fa-solid fa-circle-check'" aria-hidden="true"></i>
+          {{ expired ? 'Expired' : 'Active' }}
+        </span>
+      </div>
 
-            <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = false">
-                <mat-expansion-panel-header>
-                    <mat-panel-title>
-                        Membership Details
-                    </mat-panel-title>
-                    <!-- <mat-panel-description>
-                    Click Me {{panelOpenState ? 'open' : 'closed'}}
-                </mat-panel-description> -->
-                </mat-expansion-panel-header>
-                <table class="table table-bordered">
-                    <thead class="thead-light">
-                        <tr>
-                            <th>Feature Name</th>
-                            <th>Value</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr *ngFor="let keyValuePair of Object.entries(plan.currect_active_plan_information)">
-                            <td>{{ keyMapping[keyValuePair[0]] || keyValuePair[0] }}</td>
-                            <td>{{ keyValuePair[1] }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </mat-expansion-panel>
-        </mat-accordion>
-    </div>
-</ng-container>
-<ng-container *ngIf="!plan?.success">
-    <app-no-data-availble></app-no-data-availble>
-</ng-container>
+      <dl class="pb-myplan__facts">
+        <div><dt>Plan price</dt><dd>{{ amount }}</dd></div>
+        <div *ngIf="startDate"><dt>Activated on</dt><dd>{{ startDate | date: 'd MMM y' }}</dd></div>
+        <div *ngIf="endDate"><dt>{{ expired ? 'Expired on' : 'Expires on' }}</dt><dd>{{ endDate | date: 'd MMM y' }}</dd></div>
+        <div *ngIf="totalDays"><dt>Validity</dt><dd>{{ totalDays }} days</dd></div>
+      </dl>
+
+      <div class="pb-myplan__validity" *ngIf="daysLeft !== null">
+        <div class="pb-myplan__validity-row">
+          <span>{{ expired ? 'Your plan has expired' : 'Remaining validity' }}</span>
+          <strong *ngIf="!expired">{{ daysLeft }} {{ daysLeft === 1 ? 'day' : 'days' }} left</strong>
+        </div>
+        <div *ngIf="progress !== null" class="pb-myplan__bar" role="progressbar" aria-label="Plan validity used"
+          aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress | number: '1.0-0'">
+          <span [style.width.%]="progress"></span>
+        </div>
+      </div>
+
+      <div class="pb-myplan__actions">
+        <a class="pb-myplan__cta" routerLink="/subscription/plan">
+          <i [class]="expired && !free ? 'fa-solid fa-rotate-right' : 'fa-solid fa-arrow-up'" aria-hidden="true"></i>
+          {{ free ? 'Upgrade membership' : expired ? 'Renew membership' : 'Upgrade or renew' }}
+        </a>
+      </div>
+    </section>
+
+    <section *ngIf="free" class="pb-myplan__promo" aria-label="Upgrade">
+      <i class="fa-solid fa-crown" aria-hidden="true"></i>
+      <div><strong>Unlock More with a Premium Membership</strong><span>See all plans and what each one includes.</span></div>
+      <a class="pb-btn pb-btn--primary pb-btn--sm" routerLink="/subscription/plan">View plans</a>
+    </section>
+
+    <!-- ===== usage ===== -->
+    <section *ngIf="usage.length" aria-labelledby="myplan-usage">
+      <h2 id="myplan-usage" class="pb-myplan__h2">Your usage</h2>
+      <div class="pb-myplan__usage">
+        <article *ngFor="let u of usage; trackBy: trackByKey" class="pb-usage" [ngClass]="'pb-usage--' + u.tone">
+          <div class="pb-usage__top">
+            <span class="pb-usage__icon" aria-hidden="true"><i [class]="u.icon"></i></span>
+            <span class="pb-usage__label">{{ u.label }}</span>
+          </div>
+          <div class="pb-usage__nums">
+            <strong>{{ u.remaining | number }}</strong>
+            <span>{{ u.total !== null ? 'left of ' + (u.total | number) : 'left' }}</span>
+          </div>
+          <div *ngIf="u.percentUsed !== null" class="pb-usage__bar" role="progressbar" [attr.aria-label]="u.label + ' used'"
+            aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="u.percentUsed">
+            <span [style.width.%]="u.percentUsed"></span>
+          </div>
+          <small *ngIf="u.used !== null">{{ u.used | number }} used</small>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== benefits ===== -->
+    <section class="pb-myplan__benefits" aria-labelledby="myplan-benefits">
+      <h2 id="myplan-benefits" class="pb-myplan__h2">What your plan includes</h2>
+      <pb-plan-specs [specs]="specs"></pb-plan-specs>
+    </section>
+  </ng-container>
+</div>

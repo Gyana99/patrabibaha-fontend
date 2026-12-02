@@ -5,7 +5,8 @@ import { PbMemberSummary } from './member-summary.service';
 export type PbStatusTone = 'success' | 'pending' | 'muted' | 'brand';
 
 /**
- * Search Match profile card (global `.pb-profile-card` styles) as a reusable component.
+ * Compact horizontal candidate card used on every candidate list (matches, activity, contacts,
+ * shortlist, blocked, requests, likes, match dashboard rails).
  * Pages pass the member ID, optional summary, an activity line and a status chip, and
  * project their own buttons (`<ng-container pbCardActions>`): actions and API calls stay
  * in the page.
@@ -51,6 +52,8 @@ export class PbMemberCardComponent implements OnChanges {
   premium = false;
   verified = false;
   planLabel = '';
+  /** Member set their profile to private (indicator only — photo handling is unchanged). */
+  privateProfile = false;
 
   constructor(private app: AppService) {}
 
@@ -66,7 +69,9 @@ export class PbMemberCardComponent implements OnChanges {
     this.age = this.ageOf(s.user_dob);
     this.height = this.heightOf(s.user_height);
     this.marital = this.clean(s.user_marital_status);
-    this.community = [this.clean(s.user_religion), this.clean(s.user_caste)].filter(Boolean).join(', ');
+    this.community = [this.clean(s.user_religion), this.clean(s.user_caste), this.clean((s as any).user_mother_toungh)]
+      .filter(Boolean)
+      .join(' · ');
     this.profession = this.clean(s.user_deg) || this.clean(s.user_occupation);
     this.education = this.clean(s.user_highest_education);
     const city = this.clean(s.user_city) || this.clean(s.user_Permanent_city);
@@ -74,6 +79,7 @@ export class PbMemberCardComponent implements OnChanges {
     this.location = [city, state].filter(Boolean).join(', ');
     this.premium = !!s.user_membership_plan_type && !/^free$/i.test(String(s.user_membership_plan_type));
     this.verified = s.user_status === 'Approved';
+    this.privateProfile = String((s as any).user_privacy || '').toLowerCase() === 'private';
     this.planLabel = '';
     if (this.planBadge && this.premium) {
       const active = this.isActive(s.user_membership_plan_active);

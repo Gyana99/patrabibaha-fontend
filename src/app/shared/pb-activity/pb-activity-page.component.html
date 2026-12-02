@@ -13,14 +13,15 @@
   <ng-content select="[pbActivityToolbar]"></ng-content>
 
   <!-- loading: card-shaped skeletons (no full-page blocker) -->
-  <div class="pb-profile-grid" *ngIf="state === 'loading'" aria-label="Loading">
-    <div class="pb-skeleton-card" *ngFor="let s of skeletons">
-      <div class="pb-skeleton" style="aspect-ratio: 4 / 5"></div>
-      <div class="pb-skeleton-card__body">
-        <div class="pb-skeleton" style="height: 16px; width: 70%"></div>
-        <div class="pb-skeleton" style="height: 12px; width: 55%"></div>
-        <div class="pb-skeleton" style="height: 12px; width: 45%"></div>
-        <div class="pb-skeleton" style="height: 40px; margin-top: 6px"></div>
+  <div class="pb-cc-grid" *ngIf="state === 'loading'" aria-label="Loading">
+    <div class="pb-cc-skel" *ngFor="let s of skeletons">
+      <div class="pb-skeleton"></div>
+      <div class="pb-cc-skel__body">
+        <div class="pb-skeleton" style="height: 16px; width: 55%"></div>
+        <div class="pb-skeleton" style="height: 11px; width: 80%"></div>
+        <div class="pb-skeleton" style="height: 11px; width: 70%"></div>
+        <div class="pb-skeleton" style="height: 11px; width: 60%"></div>
+        <div class="pb-skeleton" style="height: 30px; width: 45%; margin-left: auto; border-radius: 999px"></div>
       </div>
     </div>
   </div>
@@ -46,7 +47,7 @@
     </div>
   </div>
 
-  <div class="pb-profile-grid" *ngIf="state === 'ready'">
+  <div class="pb-cc-grid" *ngIf="state === 'ready'">
     <ng-content></ng-content>
   </div>
 </section>

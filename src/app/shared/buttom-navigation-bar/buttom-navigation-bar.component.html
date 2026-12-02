@@ -1,5 +1,5 @@
 <nav class="pb-bottom-nav" *ngIf="visible" [class.is-hidden]="keyboardOpen" aria-label="Member navigation">
-  <a *ngFor="let item of items" [routerLink]="item.link" class="pb-bottom-nav__item"
+  <a *ngFor="let item of items" [routerLink]="linkFor(item)" class="pb-bottom-nav__item"
     [class.is-active]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null">
     <span class="pb-bottom-nav__icon" aria-hidden="true"><i [class]="item.icon"></i></span>
     <span class="pb-bottom-nav__label">{{ item.label }}</span>

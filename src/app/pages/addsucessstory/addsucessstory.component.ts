@@ -1,197 +1,222 @@
-import { Component, OnInit } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { MatDateFormats } from '@angular/material/core';
-import { Router } from '@angular/router';
-import * as moment from 'moment';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { ApiService } from 'src/app/services/api.service';
 import { AppService } from 'src/app/services/app.service';
+import { PbFileDropComponent } from 'src/app/shared/pb-upload/pb-file-drop.component';
 import { environment } from 'src/environments/environment';
 
-import Swal from 'sweetalert2';
+const today = () => new Date().toISOString().slice(0, 10);
+const notBlank = (c: AbstractControl): ValidationErrors | null => (String(c.value ?? '').trim() ? null : { required: true });
+const notFuture = (c: AbstractControl): ValidationErrors | null => (c.value && c.value > today() ? { future: true } : null);
 
+/**
+ * /add_success_story — same request as before (`ApiService.successStory`, same keys incl. the
+ * backend's `our_edding_day` spelling). The story is saved with status 0 and only appears on
+ * /success_story after the team publishes it.
+ *
+ * Changes vs. the old page: validators actually apply (ngOnInit used to recreate the form
+ * without them), the partner is looked up by profile ID (instead of downloading every
+ * opposite-gender member's full record), and success is shown only when the server says so.
+ */
 @Component({
   selector: 'app-addsucessstory',
   templateUrl: './addsucessstory.component.html',
   styleUrls: ['./addsucessstory.component.scss'],
 })
-export class AddsucessstoryComponent implements OnInit {
-  successstorybyuser = new FormGroup({
-    id: new FormControl(''),
-    login_name: new FormControl(''),
-    partner_name: new FormControl('', [Validators.required]),
-    ring_exchange_date: new FormControl('', [Validators.required]),
-    how_we_met: new FormControl('', [Validators.required]),
-    marriage_date: new FormControl('', [Validators.required]),
-    the_proposal: new FormControl('', [Validators.required]),
-    our_edding_day: new FormControl('', [Validators.required]),
-    life_after_marriage: new FormControl('', [Validators.required]),
-    wedding_photo: new FormControl('', [Validators.required]),
-    dta: new FormControl(''),
-  });
-  relationshipStatusOptions: any;
-  // [
-  //   { label: 'Engaged', value: 'engaged' },
-  //   { label: 'Married', value: 'married' },
-  //   { label: 'In a Relationship', value: 'relationship' },
-  // ];
-  imageSrc: any;
-  maritalstatus: any;
-  image: any;
+export class AddsucessstoryComponent implements OnInit, OnDestroy {
+  @ViewChild(PbFileDropComponent) drop?: PbFileDropComponent;
+
+  successstorybyuser = this.buildForm();
+
   url: any = environment.filePath;
-  id: any;
-  changeid: any;
-  imagetag: any = false;
-  alldata: any;
+  myId = '';
+  myName = '';
+  myGender = '';
+  myImage = '';
+
+  partner: { id: string; name: string; image: string; gender: string } | null = null;
+  partnerLookup: 'idle' | 'busy' | 'notfound' | 'self' | 'same-gender' | 'error' = 'idle';
+
+  submitted = false;
+  busy = false;
+  serverError = '';
+  done = false;
+  readonly maxDate = today();
+
+  private subs = new Subscription();
+
   constructor(
     private auth: AuthService,
     private ApiParameter: ApiParameterScript,
     private AppService: AppService,
-    private Router: Router,
     private apiservice: ApiService
   ) {}
 
-  ngOnInit(): void {
-    this.imagetag = false;
-    this.image = this.AppService.authProfile.user_info.user_profile_image;
-    console.log(this.AppService.authProfile.user_info.user_full_name);
-    console.log(this.AppService.authProfile.user_info.user_gender);
-    this.id = this.AppService.authProfile.user_info.user_id;
-    this.successstorybyuser = new FormGroup({
-      id: new FormControl(''),
-      login_name: new FormControl(''),
-      partner_name: new FormControl(''),
-      ring_exchange_date: new FormControl(''),
-      how_we_met: new FormControl(''),
-      marriage_date: new FormControl(''),
-      the_proposal: new FormControl(''),
-      our_edding_day: new FormControl(''),
-      life_after_marriage: new FormControl(''),
-      wedding_photo: new FormControl(''),
-      dta: new FormControl(''),
-    });
-    let alldata = this.auth.getAuthStatus();
-    this.successstorybyuser.patchValue({
-      login_name: alldata.profile_name,
-    });
-    this.getAllData(alldata.profile_id);
-    console.log(alldata);
+  get f() {
+    return this.successstorybyuser.controls;
   }
-  getAllData(id: any) {
-    var query = `select * from user_info where user_gender <> '${this.AppService.authProfile.user_info.user_gender}' `;
-    this.ApiParameter.fetchDataFormQuery(query).subscribe(
-      (onlineProfileRes: any) => {
-        // console.log(onlineProfileRes);
-        if (onlineProfileRes.success && onlineProfileRes['data'].length > 0) {
-          this.relationshipStatusOptions = onlineProfileRes['data'];
-        }
-      }
-    );
 
-    console.log(this.relationshipStatusOptions);
+  ngOnInit(): void {
+    const info = this.AppService.authProfile?.user_info || {};
+    this.myId = info.user_id || '';
+    this.myGender = info.user_gender || '';
+    this.myImage = info.user_profile_image || '';
+    const status = this.auth.getAuthStatus();
+    this.myName = status?.profile_name || info.user_full_name || '';
+    this.successstorybyuser.patchValue({ login_name: this.myName });
   }
-  fatchdata(data: any) {
-    var query = `select * from success_story_by_user where '${data}' `;
-    this.ApiParameter.fetchDataFormQuery(query,true,5*60*1000).subscribe(
-      (onlineProfileRes: any) => {
-        // console.log(onlineProfileRes);
-        if (onlineProfileRes.success && onlineProfileRes['data'].length > 0) {
-        }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  private buildForm() {
+    return new FormGroup(
+      {
+        id: new FormControl(''),
+        login_name: new FormControl(''),
+        partner_name: new FormControl('', [notBlank, Validators.maxLength(100)]),
+        ring_exchange_date: new FormControl('', [Validators.required, notFuture]),
+        how_we_met: new FormControl(''),
+        marriage_date: new FormControl('', [Validators.required, notFuture]),
+        the_proposal: new FormControl(''),
+        our_edding_day: new FormControl(''),
+        life_after_marriage: new FormControl('', [notBlank]),
+        wedding_photo: new FormControl('', [Validators.required]),
+        dta: new FormControl('', [notBlank]), // partner profile ID (as before)
+      },
+      {
+        validators: (g: AbstractControl) => {
+          const r = g.get('ring_exchange_date')?.value;
+          const m = g.get('marriage_date')?.value;
+          return r && m && r > m ? { ringAfterWedding: true } : null;
+        },
       }
     );
   }
-  handleInputChange(e: any) {
-    var file = e.dataTransfer ? e.dataTransfer.files[0] : e.target.files[0];
-    var pattern = /image-*/;
-    var reader = new FileReader();
-    if (!file.type.match(pattern)) {
-      alert('invalid format');
+
+  showError(name: string): boolean {
+    const c = this.successstorybyuser.get(name);
+    return !!c && c.invalid && (c.touched || this.submitted);
+  }
+
+  /** Look the partner up by profile ID — only the columns this page shows. */
+  findPartner() {
+    const id = String(this.f['dta'].value || '').trim();
+    this.f['dta'].setValue(id);
+    this.f['dta'].markAsTouched();
+    this.partner = null;
+    if (!id) {
+      this.partnerLookup = 'idle';
       return;
     }
-    reader.onload = this._handleReaderLoaded.bind(this);
-    reader.readAsDataURL(file);
+    if (this.myId && id.toUpperCase() === String(this.myId).toUpperCase()) {
+      this.partnerLookup = 'self';
+      return;
+    }
+    this.partnerLookup = 'busy';
+    this.subs.add(
+      this.ApiParameter.fetchdata('user_info', {
+        projection: ['user_id', 'user_full_name', 'user_profile_image', 'user_gender'],
+        whereConditions: { user_id: id },
+      }).subscribe({
+        next: (res: any) => {
+          const p = res?.success && res.data?.length ? res.data[0] : null;
+          if (!p) {
+            this.partnerLookup = 'notfound';
+            return;
+          }
+          // the old picker only listed members of the opposite gender
+          if (this.myGender && p.user_gender && p.user_gender === this.myGender) {
+            this.partnerLookup = 'same-gender';
+            return;
+          }
+          this.partner = { id: p.user_id, name: p.user_full_name || '', image: p.user_profile_image || '', gender: p.user_gender || '' };
+          this.partnerLookup = 'idle';
+          if (!String(this.f['partner_name'].value || '').trim()) this.f['partner_name'].setValue(this.partner.name);
+        },
+        error: () => (this.partnerLookup = 'error'),
+      })
+    );
   }
-  _handleReaderLoaded(e: any) {
-    let reader = e.target;
-    this.imageSrc = reader.result;
-    this.successstorybyuser.patchValue({
-      wedding_photo: this.imageSrc,
-    });
-    //console.log(this.successstorybyuser.value.wedding_photo)
+
+  onPartnerIdInput() {
+    if (this.partner || this.partnerLookup !== 'idle') {
+      this.partner = null;
+      this.partnerLookup = 'idle';
+    }
+  }
+
+  /** Photo picked in the shared drop zone: keep it as a data URL, exactly as the old page sent it. */
+  onPhoto(file: File | null) {
+    this.f['wedding_photo'].markAsTouched();
+    if (!file) {
+      this.f['wedding_photo'].setValue('');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => this.f['wedding_photo'].setValue(String(reader.result || ''));
+    reader.onerror = () => this.f['wedding_photo'].setValue('');
+    reader.readAsDataURL(file);
   }
 
   submit() {
-    let date1 = moment(this.successstorybyuser.value.marriage_date).format(
-      'YYYY-MM-DD'
-    );
-    this.successstorybyuser.patchValue({
-      marriage_date: date1,
-    });
-    let date2 = moment(this.successstorybyuser.value.ring_exchange_date).format(
-      'YYYY-MM-DD'
-    );
-    this.successstorybyuser.patchValue({
-      ring_exchange_date: date2,
-    });
-    //console.log(this.successstorybyuser.value);
-    if (this.successstorybyuser.valid) {
-      Swal.fire({
-        title: 'Do you want to save the changes?',
-        showDenyButton: true,
-        showCancelButton: true,
-        confirmButtonText: 'Save',
-        denyButtonText: `Don't save`,
-      }).then((result) => {
-        /* Read more about isConfirmed, isDenied below */
-        if (result.isConfirmed) {
-          this.apiservice
-            .successStory(this.successstorybyuser.value)
-            .subscribe((res: any) => {
-              if (res.success) {
-                Swal.fire();
-              }
-              Swal.fire({
-                icon: 'success',
-                title: 'Your work has been saved',
-                showConfirmButton: true,
-              }).then(() => {
-                this.ngOnInit();
-              });
-            });
-        } else if (result.isDenied) {
-          Swal.fire('Changes are not saved', '', 'info');
-        }
-      });
-    } else {
-      Swal.fire('Fill All Data', '', 'info');
+    if (this.busy) return;
+    this.submitted = true;
+    this.serverError = '';
+    const partnerOk = !!this.partner && this.partner.id.toUpperCase() === String(this.f['dta'].value).toUpperCase();
+    if (this.successstorybyuser.invalid || !partnerOk) {
+      this.successstorybyuser.markAllAsTouched();
+      if (!partnerOk && String(this.f['dta'].value || '').trim() && this.partnerLookup === 'idle') this.findPartner();
+      setTimeout(() => document.querySelector<HTMLElement>('.pb-as .is-invalid input, .pb-as .is-invalid textarea, .pb-as .is-invalid')?.focus?.());
+      return;
     }
-
-    //   this.apiservice
-    //     .successStory(this.successstorybyuser.value)
-    //     .subscribe((res: any) => {
-    //       if (res.success) {
-    //         Swal.fire();
-    //       }
-    //     });
+    this.busy = true;
+    const v = this.successstorybyuser.getRawValue();
+    const payload = {
+      ...v,
+      login_name: this.myName,
+      partner_name: String(v.partner_name).trim(),
+      life_after_marriage: String(v.life_after_marriage).trim(),
+    };
+    this.subs.add(
+      this.apiservice.successStory(payload).subscribe({
+        next: (res: any) => {
+          this.busy = false;
+          if (res?.success) {
+            this.done = true;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            this.serverError = 'We could not submit your story. Please check the details and try again.';
+          }
+        },
+        error: () => {
+          this.busy = false;
+          this.serverError = 'We could not submit your story. Please check your connection and try again — your details are kept.';
+        },
+      })
+    );
   }
 
-  viweImage(data: any) {
-    this.changeid = data;
+  reset() {
+    this.successstorybyuser = this.buildForm();
+    this.successstorybyuser.patchValue({ login_name: this.myName });
+    this.partner = null;
+    this.partnerLookup = 'idle';
+    this.submitted = false;
+    this.serverError = '';
+    this.drop?.clear(false);
+  }
 
-    var query = `select * from user_info where user_id = '${data}' `;
-    this.ApiParameter.fetchDataFormQuery(query).subscribe(
-      (onlineProfileRes: any) => {
-        // console.log(onlineProfileRes);
-        if (onlineProfileRes.success && onlineProfileRes['data'].length > 0) {
-          this.alldata = onlineProfileRes['data'][0];
-          this.imagetag = true;
-          this.successstorybyuser.patchValue({
-            partner_name: onlineProfileRes['data'][0].user_full_name,
-          });
-          //console.log(this.alldata);
-        }
-      }
-    );
+  shareAnother() {
+    this.done = false;
+    this.reset();
+  }
+
+  get storyLength(): number {
+    return String(this.f['life_after_marriage'].value || '').length;
   }
 }

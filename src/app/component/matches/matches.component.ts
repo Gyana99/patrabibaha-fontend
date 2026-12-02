@@ -10,7 +10,7 @@ import { PbListState } from 'src/app/shared/pb-activity/pb-activity-page.compone
 type SortBy = 'default' | 'age_asc' | 'age_desc';
 
 /**
- * Redesigned lists (Recommended / Premium): the list (in its received order — Recommended is
+ * Match lists: the list (in its received order — Recommended is
  * reshuffled by the API on every call), sort choice and scroll position are kept in memory for
  * a short time, so coming back from a member profile shows the same list at the same place.
  */
@@ -25,7 +25,7 @@ interface RecommendCache {
 let recommendCache: RecommendCache | null = null;
 const CACHE_MS = 10 * 60 * 1000;
 
-/** Match lists that use the redesigned layout; every other search_type keeps the original template. */
+/** Layout config for a match list (every search_type uses the compact card layout). */
 interface EnhancedView {
   icon: string;
   iconAccent?: 'gold';
@@ -44,8 +44,89 @@ interface EnhancedView {
   emptyLinkLabel: string;
   emptyLink2?: string;
   emptyLink2Label?: string;
+  /** Mark cards whose member is online right now (row field online_status = 1). */
+  onlineMark?: boolean;
 }
+
+const EMPTY_TITLE = 'No Matching Profiles Found';
+const EMPTY_TEXT = 'Explore other matches or adjust your preferences.';
+
+/**
+ * Activity lines only where the API guarantees them. The online lists add offline members when fewer than
+ * five are online, so "Online now" is shown per card from that member's own online_status.
+ * Kinds of list the API offers; each exists for all members, your caste ("byCast…") and other castes ("byOtherCast…"). */
+type Kind = 'recommend' | 'spotlight' | 'online' | 'premium' | 'recent' | 'free';
+type Scope = 'all' | 'own' | 'other';
+
+const KIND: Record<Kind, { icon: string; gold?: boolean; name: string; what: string; activity: string; activityIcon: string; plan?: boolean; shuffled?: boolean; online?: boolean }> = {
+  recommend: { icon: 'fa-solid fa-heart-circle-check', name: 'Recommended Matches', what: 'profiles that match your partner preferences', activity: 'Matches your preferences', activityIcon: 'fa-solid fa-heart-circle-check', shuffled: true },
+  spotlight: { icon: 'fa-solid fa-star', gold: true, name: 'Spotlight', what: 'profiles featured in the spotlight', activity: 'In the spotlight', activityIcon: 'fa-solid fa-star' },
+  online: { icon: 'fa-solid fa-signal', name: 'Online Matches', what: 'online members', activity: '', activityIcon: '', online: true },
+  premium: { icon: 'fa-solid fa-crown', gold: true, name: 'Premium Matches', what: 'premium member profiles', activity: '', activityIcon: '', plan: true },
+  recent: { icon: 'fa-solid fa-user-plus', name: 'Recently Joined', what: 'members who joined recently', activity: '', activityIcon: '' },
+  free: { icon: 'fa-solid fa-users', name: 'Matches', what: 'member profiles', activity: '', activityIcon: '' },
+};
+
+/** search_type → kind + scope, exactly the backend route names. */
+const TYPES: Record<string, [Kind, Scope]> = {
+  matches: ['free', 'all'],
+  spotlight: ['spotlight', 'all'],
+  getOnlinedata: ['online', 'all'],
+  RecentlyJoinedMatches: ['recent', 'all'],
+  byCastmatchesforindivisual: ['recommend', 'own'],
+  byCastgetSpotlightdata: ['spotlight', 'own'],
+  byCastgetOnlinedata: ['online', 'own'],
+  byCastpremimusMatches: ['premium', 'own'],
+  byCastRecentlyJoinedMatches: ['recent', 'own'],
+  byCastFreeMatches: ['free', 'own'],
+  byOtherCastmatchesforindivisual: ['recommend', 'other'],
+  byOtherCastgetSpotlightdata: ['spotlight', 'other'],
+  byOtherCastgetOnlinedata: ['online', 'other'],
+  byOtherCastpremimusMatches: ['premium', 'other'],
+  byOtherCastRecentlyJoinedMatches: ['recent', 'other'],
+  byOtherCastFreeMatches: ['free', 'other'],
+};
+
+function buildView(kind: Kind, scope: Scope): EnhancedView {
+  const k = KIND[kind];
+  let title = k.name;
+  let lead = `Discover ${k.what}.`;
+  if (scope === 'own') {
+    title = kind === 'recommend' ? 'Caste-Based Matches' : `${k.name} · Your Caste`;
+    lead =
+      kind === 'recommend'
+        ? 'Discover potential matches from the castes in your partner preferences.'
+        : `Discover ${k.what} from the castes in your partner preferences.`;
+  } else if (scope === 'other') {
+    title = kind === 'recommend' ? 'Other Caste Matches' : `${k.name} · Other Castes`;
+    lead =
+      kind === 'recommend'
+        ? 'Discover potential matches from castes outside your partner preferences.'
+        : `Discover ${k.what} from castes outside your partner preferences.`;
+  }
+  return {
+    icon: k.icon,
+    iconAccent: k.gold ? 'gold' : undefined,
+    title,
+    lead,
+    sortDefaultLabel: k.shuffled ? 'Recommended order' : 'Default order',
+    activity: k.activity,
+    activityIcon: k.activityIcon,
+    planBadge: !!k.plan,
+    refresh: !!k.shuffled,
+    emptyIcon: k.icon,
+    emptyTitle: EMPTY_TITLE,
+    emptyText: EMPTY_TEXT,
+    emptyLink: '/v1/search_match',
+    emptyLinkLabel: 'Explore all matches',
+    emptyLink2: '/v1/my-preference',
+    emptyLink2Label: 'Adjust preferences',
+    onlineMark: !!k.online,
+  };
+}
+
 const VIEWS: Record<string, EnhancedView> = {
+  // approved earlier — unchanged
   recommend_matches: {
     icon: 'fa-solid fa-heart-circle-check',
     title: 'Recommended Matches',
@@ -80,6 +161,9 @@ const VIEWS: Record<string, EnhancedView> = {
     emptyLink2Label: 'Recommended matches',
   },
 };
+for (const t of Object.keys(TYPES)) VIEWS[t] = buildView(TYPES[t][0], TYPES[t][1]);
+/** Unknown / future search types still get the compact layout. */
+const FALLBACK_VIEW = buildView('free', 'all');
 
 @Component({
   selector: 'app-matches',
@@ -108,9 +192,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
     return this.searchType === 'recommend_matches';
   }
 
-  /** Redesigned layout config for this list, or null to keep the original template. */
-  get view(): EnhancedView | null {
-    return VIEWS[this.searchType] || null;
+  /** Layout config for this list (stable object per search_type). */
+  get view(): EnhancedView {
+    return VIEWS[this.searchType] || FALLBACK_VIEW;
   }
 
   /** Client-side ordering of the results already returned by the API. */
@@ -257,6 +341,10 @@ export class MatchesComponent implements OnInit, OnDestroy {
   message(profile: any) {
     const id = profile?.user_id || profile?.auth_ID;
     if (id) this.commonService.initiateChatConnection({ ...profile, user_id: id, viewed_profile_id: id });
+  }
+
+  isOnline(p: any): boolean {
+    return String(p?.online_status) === '1';
   }
 
   trackById(_i: number, p: any) {

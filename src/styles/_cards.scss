@@ -416,3 +416,39 @@
     i { color: var(--primary); margin-top: 3px; }
   }
 }
+
+// -------------------------------------------------------------
+// Compact horizontal candidate cards (pb-member-card) — list grid,
+// match rails and skeletons. 1 column on phones, 2 on tablets /
+// laptops, 3 only when the content area is wide (≥ ~1130px).
+// -------------------------------------------------------------
+.pb-cc-grid {
+  display: grid;
+  gap: clamp(10px, 1.4vw, 16px);
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 340px), calc((100% - 32px) / 3)), 1fr));
+  align-items: stretch;
+  min-width: 0;
+}
+.pb-cc-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(88%, 360px);
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px 12px;
+  > * { scroll-snap-align: start; min-width: 0; }
+}
+.pb-cc-skel {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 16px rgba(66, 71, 71, 0.06);
+  > .pb-skeleton:first-child { min-height: 140px; border-radius: 12px; }
+  &__body { display: grid; align-content: start; gap: 8px; padding-top: 2px; }
+  @media (max-width: 480px) { grid-template-columns: 96px minmax(0, 1fr); padding: 9px; > .pb-skeleton:first-child { min-height: 122px; } }
+}
