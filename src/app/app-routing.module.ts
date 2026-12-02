@@ -16,7 +16,6 @@ import { CheckProfileStatusGuard } from './component/check-profile-status.guard'
 import { SuspendGuard } from './component/suspend.guard';
 
 const routes: Routes = [
-  { path: '__act-test', loadChildren: () => import('./__act-harness/act-harness.module').then(m => m.ActHarnessModule) }, // TEMP harness
 
   {
     path: '',
