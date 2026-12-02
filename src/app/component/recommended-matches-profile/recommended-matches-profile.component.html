@@ -1,6 +1,24 @@
 <section class="pb-matches" [attr.aria-label]="sectionName">
-  <div class="pb-bar" *ngIf="sectionNameRequired">
-    <h2>{{ sectionName }} <span class="pb-badge pb-badge--muted">{{ matchUserList.length }}</span></h2>
+  <!-- heading on the left, "See all" on the right (same bar) -->
+  <div class="pb-bar pb-matches__head" *ngIf="sectionNameRequired">
+    <h2>{{ sectionName }}</h2>
+    <div class="pb-matches__tools">
+      <a *ngIf="link && (loadingSkeltonLoader || matchUserList.length > 0)" class="pb-matches__all"
+        [routerLink]="'/v1/search_match/' + link">
+        See all<span class="pb-sr-only"> {{ sectionName }}</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </a>
+      <!-- Previous / Next: shown only when the slider has more cards than fit -->
+      <div class="pb-matches__nav" *ngIf="sideScollView && !loadingSkeltonLoader && (canPrev || canNext)">
+        <button type="button" class="pb-matches__arrow" (click)="slide(-1)" [disabled]="!canPrev"
+          [attr.aria-controls]="railId" [attr.aria-label]="'Previous profiles in ' + sectionName">
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="pb-matches__arrow" (click)="slide(1)" [disabled]="!canNext"
+          [attr.aria-controls]="railId" [attr.aria-label]="'Next profiles in ' + sectionName">
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Loading skeletons (compact, same shape as the cards) -->
@@ -17,19 +35,13 @@
   </div>
 
   <!-- Profiles: shared compact candidate card -->
-  <div [ngClass]="sideScollView ? 'pb-cc-rail' : 'pb-cc-grid'" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0">
+  <div #rail [id]="railId" [ngClass]="sideScollView ? 'pb-cc-rail' : 'pb-cc-grid'" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0">
     <pb-member-card *ngFor="let profile of matchUserList; trackBy: trackById" [memberId]="profile?.user_id || profile?.auth_ID"
       [summary]="profile">
       <ng-container pbCardActions>
         <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + (profile?.user_id || profile?.auth_ID)">View Profile</a>
       </ng-container>
     </pb-member-card>
-  </div>
-
-  <div class="pb-matches__more" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0 && link">
-    <a [routerLink]="'/v1/search_match/' + link" class="pb-btn pb-btn--outline pb-btn--sm">
-      See all <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-    </a>
   </div>
 
   <div class="pb-empty" *ngIf="!loadingSkeltonLoader && matchUserList.length == 0">

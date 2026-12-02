@@ -89,6 +89,22 @@ export class FindmatchesComponent implements OnInit {
   visible: boolean = false;
   imgURL: string = 'http://localhost/matrimonial/storage/';
   sharedData: any = [];
+  /** Match sections per tab (titles as before; apiName and "See all" link are the same route names). */
+  readonly yourCasteSections = [
+    { title: 'Recommended Matches', api: 'byCastmatchesforindivisual' },
+    { title: 'Spotlight Profiles', api: 'byCastgetSpotlightdata' },
+    { title: 'Online Profiles', api: 'byCastgetOnlinedata' },
+    { title: 'Premium Profiles', api: 'byCastpremimusMatches' },
+    { title: 'Recently Joined Profiles', api: 'byCastRecentlyJoinedMatches' },
+  ];
+  readonly otherCasteSections = [
+    { title: 'Recommended Matches', api: 'byOtherCastmatchesforindivisual' },
+    { title: 'Spotlight Profiles', api: 'byOtherCastgetSpotlightdata' },
+    { title: 'Online Profiles', api: 'byOtherCastgetOnlinedata' },
+    { title: 'Premium Profiles', api: 'byOtherCastpremimusMatches' },
+    { title: 'Recently Joined Profiles', api: 'byOtherCastRecentlyJoinedMatches' },
+  ];
+  trackSection = (_i: number, s: { api: string }) => s.api;
   second: boolean = true;
   third: boolean = false;
   adv3: any;

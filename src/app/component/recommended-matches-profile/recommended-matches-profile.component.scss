@@ -1,3 +1,77 @@
-.pb-matches { min-width: 0; }
-.pb-matches__more { display: flex; justify-content: flex-end; margin-top: 4px; }
-.pb-empty { padding-block: 32px; }
+.pb-matches { display: block; min-width: 0; }
+
+// compact heading bar (global .pb-bar look) with "See all" on the right
+.pb-matches__head {
+  flex-wrap: nowrap;
+  // same height with or without the "See all" link (link 36px + 2×6px padding + border)
+  min-height: 50px;
+  margin-bottom: 10px;
+  padding: 6px 6px 6px 16px;
+  h2 {
+    min-width: 0;
+    line-height: 1.25;
+    &::before { flex: none; } // keep the accent bar when a long title wraps
+    @media (max-width: 360px) { font-size: 0.9rem; }
+  }
+  @media (max-width: 480px) { padding-left: 12px; }
+  @media (pointer: coarse) { min-height: 54px; }
+}
+// right side of the heading bar: See all + Previous/Next
+.pb-matches__tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pb-matches__nav { display: flex; gap: 6px; }
+.pb-matches__arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(189, 38, 60, 0.18);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--primary);
+  font-size: 0.8rem;
+  box-shadow: 0 2px 6px rgba(66, 71, 71, 0.08);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+  &:hover:not(:disabled) { background: var(--primary); color: #fff; }
+  &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+  &:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+  @media (pointer: coarse) { width: 40px; height: 40px; }
+}
+.pb-matches__all {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  color: var(--primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background var(--dur) var(--ease);
+  i { font-size: 0.75rem; transition: transform var(--dur) var(--ease); }
+  &:hover { background: var(--primary-tint); color: var(--primary-dark); i { transform: translateX(3px); } }
+  &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+  @media (pointer: coarse) { min-height: 40px; }
+}
+
+.pb-empty { padding-block: 24px; }
+
+// small phones: tighter gaps so the title keeps its room
+// ("See all" drops its arrow icon here; the chevron buttons beside it already show direction)
+@media (max-width: 400px) {
+  .pb-matches__tools { gap: 4px; }
+  .pb-matches__nav { gap: 4px; }
+  .pb-matches__all {
+    padding: 0 8px;
+    i { display: none; }
+  }
+}

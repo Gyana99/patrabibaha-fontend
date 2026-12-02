@@ -1,154 +1,171 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat&display=swap");
-// .form-container {
-// 	width: 100vw;
-// 	height: 100vh;
-// 	background-color: #7b2cbf;
-// 	display: flex;
-//    	justify-content: center;
-// 	align-items: center;
-// }
+// Profile photo crop modal — same look and rules as the registration page's
+// "Profile Pictures" crop editor (setup-account.component.scss: .pb-crop-*, .pb-photo-drop).
 
+:host { display: block; }
 
-.cropingImgHolder,
-.previewImageHolder {
-  padding: 8px;
-  border-radius: 12px;
-  box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;
-
-
+.pb-crop-head {
+  .modal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    i { color: var(--primary); }
+  }
 }
-img {
-  display: unset !important;
-}
-.upload-files-container {
-  // background-color: #f7fff7;
-  width: 100%;
-  padding: 30px 60px;
-  // border-radius: 40px;
+.pb-crop-body { min-width: 0; }
+
+// ---- 1. choose ----
+.pb-photo-drop {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  border: 2px dashed #d3d7d6;
+  border-radius: var(--radius-lg);
+  background: var(--surface-page);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur);
+  &:hover, &:focus-within { border-color: var(--primary); background: var(--primary-tint); }
+  .pb-hint { text-align: center; }
+}
+.pb-photo-drop__icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  color: var(--primary);
+  font-size: 1.5rem;
+}
+.pb-photo-drop__title { font-weight: 700; color: var(--text-primary); }
+// keyboard users: the hidden input sits inside the label's flow, show focus on the label
+#pbCropPick:focus-visible + .pb-photo-drop,
+#pbCropPickAgain:focus-visible + label { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+
+// ---- 2. crop tools ----
+.pb-crop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
-  // box-shadow: rgba(66, 71, 71, 0.24) 0px 10px 20px, rgba(66, 71, 71, 0.28) 0px 6px 6px;
+  gap: 10px 16px;
+  margin: 0 auto 14px;
+  padding: 10px 12px;
+  max-width: 760px;
+  border-radius: var(--radius-md);
+  background: var(--surface-page);
+  box-shadow: var(--shadow-inset-sm);
 }
-.drag-file-area {
-  border: 2px dashed #7b2cbf;
-  border-radius: 40px;
-  margin: 10px 0 15px;
-  padding: 30px 50px;
-  width: 350px;
-  text-align: center;
-}
-.drag-file-area .upload-icon {
-  font-size: 50px;
-}
-.drag-file-area h3 {
-  font-size: 26px;
-  margin: 15px 0;
-}
-.drag-file-area label {
-  font-size: 19px;
-}
-.drag-file-area .browse-files-text {
-  color: #7b2cbf;
-  font-weight: bolder;
-  cursor: pointer;
-}
-.browse-files span {
-  position: relative;
-  top: -25px;
-}
-.default-file-input {
-  opacity: 0;
-}
-.cannot-upload-message {
-  background-color: #ffc6c4;
-  font-size: 17px;
+.pb-crop-zoom {
   display: flex;
   align-items: center;
-  margin: 5px 0;
-  padding: 5px 10px 5px 30px;
-  border-radius: 5px;
-  color: #bb0000;
-  display: none;
-}
-@keyframes fadeIn {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
+  gap: 8px;
+  flex: 1 1 220px;
+  max-width: 320px;
+  input[type='range'] {
+    flex: 1 1 auto;
+    min-width: 0;
+    accent-color: var(--primary);
+    height: 32px;
+    cursor: pointer;
   }
 }
-.cannot-upload-message span,
-.upload-button-icon {
-  padding-right: 10px;
-}
-.cannot-upload-message span:last-child {
-  padding-left: 20px;
-  cursor: pointer;
-}
-.file-block {
-  color: #f7fff7;
-  background-color: #7b2cbf;
-  transition: all 1s;
-  width: 390px;
-  position: relative;
-  display: none;
-  flex-direction: row;
-  justify-content: space-between;
+.pb-crop-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.pb-crop-btn {
+  display: inline-flex;
   align-items: center;
-  margin: 10px 0 15px;
-  padding: 10px 20px;
-  border-radius: 25px;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
-}
-.file-info {
-  display: flex;
-  align-items: center;
-  font-size: 15px;
-}
-.file-icon {
-  margin-right: 10px;
-}
-.file-name,
-.file-size {
-  padding: 0 3px;
-}
-.remove-file-icon {
-  cursor: pointer;
-}
-.progress-bar {
-  display: flex;
-  position: absolute;
-  bottom: 0;
-  left: 4.5%;
-  width: 0;
-  height: 5px;
-  border-radius: 25px;
-  background-color: #4bb543;
-}
-.upload-button {
-  font-family: "Montserrat";
-  background-color: #7b2cbf;
-  color: #f7fff7;
-  // display: flex;
-  align-items: center;
-  font-size: 18px;
-  border: none;
-  border-radius: 20px;
-  margin: 10px;
-  padding: 13.5px 50px;
-  cursor: pointer;
+  touch-action: manipulation;
+  &:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
+  &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  &.is-on { background: var(--primary-tint); border-color: var(--primary); color: var(--primary-dark); }
 }
 
-.light-blue-backdrop {
-  background-color: blue !important;
+// Cropper gets the room; preview is a smaller side panel (stacked on phones)
+.pb-crop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 760px;
+  margin-inline: auto;
+  @media (min-width: 768px) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 }
+.pb-crop-box {
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-page);
+  box-shadow: var(--shadow-inset-sm);
+  text-align: left;
+  image-cropper { max-height: min(55vh, 480px); border-radius: var(--radius-sm); background: #e9ebea; }
+}
+.pb-crop-tag {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  &--ok { background: var(--success-tint); color: var(--success); }
+}
+.pb-crop-preview {
+  display: block !important; // a site-wide rule forces img { display: inline }
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto 6px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-raised-sm);
+  @media (max-width: 767.98px) { max-width: 160px; }
+}
+.pb-crop-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  .is-disabled { opacity: 0.5; pointer-events: none; }
+}
+.pb-error { margin: 12px auto 0; max-width: 560px; }
 
-// ---- upload progress (brand red, real % when measurable) ----
-.modal-footer { gap: 10px; }
+// ---- footer: Cancel / Save + upload progress ----
+.pb-crop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  .pb-btn { flex: 0 1 auto; min-width: 120px; }
+  @media (max-width: 480px) { .pb-btn { flex: 1 1 0; min-width: 0; } }
+}
 .pb-crop-progress {
+  flex: 1 1 100%;
   width: 100%;
   height: 8px;
   overflow: hidden;
@@ -166,4 +183,7 @@ img {
 @keyframes pb-crop-indet {
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-crop-progress span.is-indeterminate { animation: none; }
 }

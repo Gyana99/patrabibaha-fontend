@@ -1,5 +1,10 @@
 .pb-match-tabs {
   max-width: 460px;
-  margin: 0 auto 22px;
+  margin: 0 auto clamp(14px, 2.5vw, 22px);
 }
-:host ::ng-deep app-recommended-matches-profile { display: block; margin-bottom: 26px; }
+// equal spacing between match sections
+:host ::ng-deep app-recommended-matches-profile.pb-match-section { display: block; }
+:host ::ng-deep app-recommended-matches-profile.pb-match-section + app-recommended-matches-profile.pb-match-section {
+  margin-top: clamp(14px, 2.4vw, 24px);
+}
+:host ::ng-deep app-recommended-matches-profile.pb-match-section:last-of-type { margin-bottom: clamp(18px, 3vw, 28px); }

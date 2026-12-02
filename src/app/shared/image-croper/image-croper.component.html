@@ -1,71 +1,87 @@
-
-
-<div class="modal-header">
-    <h4 class="modal-title" id="modal-basic-title">Upload Picture's </h4>
-    <button class="btn btn-close text-danger" (click)="activeModal.dismiss()"></button>
+<div class="modal-header pb-crop-head">
+  <h4 class="modal-title" id="pb-crop-title">
+    <i class="fa-solid fa-crop-simple" aria-hidden="true"></i> {{ fileSelected ? 'Crop your photo' : 'Upload a photo' }}
+  </h4>
+  <button type="button" class="btn-close" (click)="cancel()" [disabled]="uploading" aria-label="Close"></button>
 </div>
-<div class="modal-body">
-    <div class="d-flex justify-content-center align-items-center">
-        <ng-container *ngIf="!fileSelected">
-            <form class="form-container" enctype='multipart/form-data'>
-                <div class="upload-files-container">
-                    <div class="drag-file-area text-center">
-                        <label class="d-flex align-items-center flex-column">
-                            <span class="material-icons-outlined upload-icon"> file_upload </span>
-                            <h3 class="dynamic-message text-center"><span class="browse-files me-2"> <input type="file"
-                                        accept="image/*" class="default-file-input" 
-                                        (change)="fileChangeEvent($event)" />
-                                    <span class="browse-files-text me-2">browse file</span>
-                                </span></h3>
-                            <span>from device</span>
-                        </label>
-                    </div>
 
-                </div>
-            </form>
-        </ng-container>
+<div class="modal-body pb-crop-body">
+  <!-- 1. Choose a photo (only when the modal was opened without one) -->
+  <ng-container *ngIf="!fileSelected">
+    <input type="file" (change)="fileChangeEvent($event)" id="pbCropPick" class="pb-sr-only" accept="image/jpeg,image/png" />
+    <label for="pbCropPick" class="pb-photo-drop">
+      <span class="pb-photo-drop__icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+      <span class="pb-photo-drop__title">Choose a profile photo</span>
+      <span class="pb-btn pb-btn--primary pb-btn--sm">
+        <i class="fa-solid fa-file-import" aria-hidden="true"></i> Choose Photo
+      </span>
+      <span class="pb-hint">JPG or PNG, up to 5 MB. You can crop it on the next screen.</span>
+    </label>
+  </ng-container>
 
-
-        <!-- <input type="file" (change)="fileChangeEvent($event)" /> -->
-        <ng-container *ngIf="fileSelected">
-
-            <div class="row align-items-center">
-                <div class="col-12 col-lg-6">
-                    <div class="cropingImgHolder">
-                        <p class="btn btn-outline-success d-block mb-2"><i class="fa-regular fa-image me-2"></i>Original
-                        </p>
-                        <image-cropper [(transform)]="transform" [imageChangedEvent]="imageChangedEvent" [imageFile]="initialFile" [maintainAspectRatio]="true"
-                            [aspectRatio]="3 /4 " accept="image/*" format="jpeg" (imageCropped)="imageCropped($event)"
-                            (imageLoaded)="imageLoaded($event)" (cropperReady)="cropperReady()"
-                            (loadImageFailed)="loadImageFailed()" [hideResizeSquares]="true"></image-cropper>
-                            <div class="d-flex justify-content-between mt-2">
-                                <button class="btn btn-sm btn-success" style="width:100px;" (click)="zoomIn()"><i class="fa fa-plus"></i></button>
-                                <button class="btn btn-sm btn-danger" style="width:100px;" (click)="zoomOut()"><i class="fa fa-minus"></i></button>
-                            </div>
-                    </div>
-                </div>
-                <div class="col-12 col-lg-6">
-                    <div class="text-center previewImageHolder">
-                        <p class="btn btn-outline-success d-block mb-2"><i class="fa-regular fa-clone pe-2"></i>Preview
-                        </p>
-                        <img [src]="croppedImage" class="border" />
-                    </div>
-                </div>
-            </div>
-
-
-        </ng-container>
+  <!-- 2. Crop the photo (same tools as the registration page) -->
+  <ng-container *ngIf="fileSelected">
+    <div class="pb-crop-toolbar" role="toolbar" aria-label="Crop tools">
+      <div class="pb-crop-zoom">
+        <button type="button" class="pb-crop-btn" (click)="zoomBy(-0.1)" [disabled]="cropScale <= 1 || uploading"
+          aria-label="Zoom out" title="Zoom out"><i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i></button>
+        <input type="range" min="1" max="3" step="0.05" [value]="cropScale" [disabled]="uploading"
+          (input)="setZoom($any($event.target).valueAsNumber)" aria-label="Zoom" />
+        <button type="button" class="pb-crop-btn" (click)="zoomBy(0.1)" [disabled]="cropScale >= 3 || uploading"
+          aria-label="Zoom in" title="Zoom in"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
+      </div>
+      <div class="pb-crop-actions">
+        <button type="button" class="pb-crop-btn" (click)="rotate(-1)" [disabled]="uploading" aria-label="Rotate left" title="Rotate left">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+        <button type="button" class="pb-crop-btn" (click)="rotate(1)" [disabled]="uploading" aria-label="Rotate right" title="Rotate right">
+          <i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+        <button type="button" class="pb-crop-btn" (click)="flipHorizontal()" [disabled]="uploading" [class.is-on]="cropTransform.flipH"
+          [attr.aria-pressed]="!!cropTransform.flipH" aria-label="Flip horizontally" title="Flip">
+          <i class="fa-solid fa-left-right" aria-hidden="true"></i></button>
+        <button type="button" class="pb-crop-btn pb-crop-btn--text" (click)="resetCrop()" [disabled]="uploading" title="Reset">
+          <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Reset</button>
+      </div>
     </div>
+
+    <div class="pb-crop-grid">
+      <div class="pb-crop-box">
+        <p class="pb-crop-tag"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Crop</p>
+        <p class="pb-hint mb-2">Drag the frame to move it and its corners to resize. When zoomed in, drag outside the frame to move the photo.</p>
+        <image-cropper [imageFile]="cropFile" [maintainAspectRatio]="true"
+          [aspectRatio]="3 / 4" format="jpeg" [canvasRotation]="cropRotation" [(transform)]="cropTransform"
+          [allowMoveImage]="cropScale > 1" [hideResizeSquares]="false" [disabled]="uploading"
+          (imageCropped)="imageCropped($event)" (imageLoaded)="imageLoaded($event)"
+          (cropperReady)="cropperReady()" (loadImageFailed)="loadImageFailed()"></image-cropper>
+        <p class="pb-hint" *ngIf="!cropReady">Loading photo…</p>
+      </div>
+      <div class="pb-crop-box pb-crop-box--preview">
+        <p class="pb-crop-tag pb-crop-tag--ok"><i class="fa-regular fa-eye" aria-hidden="true"></i> Preview</p>
+        <img *ngIf="croppedImage" [src]="croppedImage" class="pb-crop-preview" alt="Cropped profile photo preview" />
+        <p class="pb-hint">This is how your photo will appear on your profile.</p>
+      </div>
+    </div>
+
+    <div class="pb-crop-footer">
+      <input type="file" (change)="fileChangeEvent($event)" id="pbCropPickAgain" class="pb-sr-only" accept="image/jpeg,image/png"
+        [disabled]="uploading" />
+      <label class="pb-btn pb-btn--secondary pb-btn--sm" for="pbCropPickAgain" [class.is-disabled]="uploading">
+        <i class="fa-solid fa-image" aria-hidden="true"></i> Choose another photo
+      </label>
+    </div>
+  </ng-container>
+
+  <p class="pb-error text-center" role="alert" *ngIf="photoError">{{ photoError }}</p>
 </div>
-<div class="modal-footer text-center">
-    <!-- <button type="button" class="upload-button w-100" (click)="uploadFile()"> Upload </button> -->
-    <div class="pb-crop-progress" *ngIf="uploading" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress">
-        <span [class.is-indeterminate]="progress === null" [style.width.%]="progress === null ? 40 : progress"></span>
-    </div>
-    <button type="button" class="pb-btn pb-btn--primary pb-btn--block" *ngIf="fileSelected" (click)="uploadFile()" [disabled]="uploading" [attr.aria-busy]="uploading">
-        <span *ngIf="uploading" class="pb-spinner" aria-hidden="true"></span>
-        <i *ngIf="!uploading" class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-        {{ uploading ? (progress === null || progress >= 100 ? 'Uploading…' : 'Uploading ' + progress + '%') : 'Upload photo' }}
-    </button>
 
+<div class="modal-footer pb-crop-foot">
+  <div class="pb-crop-progress" *ngIf="uploading" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress">
+    <span [class.is-indeterminate]="progress === null" [style.width.%]="progress === null ? 40 : progress"></span>
+  </div>
+  <button type="button" class="pb-btn pb-btn--secondary" (click)="cancel()" [disabled]="uploading">Cancel</button>
+  <button type="button" class="pb-btn pb-btn--primary" *ngIf="fileSelected" (click)="uploadFile()"
+    [disabled]="uploading || !cropReady || !crop_imgae" [attr.aria-busy]="uploading">
+    <span *ngIf="uploading" class="pb-spinner" aria-hidden="true"></span>
+    <i *ngIf="!uploading" class="fa-solid fa-check" aria-hidden="true"></i>
+    {{ uploading ? (progress === null || progress >= 100 ? 'Uploading…' : 'Uploading ' + progress + '%') : 'Save photo' }}
+  </button>
 </div>

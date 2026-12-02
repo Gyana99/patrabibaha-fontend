@@ -5,9 +5,6 @@
     <div class="pb-mp-summary pb-glass">
       <div class="pb-skeleton" style="height: 30px; width: 60%"></div>
       <div class="pb-skeleton" style="height: 18px; width: 35%"></div>
-      <div class="pb-mp-facts">
-        <span class="pb-skeleton" style="height: 44px" *ngFor="let s of [1, 2, 3, 4, 5, 6]"></span>
-      </div>
       <div class="pb-skeleton" style="height: 53px"></div>
     </div>
   </div>
@@ -78,17 +75,8 @@
             </span>
           </div>
         </div>
-        <ul class="pb-mp-facts">
-          <li *ngIf="member_profile_Data?.user_dob"><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>{{ member_profile_Data?.user_dob | age }} years</span></li>
-          <li *ngIf="val(member_profile_Data?.user_height)"><i class="fa-solid fa-ruler-vertical" aria-hidden="true"></i><span>{{ hight(member_profile_Data?.user_height) }}</span></li>
-          <li *ngIf="val(member_profile_Data?.user_marital_status)"><i class="fa-regular fa-heart" aria-hidden="true"></i><span>{{ member_profile_Data?.user_marital_status }}</span></li>
-          <li *ngIf="val(member_profile_Data?.user_religion)"><i class="fa-solid fa-hands-praying" aria-hidden="true"></i><span>{{ join(member_profile_Data?.user_religion, member_profile_Data?.user_caste) }}</span></li>
-          <li *ngIf="val(member_profile_Data?.user_mother_toungh)"><i class="fa-regular fa-comments" aria-hidden="true"></i><span>{{ member_profile_Data?.user_mother_toungh }}</span></li>
-          <li *ngIf="val(member_profile_Data?.user_highest_education)"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>{{ member_profile_Data?.user_highest_education }}</span></li>
-          <li *ngIf="val(member_profile_Data?.user_occupation)"><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>{{ member_profile_Data?.user_occupation }}</span></li>
-          <li *ngIf="join(member_profile_Data?.user_city, member_profile_Data?.user_state)"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>{{ join(member_profile_Data?.user_city, member_profile_Data?.user_state) }}</span></li>
-        </ul>
 
+        <!-- actions sit directly under the ID / approval badges -->
         <div class="pb-mp-actions">
           <button type="button" class="pb-btn pb-btn--primary" (click)="initiateChatConnection(member_profile_Data)">
             <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Send Message

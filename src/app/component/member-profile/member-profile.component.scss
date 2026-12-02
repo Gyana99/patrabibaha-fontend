@@ -204,9 +204,10 @@
 .pb-mp-summary {
   container: summary / inline-size;
   display: grid;
-  gap: 20px;
+  align-content: start;
+  gap: 16px;
   padding: 22px;
-  @media (max-width: 480px) { padding: 18px 16px; gap: 18px; }
+  @media (max-width: 480px) { padding: 18px 16px; gap: 14px; }
 
   &__head h1 {
     margin: 0;
@@ -230,30 +231,6 @@
 }
 .pb-mp-id { background: rgba(251, 238, 240, 0.95); color: var(--primary-dark); letter-spacing: 0.02em; }
 .pb-mp-verified { background: var(--success-tint); color: var(--success); }
-
-.pb-mp-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 8px 12px;
-    border-radius: var(--radius-md);
-    background: rgba(241, 241, 241, 0.75);
-    box-shadow: var(--shadow-inset-sm);
-    font-size: 0.875rem;
-    font-weight: 600;
-    min-width: 0;
-  }
-  i { flex: none; width: 16px; text-align: center; color: var(--primary); }
-  span { min-width: 0; overflow-wrap: anywhere; }
-}
 
 .pb-mp-actions {
   display: grid;

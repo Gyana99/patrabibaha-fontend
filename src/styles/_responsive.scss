@@ -115,6 +115,12 @@ img { height: auto; }
   }
 }
 
+// Desktop/laptop only (1024px and up). Hidden on phones and tablets, with no leftover box:
+// put it on the outermost element of a section (e.g. a component's host element).
+.pb-desktop-only {
+  @media (max-width: 1023.98px) { display: none !important; }
+}
+
 .pb-sr-only {
   position: absolute !important;
   width: 1px; height: 1px;

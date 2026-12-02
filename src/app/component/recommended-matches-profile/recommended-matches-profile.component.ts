@@ -1,5 +1,5 @@
 
-import { Component, Input, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import * as _ from 'lodash';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
@@ -8,12 +8,14 @@ import Party from 'party-js';
 import { CommonService } from 'src/app/services/common.service';
 import { SharedDataService } from 'src/app/shared/shared-data-service.service';
 
+let railSeq = 0;
+
 @Component({
   selector: 'app-recommended-matches-profile',
   templateUrl: './recommended-matches-profile.component.html',
   styleUrls: ['./recommended-matches-profile.component.scss']
 })
-export class RecommendedMatchesProfileComponent implements OnInit {
+export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
 
   @BlockUI() blockUI: NgBlockUI;
   @Input() sectionNameRequired: boolean = true
@@ -31,11 +33,48 @@ export class RecommendedMatchesProfileComponent implements OnInit {
   @Input() sideScollView: boolean = true
   visible: boolean = false;
   imgURL: string = "https://choicemarriage.com/"
+
+  // ---- Previous / Next for the side-scroll slider ----
+  readonly railId = 'pb-match-rail-' + ++railSeq;
+  canPrev = false;
+  canNext = false;
+  private railEl?: HTMLElement;
+  private railCleanup?: () => void;
+
+  @ViewChild('rail') set rail(ref: ElementRef<HTMLElement> | undefined) {
+    const el = ref?.nativeElement;
+    if (el === this.railEl) return;
+    this.railCleanup?.();
+    this.railCleanup = undefined;
+    this.railEl = el;
+    // reset after this check (the heading above has already been rendered)
+    if (!el) { Promise.resolve().then(() => this.setNav(false, false)); return; }
+    // listeners outside Angular: change detection runs only when a button state changes
+    this.zone.runOutsideAngular(() => {
+      // at most one check per 60ms while scrolling/resizing (plus a final one when it stops)
+      let timer: any = 0;
+      const update = () => { if (!timer) timer = setTimeout(() => { timer = 0; this.updateNav(); }, 60); };
+      el.addEventListener('scroll', update, { passive: true });
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : undefined;
+      ro?.observe(el);
+      window.addEventListener('resize', update);
+      update();
+      this.railCleanup = () => {
+        clearTimeout(timer);
+        el.removeEventListener('scroll', update);
+        ro?.disconnect();
+        window.removeEventListener('resize', update);
+      };
+    });
+  }
+
   constructor(
     private ApiParameterScript: ApiParameterScript,
     private AppService: AppService,
     private commonService: CommonService,
-    private SharedDataService: SharedDataService
+    private SharedDataService: SharedDataService,
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef
   ) {
     this.imgURL = this.AppService.getFilePath()
   }
@@ -99,6 +138,34 @@ export class RecommendedMatchesProfileComponent implements OnInit {
         )
       })
     //})
+  }
+
+  /** Scrolls the slider by about one visible width; scroll-snap lines it up on a card. */
+  slide(dir: 1 | -1) {
+    const el = this.railEl;
+    if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.9, 1), behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  private updateNav() {
+    const el = this.railEl;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    // scrollLeft is negative in right-to-left layouts; the 8px tolerance covers the
+    // rail's padding / scroll-snap resting point at either end
+    const pos = Math.abs(el.scrollLeft);
+    const edge = 8;
+    this.setNav(max > edge && pos > edge, max > edge && pos < max - edge);
+  }
+
+  private setNav(prev: boolean, next: boolean) {
+    if (prev === this.canPrev && next === this.canNext) return;
+    this.zone.run(() => { this.canPrev = prev; this.canNext = next; this.cdr.markForCheck(); });
+  }
+
+  ngOnDestroy(): void {
+    this.railCleanup?.();
   }
 
   trackById(_i: number, p: any) {

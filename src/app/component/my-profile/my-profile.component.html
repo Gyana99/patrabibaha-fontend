@@ -7,10 +7,13 @@
         <img pbFallback="profile" [pbGender]="info.user_gender" [src]="avatarSrc" (error)="onAvatarError()" [alt]="fullName ? fullName + ' profile photo' : 'Profile photo'"
           width="148" height="148" />
       </button>
-      <button type="button" class="pb-mp-avatar__cam" (click)="openPhotoUpload()" aria-label="Upload or change profile photo"
-        title="Upload photo">
+      <button type="button" class="pb-mp-avatar__cam" (click)="openPhotoUpload()" [disabled]="photoBusy"
+        aria-label="Upload or change profile photo" title="Upload photo">
         <i class="fa-solid fa-camera" aria-hidden="true"></i>
       </button>
+      <!-- picker for the camera icon / Upload Photo buttons; the photo is then cropped in the shared cropper -->
+      <input #photoPicker type="file" class="pb-sr-only" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true"
+        (change)="onPhotoPicked($event)" />
     </div>
 
     <div class="pb-mp-head__info">
@@ -737,6 +740,7 @@
       <button type="button" class="pb-mp-photos__item" *ngFor="let p of selecteduploadedFiles; let i = index"
         (click)="displayBasic = true" [attr.aria-label]="'View photo ' + (i + 1)">
         <img pbFallback="profile" [pbGender]="info.user_gender" [src]="p.thumbnailImageSrc" alt="" loading="lazy" width="160" height="200" />
+        <span *ngIf="p.pending" class="pb-mp-photos__wait"><i class="fa-regular fa-clock" aria-hidden="true"></i> Awaiting approval</span>
       </button>
     </div>
     <ng-template #noPhotos>

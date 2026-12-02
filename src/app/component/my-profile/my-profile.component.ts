@@ -613,63 +613,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     this.fathersoc.sort((a: any, b: any) => a.name.localeCompare(b.name));
     this.mothersac.sort((a: any, b: any) => a.name.localeCompare(b.name));
 
-    var profileApiData = {
-      projection: ['*'],
-      whereConditions: { user_ID: this.appservices.authStatus.profile_id },
-      orderBy: 'id',
-      orderType: 'desc',
-    };
-
-    this.ApiParameterScript.fetchdata(
-      'user_profile_images',
-      profileApiData
-    ).subscribe((getprofile_res: any) => {
-      console.log('profile Image', getprofile_res);
-
-      if (getprofile_res.success && getprofile_res['data'].length > 0) {
-        let profile_image_array = getprofile_res['data'].map((ele: any) => {
-          return ele.user_profile_images;
-        });
-        if (
-          profile_image_array.includes(
-            this.appservices.authProfile.user_info.user_profile_image
-          )
-        ) {
-          this.profile_image =
-            this.appservices.authProfile.user_info.user_profile_image;
-        } else {
-          this.profile_image = profile_image_array[0];
-        }
-
-        this.showupload = false;
-        this.actualUploadedFiles = [];
-        this.selecteduploadedFiles = [];
-        this.photoCount = getprofile_res.data.length;
-        getprofile_res.data.forEach((element: any) => {
-          this.actualUploadedFiles.push({
-            previewImageSrc: `${this.appservices.getFilePath()}${
-              element.user_profile_images
-            }`,
-            thumbnailImageSrc: `${this.appservices.getFilePath()}${
-              element.user_profile_images
-            }`,
-            alt: element.user_profile_images,
-            title: element.user_profile_images,
-          });
-          this.selecteduploadedFiles.push({
-            previewImageSrc: `${this.appservices.getFilePath()}${
-              element.user_profile_images
-            }`,
-            thumbnailImageSrc: `${this.appservices.getFilePath()}${
-              element.user_profile_images
-            }`,
-            alt: element.user_profile_images,
-            title: element.user_profile_images,
-          });
-        });
-      } else {
-      }
-    });
+    this.loadPhotos();
     this.uploadURL = `${this.appservices.getApipath()}upload?q=${
       this.appservices.authStatus.profile_id
     }`;
@@ -2153,9 +2097,111 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   }
 
   // ---------- photos ----------
-  /** Reuses the site's existing crop + preview + upload modal (same API and checks). */
+  /** Gallery + avatar from user_profile_images (newest first). Also used to refresh after an upload. */
+  loadPhotos() {
+    var profileApiData = {
+      projection: ['*'],
+      whereConditions: { user_ID: this.appservices.authStatus.profile_id },
+      orderBy: 'id',
+      orderType: 'desc',
+    };
+
+    this.ApiParameterScript.fetchdata(
+      'user_profile_images',
+      profileApiData
+    ).subscribe((getprofile_res: any) => {
+      console.log('profile Image', getprofile_res);
+
+      if (getprofile_res.success && getprofile_res['data'].length > 0) {
+        let profile_image_array = getprofile_res['data'].map((ele: any) => {
+          return ele.user_profile_images;
+        });
+        if (
+          profile_image_array.includes(
+            this.appservices.authProfile.user_info.user_profile_image
+          )
+        ) {
+          this.profile_image =
+            this.appservices.authProfile.user_info.user_profile_image;
+        } else {
+          this.profile_image = profile_image_array[0];
+        }
+        this.avatarFailed = false; // a new picture gets a fresh load attempt
+
+        this.showupload = false;
+        this.actualUploadedFiles = [];
+        this.selecteduploadedFiles = [];
+        this.photoCount = getprofile_res.data.length;
+        getprofile_res.data.forEach((element: any) => {
+          // new uploads stay 'awaiting approval' until an admin approves them
+          const pending = element.user_profile_images_for_approval != 1;
+          this.actualUploadedFiles.push({
+            previewImageSrc: `${this.appservices.getFilePath()}${
+              element.user_profile_images
+            }`,
+            thumbnailImageSrc: `${this.appservices.getFilePath()}${
+              element.user_profile_images
+            }`,
+            alt: element.user_profile_images,
+            title: element.user_profile_images,
+          });
+          this.selecteduploadedFiles.push({
+            previewImageSrc: `${this.appservices.getFilePath()}${
+              element.user_profile_images
+            }`,
+            thumbnailImageSrc: `${this.appservices.getFilePath()}${
+              element.user_profile_images
+            }`,
+            alt: element.user_profile_images,
+            title: element.user_profile_images,
+            pending,
+          });
+        });
+      } else {
+      }
+    });
+  }
+
+  @ViewChild('photoPicker') photoPicker?: ElementRef<HTMLInputElement>;
+  /** True while the crop modal is open (stops a second picker / modal). */
+  photoBusy = false;
+
+  /** Camera icon / "Upload Photo": open the device's file picker. */
   openPhotoUpload() {
-    this.NgbModal.open(ImageCroperComponent, { size: 'xl', scrollable: true });
+    if (this.photoBusy) return;
+    this.photoPicker?.nativeElement.click();
+  }
+
+  /** A photo was picked: check it, then crop + preview + upload in the shared cropper (same as registration). */
+  onPhotoPicked(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // so choosing the same photo again still works
+    if (!file || this.photoBusy) return;
+    const error = ImageCroperComponent.validate(file);
+    if (error) {
+      Swal.fire('Photo not supported', error, 'warning');
+      return;
+    }
+    this.photoBusy = true;
+    const ref = this.NgbModal.open(ImageCroperComponent, {
+      size: 'lg',
+      centered: true,
+      scrollable: true,
+      backdrop: 'static',
+      ariaLabelledBy: 'pb-crop-title',
+      // no closing (Esc / X) while the upload is running
+      beforeDismiss: () => !ref.componentInstance.uploading,
+    });
+    ref.componentInstance.initialFile = file;
+    ref.componentInstance.closeOnSuccess = true;
+    ref.result.then(
+      (result) => {
+        this.photoBusy = false;
+        if (result === 'uploaded') this.loadPhotos(); // new photo shows at once, no page reload
+      },
+      () => (this.photoBusy = false) // cancelled: nothing uploaded, current photo kept
+    );
   }
 
   trackByKey(_: number, s: { key: string }) {

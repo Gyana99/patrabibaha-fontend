@@ -1,7 +1,9 @@
 // ---------------- Hero ----------------
 .pb-hero {
   position: relative;
-  padding: clamp(20px, 4vw, 48px) 0 clamp(36px, 6vw, 72px);
+  padding: clamp(20px, 3vw, 40px) 0 clamp(36px, 4vw, 56px);
+  // phones: the sign-in / register card is the hero; room below it for the slideshow button
+  @media (max-width: 767.98px) { padding: 14px 0 64px; }
   background:
     radial-gradient(1200px 500px at 85% -10%, #f7e3e6 0%, rgba(247, 227, 230, 0) 60%),
     radial-gradient(900px 420px at -10% 110%, #f6ede0 0%, rgba(246, 237, 224, 0) 60%),
@@ -69,20 +71,36 @@
   position: relative;
   z-index: 1;
   display: grid;
-  gap: clamp(24px, 4vw, 48px);
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 
+  // tablet: promo text + small illustration side by side, form full width below
+  @media (min-width: 768px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 28px 32px;
+    align-items: center;
+  }
+  // laptop / desktop: promo + illustration on the left, form on the right, both vertically centred
   @media (min-width: 1024px) {
-    grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(400px, 0.95fr);
+    gap: 24px clamp(40px, 4.5vw, 72px);
   }
 }
 
 .pb-hero__copy {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
-  padding-top: clamp(4px, 2vw, 24px);
+  @media (min-width: 1024px) { align-self: end; }
+
+  // phones: keep the eyebrow, heading and description; hide the buttons and badges (form follows)
+  @media (max-width: 767.98px) {
+    gap: 10px;
+    padding-top: 4px;
+    .pb-hero__actions,
+    .pb-hero__trust { display: none; }
+  }
 }
 
 .pb-hero__title {
@@ -138,7 +156,7 @@
 }
 
 .pb-hero__art {
-  margin: 8px 0 0;
+  margin: 0;
   max-width: 520px;
   border-radius: 32px;
   padding: 10px;
@@ -152,19 +170,48 @@
     object-fit: cover;
     border-radius: 24px;
   }
-  @media (max-width: 1023.98px) { max-width: 420px; margin-inline: auto; width: 100%; }
-  @media (min-width: 1024px) { grid-column: 1; grid-row: 2; margin-top: 0; }
+  @media (max-width: 767.98px) { display: none; }
+  // tablet: beside the promo text, sized to it
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    grid-column: 2;
+    grid-row: 1;
+    width: clamp(200px, 30vw, 280px);
+    padding: 8px;
+    border-radius: 26px;
+    img { border-radius: 20px; }
+  }
+  // desktop: smaller, so the left column is about as tall as the form
+  @media (min-width: 1024px) {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    width: clamp(300px, 26vw, 400px);
+  }
 }
 
 .pb-hero__panel {
   scroll-margin-top: 100px;
   min-width: 0;
-  @media (min-width: 1024px) { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 100px; }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 600px;
+    justify-self: center;
+  }
+  @media (min-width: 1024px) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 100%;
+    max-width: 540px;
+    justify-self: end;
+  }
 }
 
 .pb-auth-card {
   padding: clamp(16px, 3vw, 26px);
   &__body { padding-top: 18px; }
+  @media (max-width: 767.98px) { padding: 16px 14px 18px; &__body { padding-top: 14px; } }
 }
 
 // ---------------- Ads ----------------
