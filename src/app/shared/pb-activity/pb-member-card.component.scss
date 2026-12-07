@@ -5,8 +5,11 @@
 .pb-cc {
   position: relative;
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  gap: 12px;
+  // photo column wide enough for a near-square photo; actions get their own row below
+  grid-template-columns: 148px minmax(0, 1fr);
+  grid-template-areas: 'photo main' 'actions actions';
+  grid-template-rows: auto auto;
+  gap: 10px 14px;
   height: 100%;
   min-width: 0;
   padding: 10px;
@@ -22,28 +25,34 @@
   &.is-busy { opacity: 0.7; pointer-events: none; }
   &.is-plan { border-color: rgba(212, 175, 55, 0.5); }
 
-  @media (max-width: 480px) { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 9px; }
-  @media (max-width: 340px) { grid-template-columns: 84px minmax(0, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: clamp(108px, 34vw, 136px) minmax(0, 1fr); gap: 10px 12px; padding: 10px; }
+  @media (max-width: 340px) { grid-template-columns: 100px minmax(0, 1fr); gap: 10px; }
 }
 
-// ---- photo: fills the card height, faces kept in frame ----
+// ---- photo: near-square (at least as tall as wide), stretches with the details, faces kept in frame ----
 .pb-cc__photo {
+  grid-area: photo;
   position: relative;
   display: block;
   align-self: stretch;
-  min-height: 132px;
-  max-height: 210px;
+  width: 100%;
+  max-height: 200px; // keeps it near-square when details wrap; photo then sits at the top
   overflow: hidden;
+  @media (max-width: 480px) { max-height: 150px; }
+  @media (max-width: 340px) { max-height: 125px; }
   border-radius: 12px;
   background: var(--primary-tint);
+  // at least square (height >= column width); grows a little with longer details
+  &::before { content: ''; display: block; padding-top: 100%; }
   img {
+    position: absolute;
+    inset: 0;
     display: block !important;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center 22%;
   }
-  @media (max-width: 480px) { min-height: 118px; }
 }
 .pb-cc__lock {
   position: absolute;
@@ -61,7 +70,7 @@
 }
 
 // ---- details ----
-.pb-cc__main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pb-cc__main { grid-area: main; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 
 .pb-cc__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
 .pb-cc__id {
@@ -134,30 +143,52 @@
   i { font-size: 0.72rem; }
 }
 
-// ---- actions: compact, aligned to the bottom of the card ----
+// ---- actions: own row across the card; View is wide + slim, message icon crisp ----
 .pb-cc__actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  padding-top: 4px;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(189, 38, 60, 0.08);
+  &:empty { display: none; }
   ::ng-deep .pb-btn {
-    --btn-h: 34px;
+    --btn-h: 36px;
+    min-height: var(--btn-h); // overrides the global 44px touch minimum (_responsive.scss) for this compact row
     flex: 0 0 auto;
     min-width: 0;
-    padding: 0 14px;
-    border-radius: var(--radius-pill);
-    font-size: 0.78rem;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
   }
-  ::ng-deep .pb-btn--icon { width: 34px; padding: 0; }
-  ::ng-deep .pb-btn--primary { margin-left: auto; box-shadow: 0 5px 12px rgba(189, 38, 60, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+  ::ng-deep .pb-btn--primary {
+    min-width: 116px;
+    margin-left: auto;
+    padding: 0 26px;
+    letter-spacing: 0.02em;
+    box-shadow: 0 4px 10px rgba(189, 38, 60, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  // message (and other icon) buttons: white face, crimson ring + icon — sharp, no faint grey
+  ::ng-deep .pb-btn--icon {
+    width: var(--btn-h);
+    padding: 0;
+    border: 1.5px solid rgba(189, 38, 60, 0.38);
+    background: #fff;
+    color: var(--primary);
+    font-size: 0.95rem;
+    box-shadow: 0 2px 6px rgba(189, 38, 60, 0.12);
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    i { font-weight: 600; }
+    &:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-tint); color: var(--primary-dark); transform: translateY(-1px); }
+    &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+  }
   ::ng-deep .pb-act-phone { max-width: 100%; }
-  // touch devices: bigger targets
+  // touch devices: slightly larger targets (was 40px)
   @media (hover: none) {
-    ::ng-deep .pb-btn { --btn-h: 40px; }
-    ::ng-deep .pb-btn--icon { width: 40px; }
+    ::ng-deep .pb-btn { --btn-h: 38px; }
   }
 }
 
-@media (prefers-reduced-motion: reduce) { .pb-cc { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pb-cc, .pb-cc__actions ::ng-deep .pb-btn--icon { transition: none; } }

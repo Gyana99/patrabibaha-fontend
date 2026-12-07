@@ -434,13 +434,12 @@
   border-radius: 5px;
   box-shadow: 0 2px 4px 0 rgba(87, 71, 81, 0.2);
   cursor: pointer;
-  transition: all 2s ease-out;
-  transition: all 0.2s ease-out;
+  transition: background-color 0.2s ease-out, box-shadow 0.2s ease-out, transform 0.2s ease-out;
 }
 
 .submit-btn:hover {
   background-color: #2ca893;
-  transition: all 0.2s ease-out;
+  transition: background-color 0.2s ease-out;
 }
 
 .no-hover-color:hover {
@@ -559,7 +558,10 @@
     height: 100%;
     border-radius: inherit;
     background: #fff;
-    transition: width 0.3s var(--ease);
+    width: 100%;
+    transform: translateX(-100%);
+    will-change: transform;
+    transition: transform 0.3s var(--ease);
   }
 }
 

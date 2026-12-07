@@ -46,17 +46,18 @@
   min-width: 0;
   min-height: 48px;
   border-radius: 16px;
-  color: var(--text-secondary);
+  color: #5d6363; // a touch darker than before: crisper inactive icons + labels
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition: color 0.2s var(--ease);
 
   &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: -2px; }
-  &:active .pb-bottom-nav__icon { transform: scale(0.92); }
+  &:active .pb-bottom-nav__icon { transform: scale(0.9); }
 
   &.is-active {
     color: var(--primary);
     .pb-bottom-nav__icon {
+      transform: translateY(-2px) scale(1.06); // lifts slightly when selected
       color: #fff;
       border-color: rgba(255, 255, 255, 0.55);
       // water-drop: highlight dot + rose gradient
@@ -70,14 +71,43 @@
 }
 
 .pb-bottom-nav__icon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 30px;
+  width: 46px;
+  height: 32px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 1.05rem;
-  transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease), color 0.2s var(--ease);
+  font-size: 1.22rem; // slightly larger, sharper icons
+  transition: background 0.22s var(--ease), box-shadow 0.22s var(--ease), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s var(--ease);
+  i { -webkit-font-smoothing: antialiased; }
+}
+
+// unread messages badge (top-right of the Messages icon)
+.pb-bottom-nav__badge {
+  position: absolute;
+  top: -5px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.4);
+  animation: pb-badge-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.is-active .pb-bottom-nav__badge { background: #fff; color: var(--primary); border-color: var(--primary); }
+@keyframes pb-badge-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 .pb-bottom-nav__label {
@@ -91,6 +121,12 @@
 }
 
 @media (max-width: 340px) {
-  .pb-bottom-nav__icon { width: 34px; }
+  .pb-bottom-nav__icon { width: 40px; font-size: 1.12rem; }
   .pb-bottom-nav__label { font-size: 0.625rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-bottom-nav__icon { transition: none; }
+  .pb-bottom-nav__item.is-active .pb-bottom-nav__icon { transform: none; }
+  .pb-bottom-nav__badge { animation: none; }
 }

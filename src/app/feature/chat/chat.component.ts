@@ -128,6 +128,7 @@ INNER JOIN (
           };
         });
         this.summaries = next;
+        this.appService.messageCount.next(this.totalUnread); // bottom-nav badge
       },
       error: () => {},
     });
@@ -135,8 +136,10 @@ INNER JOIN (
 
   /** Called by the open room after sending / marking messages read. */
   roomUpdated(roomId: string, patch?: Partial<ChatSummary>) {
-    if (patch) this.summaries = { ...this.summaries, [roomId]: { ...(this.summaries[roomId] || ({} as ChatSummary)), ...patch } };
-    else this.loadSummaries();
+    if (patch) {
+      this.summaries = { ...this.summaries, [roomId]: { ...(this.summaries[roomId] || ({} as ChatSummary)), ...patch } };
+      this.appService.messageCount.next(this.totalUnread); // e.g. a room was just read
+    } else this.loadSummaries();
   }
 
   // ---------- view helpers ----------

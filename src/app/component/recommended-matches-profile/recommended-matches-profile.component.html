@@ -21,27 +21,22 @@
     </div>
   </div>
 
-  <!-- Loading skeletons (compact, same shape as the cards) -->
-  <div [ngClass]="sideScollView ? 'pb-cc-rail' : 'pb-cc-grid'" *ngIf="loadingSkeltonLoader" aria-busy="true" aria-label="Loading profiles">
-    <div class="pb-cc-skel" *ngFor="let s of [1, 2, 3, 4]">
-      <div class="pb-skeleton"></div>
-      <div class="pb-cc-skel__body">
-        <div class="pb-skeleton" style="height: 16px; width: 55%"></div>
-        <div class="pb-skeleton" style="height: 11px; width: 80%"></div>
-        <div class="pb-skeleton" style="height: 11px; width: 65%"></div>
-        <div class="pb-skeleton" style="height: 30px; width: 50%; margin-left: auto; border-radius: 999px"></div>
+  <!-- Loading skeletons (same shape as the tiles) -->
+  <div [ngClass]="sideScollView ? 'pb-tile-rail' : 'pb-tile-grid'" *ngIf="loadingSkeltonLoader" aria-busy="true" aria-label="Loading profiles">
+    <div class="pb-tile-skel" *ngFor="let s of [1, 2, 3, 4, 5, 6]">
+      <div class="pb-skeleton pb-tile-skel__photo"></div>
+      <div class="pb-tile-skel__body">
+        <div class="pb-skeleton" style="height: 14px; width: 75%"></div>
+        <div class="pb-skeleton" style="height: 11px; width: 60%"></div>
+        <div class="pb-skeleton" style="height: 34px; border-radius: 999px; margin-top: 6px"></div>
       </div>
     </div>
   </div>
 
-  <!-- Profiles: shared compact candidate card -->
-  <div #rail [id]="railId" [ngClass]="sideScollView ? 'pb-cc-rail' : 'pb-cc-grid'" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0">
-    <pb-member-card *ngFor="let profile of matchUserList; trackBy: trackById" [memberId]="profile?.user_id || profile?.auth_ID"
-      [summary]="profile">
-      <ng-container pbCardActions>
-        <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + (profile?.user_id || profile?.auth_ID)">View Profile</a>
-      </ng-container>
-    </pb-member-card>
+  <!-- Profiles: vertical tile (photo, ID, age + height, View full profile) -->
+  <div #rail [id]="railId" [ngClass]="sideScollView ? 'pb-tile-rail' : 'pb-tile-grid'" *ngIf="!loadingSkeltonLoader && matchUserList.length > 0">
+    <pb-profile-tile *ngFor="let profile of matchUserList; trackBy: trackById"
+      [memberId]="profile?.user_id || profile?.auth_ID" [summary]="profile"></pb-profile-tile>
   </div>
 
   <div class="pb-empty" *ngIf="!loadingSkeltonLoader && matchUserList.length == 0">

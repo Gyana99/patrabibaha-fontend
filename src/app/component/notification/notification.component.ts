@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import * as moment from 'moment';
 import { Subscription } from 'rxjs';
@@ -69,26 +69,35 @@ export class NotificationComponent implements OnInit, OnDestroy {
     private AppService: AppService,
     private router: Router,
     private commonService: CommonService,
-    private alert: ToastrService
+    private alert: ToastrService,
+    private zone: NgZone
   ) {}
 
   get hasMore(): boolean {
     return this.items.length < this.total;
   }
 
-  @HostListener('window:scroll')
+  /** Infinite scroll: checked once per frame outside Angular; change detection runs only to load more. */
+  private scrollCleanup?: () => void;
   onScroll(): void {
     if (this.loading || this.loadingMore || !this.hasMore || this.error) return;
-    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) this.loadMore();
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) this.zone.run(() => this.loadMore());
   }
 
   ngOnInit(): void {
+    this.zone.runOutsideAngular(() => {
+      let frame = 0;
+      const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; this.onScroll(); }); };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      this.scrollCleanup = () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll); };
+    });
     this.imageURL = this.AppService.getFilePath();
     this.me = this.AppService.authStatus?.profile_id || '';
     this.reload();
   }
 
   ngOnDestroy(): void {
+    this.scrollCleanup?.();
     this.subs.unsubscribe();
     this.pageSub?.unsubscribe();
   }

@@ -250,7 +250,7 @@
 .ngx-loading-bar .ngx-spinner-icon { border-top-color: var(--primary) !important; border-left-color: var(--primary) !important; }
 
 // ---------- Owl carousel ----------
-.owl-theme .owl-dots .owl-dot span { background: #d3d5d4; transition: all 0.3s; }
+.owl-theme .owl-dots .owl-dot span { background: #d3d5d4; transition: background-color 0.3s, width 0.3s; }
 .owl-theme .owl-dots .owl-dot.active span,
 .owl-theme .owl-dots .owl-dot:hover span { background: var(--primary); width: 22px; }
 

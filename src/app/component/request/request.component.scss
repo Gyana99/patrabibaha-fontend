@@ -60,3 +60,8 @@ img {
     text-align: center;
   }
   
+
+// touch screens: 44px tap targets
+@media (pointer: coarse) {
+  .button-3, .button-34 { min-height: 44px; }
+}

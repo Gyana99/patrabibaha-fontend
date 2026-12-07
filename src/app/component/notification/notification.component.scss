@@ -195,6 +195,12 @@
   &:focus-visible { outline: 3px solid var(--focus-color); }
 }
 
+// touch screens: 44px tap targets (same look, a little taller)
+@media (pointer: coarse) {
+  .pb-nt__filter, .pb-nt__act { min-height: 44px; }
+  .pb-nt__remove { width: 44px; height: 44px; }
+}
+
 @media (max-width: 480px) {
   .pb-nt__item { gap: 10px; padding: 12px 8px 12px 10px; }
   .pb-nt__time { margin-left: 0; width: 100%; }

@@ -7,6 +7,22 @@ import { AppService } from '../services/app.service';
 import { CryptographyService } from '../services/cryptography.service';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 
+/**
+ * Read-only master/lookup tables (dropdowns, banners, static pages). Reads of these are cached
+ * automatically with stale-while-revalidate: a repeat lookup renders from cache at once and is
+ * refreshed in the background. Never add per-user tables or anything that is written by members.
+ */
+const MASTER_TABLES = new Set<string>([
+  'country', 'state', 'city', 'religion', 'cast_table', 'sub_cast', 'gotra', 'nakshatra', 'zodiacs',
+  'mother_tongue', 'highest_education', 'additional_education', 'occupation', 'designation', 'employer_in',
+  'annual_income', 'advertisement', 'social_media_links', 'privacy_policy', 'termand_condition',
+]);
+/** Fresh for 30 min; after that served from cache (and refreshed) for up to 7 days. */
+const MASTER_TTL = 30 * 60 * 1000;
+const MASTER_SWR = 7 * 24 * 60 * 60 * 1000;
+/** Plain single-table SELECTs on location master tables (the cascading country -> state -> city dropdowns). */
+const MASTER_QUERY = /^\s*SELECT\s+\*\s+FROM\s+(country|state|city)\s+WHERE\s[^;]*$/i;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -48,16 +64,19 @@ export class ApiParameterScript {
     offset: Number = 0,
     limit: Number = 250,
     order_by?: string,
-    cacheEnable: boolean = false,
-    cacheTTL: number = 10 * 60 * 1000
+    cacheEnable?: boolean,
+    cacheTTL?: number
   ) {
     const simpleObservable = new Observable((observer) => {
       try {
-        // const cache_id=
+        // master tables are cached unless the caller explicitly passes cacheEnable=false
+        const master = MASTER_TABLES.has(db) && cacheEnable !== false;
+        const useCache = master || cacheEnable === true;
         const cachesConfig = {
-          cacheEnable: cacheEnable,
-          cache_id: `${db}_${JSON.stringify(apiData)}_${offset}_${limit}_${order_by}_${cacheEnable}`,
-          cacheTTL: cacheTTL
+          cacheEnable: useCache,
+          cache_id: `${db}_${JSON.stringify(apiData)}_${offset}_${limit}_${order_by}_${useCache}`,
+          cacheTTL: cacheTTL ?? (master ? MASTER_TTL : 10 * 60 * 1000),
+          staleWhileRevalidate: master ? MASTER_SWR : 0
         }
         // apiData['cacheEnable']=cacheEnable
         apiData['table'] = db;
@@ -141,15 +160,18 @@ export class ApiParameterScript {
     });
     return simpleObservable;
   }
-  public unsecuredFatchquary(db: string, apiData: any, cacheEnable: boolean = false,
-    cacheTTL: number = 10 * 60 * 1000) {
+  public unsecuredFatchquary(db: string, apiData: any, cacheEnable?: boolean,
+    cacheTTL?: number) {
     const simpleObservable = new Observable((observer) => {
       try {
         apiData['table'] = db;
+        const master = MASTER_TABLES.has(db) && cacheEnable !== false;
+        const useCache = master || cacheEnable === true;
         const cachesConfig = {
-          cacheEnable: cacheEnable,
-          cache_id: `${db}_${JSON.stringify(apiData)}_${cacheEnable}`,
-          cacheTTL: cacheTTL
+          cacheEnable: useCache,
+          cache_id: `${db}_${JSON.stringify(apiData)}_${useCache}`,
+          cacheTTL: cacheTTL ?? (master ? MASTER_TTL : 10 * 60 * 1000),
+          staleWhileRevalidate: master ? MASTER_SWR : 0
         }
         // this.blockUI.start('Please Wait');
         this.apiservices.unsecuredFatchquary(apiData,cachesConfig).subscribe(
@@ -315,13 +337,17 @@ export class ApiParameterScript {
     return simpleObservable;
   }
 
-  public fetchDataFormQuery(query: any,cacheEnable: boolean = false,
-    cacheTTL: number = 10 * 60 * 1000) {
+  public fetchDataFormQuery(query: any,cacheEnable?: boolean,
+    cacheTTL?: number) {
 
+      const master = cacheEnable !== false && typeof query === 'string' && MASTER_QUERY.test(query) && !/\bjoin\b/i.test(query);
+      const useCache = master || cacheEnable === true;
+      const ttl = cacheTTL ?? (master ? MASTER_TTL : 10 * 60 * 1000);
       const cachesConfig = {
-        cacheEnable: cacheEnable,
-        cache_id: `${JSON.stringify(query)}_${cacheEnable}_${cacheTTL}`,
-        cacheTTL: cacheTTL
+        cacheEnable: useCache,
+        cache_id: `${JSON.stringify(query)}_${useCache}_${ttl}`,
+        cacheTTL: ttl,
+        staleWhileRevalidate: master ? MASTER_SWR : 0
       }
     const simpleObservable = new Observable((observer) => {
       try {

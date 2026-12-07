@@ -625,11 +625,14 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   /** Profile data (extracted from ngOnInit so saves can refresh without re-fetching photos). */
   loadProfile() {
     this.loading = true;
-    this.blockUI.start('Loading...');
+    // Full-screen overlay only for the first load (the sections have no skeleton yet). Refreshes after a
+    // save keep the page visible and interactive while the new data arrives.
+    const overlay = !this.userAllData;
+    if (overlay) this.blockUI.start('Loading...');
     this.ApiParameterScript.getprofile({
       userid: this.appservices.authStatus.profile_id,
     }).subscribe((res: any) => {
-      this.blockUI.stop();
+      if (overlay) this.blockUI.stop();
       this.loading = false;
       if (res.success) {
         this.userAllData = res;
@@ -673,7 +676,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
         this.loadError = true;
       }
     }, () => {
-      this.blockUI.stop();
+      if (overlay) this.blockUI.stop();
       this.loading = false;
       this.loadError = true;
     });
@@ -1612,6 +1615,13 @@ export class MyProfileComponent implements OnInit, OnDestroy {
         }
       });
     }
+  }
+
+  /** Status-row switch: only changes anything when the other option is chosen. */
+  setPrivacy(target: 'private' | 'public') {
+    const current = this.user_privacystatu === 'private' ? 'private' : 'public';
+    if (target === current) return;
+    this.profilePrivacy();
   }
 
   public profilePrivacy() {

@@ -27,7 +27,7 @@
       </div>
       <div class="pb-setup-progress" role="progressbar" aria-label="Profile setup progress"
         [attr.aria-valuenow]="(stepper?.selectedIndex || 0) + 1" aria-valuemin="1" [attr.aria-valuemax]="all_process_step.length">
-        <span [style.width.%]="(((stepper?.selectedIndex || 0) + 1) / all_process_step.length) * 100"></span>
+        <span [style.transform]="'translateX(' + ((((stepper?.selectedIndex || 0) + 1) / all_process_step.length) * 100 - 100) + '%)'"></span>
       </div>
       <p class="pb-setup-head__hint">Fields are saved step by step. You can come back and finish later.</p>
     </header>

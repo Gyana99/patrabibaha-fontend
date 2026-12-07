@@ -1,22 +1,35 @@
 <div class="modal-header pb-crop-head">
-  <h4 class="modal-title" id="pb-crop-title">
-    <i class="fa-solid fa-crop-simple" aria-hidden="true"></i> {{ fileSelected ? 'Crop your photo' : 'Upload a photo' }}
-  </h4>
-  <button type="button" class="btn-close" (click)="cancel()" [disabled]="uploading" aria-label="Close"></button>
+  <span class="pb-crop-head__icon" aria-hidden="true">
+    <i class="fa-solid" [class.fa-crop-simple]="fileSelected" [class.fa-camera]="!fileSelected"></i>
+  </span>
+  <div class="pb-crop-head__text">
+    <h4 class="modal-title" id="pb-crop-title">{{ fileSelected ? 'Crop your photo' : 'Upload a photo' }}</h4>
+    <p class="pb-crop-head__step">Step {{ fileSelected ? 2 : 1 }} of 2 &middot; {{ fileSelected ? 'Adjust and save' : 'Choose a photo' }}</p>
+  </div>
+  <button type="button" class="pb-crop-close" (click)="cancel()" [disabled]="uploading" aria-label="Close">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
 </div>
 
 <div class="modal-body pb-crop-body">
   <!-- 1. Choose a photo (only when the modal was opened without one) -->
   <ng-container *ngIf="!fileSelected">
     <input type="file" (change)="fileChangeEvent($event)" id="pbCropPick" class="pb-sr-only" accept="image/jpeg,image/png" />
-    <label for="pbCropPick" class="pb-photo-drop">
-      <span class="pb-photo-drop__icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
-      <span class="pb-photo-drop__title">Choose a profile photo</span>
+    <label for="pbCropPick" class="pb-photo-drop" [class.is-over]="dragOver"
+      (dragover)="onDragOver($event)" (dragleave)="dragOver = false" (drop)="onDrop($event)">
+      <span class="pb-photo-drop__icon" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+      <span class="pb-photo-drop__title">Drag &amp; drop your photo here</span>
+      <span class="pb-photo-drop__or" aria-hidden="true">or</span>
       <span class="pb-btn pb-btn--primary pb-btn--sm">
         <i class="fa-solid fa-file-import" aria-hidden="true"></i> Choose Photo
       </span>
       <span class="pb-hint">JPG or PNG, up to 5 MB. You can crop it on the next screen.</span>
     </label>
+    <ul class="pb-photo-tips" aria-label="Photo tips">
+      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Clear, recent photo of you</li>
+      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Face clearly visible</li>
+      <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Reviewed before it appears</li>
+    </ul>
   </ng-container>
 
   <!-- 2. Crop the photo (same tools as the registration page) -->
@@ -74,8 +87,14 @@
 </div>
 
 <div class="modal-footer pb-crop-foot">
-  <div class="pb-crop-progress" *ngIf="uploading" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress">
-    <span [class.is-indeterminate]="progress === null" [style.width.%]="progress === null ? 40 : progress"></span>
+  <div class="pb-crop-upload" *ngIf="uploading">
+    <div class="pb-crop-upload__row">
+      <span><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Uploading your photo</span>
+      <strong *ngIf="progress !== null">{{ progress }}%</strong>
+    </div>
+    <div class="pb-crop-progress" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress">
+      <span [class.is-indeterminate]="progress === null" [style.width.%]="progress === null ? 40 : progress"></span>
+    </div>
   </div>
   <button type="button" class="pb-btn pb-btn--secondary" (click)="cancel()" [disabled]="uploading">Cancel</button>
   <button type="button" class="pb-btn pb-btn--primary" *ngIf="fileSelected" (click)="uploadFile()"

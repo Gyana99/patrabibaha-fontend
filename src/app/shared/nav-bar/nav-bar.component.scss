@@ -23,10 +23,14 @@
   background: rgba(241, 241, 241, 0.86);
   backdrop-filter: saturate(1.4) blur(14px);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  transition: padding 0.25s var(--ease);
+  // no padding transition: animating the sticky header's padding re-laid out the page on every frame while scrolling
 
   &.is-scrolled { padding-top: 6px; padding-bottom: 6px; }
   &.is-scrolled .pb-header__inner { box-shadow: 0 10px 26px rgba(66, 71, 71, 0.1), -4px -4px 10px #fff; }
+
+  // phones in landscape (short screens): the header scrolls away with the page, so content is not
+  // squeezed into the ~40% of the height left between a sticky header and the bottom navigation
+  @media (orientation: landscape) and (max-height: 500px) { position: relative; }
 }
 
 .pb-header__inner {
@@ -381,8 +385,8 @@ button.dropdown-item { border: 0; background: none; width: 100%; text-align: lef
   &__cta { display: grid; gap: 10px; margin-top: 8px; }
 
   &__apps {
-    margin-top: auto;
-    padding-top: 14px;
+    margin-top: -4px; // small, clean gap under Logout (drawer gap is 16px)
+    padding-top: 12px;
     border-top: 1px solid #dcdfde;
     p { margin: 0 0 10px; font-size: 0.8125rem; font-weight: 700; color: var(--text-secondary); }
     > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -416,24 +420,3 @@ button.dropdown-item { border: 0; background: none; width: 100%; text-align: lef
   .pb-show-xs { display: inline; }
 }
 
-// Footer links inside the drawer (the footer is hidden on phones)
-.pb-drawer__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  padding-top: 12px;
-  border-top: 1px solid #dcdfde;
-  p { width: 100%; margin: 0 0 4px; font-size: 0.8125rem; font-weight: 700; color: var(--text-secondary); }
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 10px;
-    border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.7);
-    color: var(--text-primary);
-    font-size: 0.8125rem;
-    text-decoration: none;
-    &:hover { color: var(--primary); background: #fff; }
-  }
-}

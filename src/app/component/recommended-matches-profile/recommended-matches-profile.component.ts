@@ -1,5 +1,7 @@
 
-import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { Subject, Subscription } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import * as _ from 'lodash';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
@@ -10,10 +12,19 @@ import { SharedDataService } from 'src/app/shared/shared-data-service.service';
 
 let railSeq = 0;
 
+/**
+ * Last list per member + list type, kept for the session. Re-entering Find Matches or switching the
+ * caste tab renders the rail at once; lists older than RAIL_FRESH_MS are refreshed in the background.
+ */
+const railCache = new Map<string, { list: any[]; at: number }>();
+const RAIL_FRESH_MS = 2 * 60 * 1000;
+const RAIL_MAX_MS = 15 * 60 * 1000;
+
 @Component({
   selector: 'app-recommended-matches-profile',
   templateUrl: './recommended-matches-profile.component.html',
-  styleUrls: ['./recommended-matches-profile.component.scss']
+  styleUrls: ['./recommended-matches-profile.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
 
@@ -40,6 +51,8 @@ export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
   canNext = false;
   private railEl?: HTMLElement;
   private railCleanup?: () => void;
+  private destroy$ = new Subject<void>();
+  private fetchSub?: Subscription;
 
   @ViewChild('rail') set rail(ref: ElementRef<HTMLElement> | undefined) {
     const el = ref?.nativeElement;
@@ -106,46 +119,64 @@ export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
 
 
   getDynamicApiCallForFetchData() {
-    //console.log('lllll');
-
-    this.AppService.generateApiEndPoint.subscribe((apiendpoint: string) => {
-      this.loadingSkeltonLoader = true
-      this.matchUserList = []
-      this.apiName = this.apiName == '' ? apiendpoint : this.apiName
-     // this.ApiParameterScript.fetchdata('user_like', { "projection": ["liked_profile"], "whereConditions": { liked_by_profile_id: this.AppService.authStatus.profile_id, isLiked: 1 } }).subscribe((likeProfileRes: any) => {
-        this.ApiParameterScript.getmatches({ user_id: this.AppService.authStatus.profile_id }, this.apiName).subscribe(
-          (matchData: any) => {
-            let count:any =[]
-            this.loadingSkeltonLoader = false
-            if (matchData.success && matchData['data'].length > 0) {
-
-             // var likeProfiles = _.map(likeProfileRes['data'], "liked_profile")
-
-
-              // _.map(matchData['data'], (e: any) => {
-              //   e['isLiked'] = likeProfiles.includes(e.user_id)
-              // })
-              this.matchUserList = matchData['data'];
-              console.log(this.matchUserList);
-
-            } else {
-              this.matchUserList = []
-            }
-          }, (eror: any) => {
-            this.loadingSkeltonLoader = false;
-            this.matchUserList = []
-          }
-        )
-      })
-    //})
+    // A fixed apiName (every current use) needs one request. Only an unset apiName follows the shared
+    // endpoint subject. The old code subscribed to that subject for every rail and never unsubscribed,
+    // so each later endpoint change re-fetched every rail ever created, including destroyed ones.
+    if (this.apiName) {
+      this.fetchRail(this.apiName);
+      return;
+    }
+    this.AppService.generateApiEndPoint
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((apiendpoint: string) => this.fetchRail(apiendpoint));
   }
 
-  /** Scrolls the slider by about one visible width; scroll-snap lines it up on a card. */
+  private fetchRail(api: string) {
+    this.fetchSub?.unsubscribe();
+    const userId = this.AppService.authStatus?.profile_id;
+    const key = `${userId}|${api}`;
+    const cached = railCache.get(key);
+    const age = cached ? Date.now() - cached.at : Infinity;
+    if (cached && age < RAIL_MAX_MS) {
+      // render the remembered list now; tiles are keyed by member id, so a refresh only patches changes
+      this.matchUserList = cached.list;
+      this.loadingSkeltonLoader = false;
+      this.cdr.markForCheck();
+      if (age < RAIL_FRESH_MS) return;
+    } else {
+      this.loadingSkeltonLoader = true;
+      this.matchUserList = [];
+      this.cdr.markForCheck();
+    }
+    const showSkeleton = this.loadingSkeltonLoader;
+    this.fetchSub = this.ApiParameterScript.getmatches({ user_id: userId }, api).subscribe(
+      (matchData: any) => {
+        const list = matchData?.success && matchData['data']?.length > 0 ? matchData['data'] : [];
+        railCache.set(key, { list, at: Date.now() });
+        this.matchUserList = list;
+        this.loadingSkeltonLoader = false;
+        this.cdr.markForCheck();
+      },
+      () => {
+        // a failed background refresh keeps the list already on screen
+        if (showSkeleton) this.matchUserList = [];
+        this.loadingSkeltonLoader = false;
+        this.cdr.markForCheck();
+      }
+    );
+  }
+
+  /** Scrolls by the number of tiles fully in view, so the next tile lands at the left edge. */
   slide(dir: 1 | -1) {
     const el = this.railEl;
     if (!el) return;
+    const first = el.firstElementChild as HTMLElement | null;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const step = first ? first.getBoundingClientRect().width + gap : 0;
+    const whole = step ? Math.max(1, Math.floor((el.clientWidth + gap) / step)) : 0;
+    const by = whole ? whole * step : el.clientWidth * 0.9;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.9, 1), behavior: reduce ? 'auto' : 'smooth' });
+    el.scrollBy({ left: dir * Math.max(by, 1), behavior: reduce ? 'auto' : 'smooth' });
   }
 
   private updateNav() {
@@ -166,6 +197,9 @@ export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.railCleanup?.();
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.fetchSub?.unsubscribe();
   }
 
   trackById(_i: number, p: any) {

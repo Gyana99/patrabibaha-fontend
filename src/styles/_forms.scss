@@ -218,7 +218,7 @@ input[type="radio"] { accent-color: var(--primary); }
   justify-content: center;
   cursor: pointer;
   transform: translateY(1px);
-  transition: all 0.3s var(--ease);
+  transition: transform var(--dur-fast) var(--ease-fast), box-shadow var(--dur-fast) var(--ease-fast), color var(--dur-fast) var(--ease-fast);
   touch-action: manipulation;
 
   &:hover { color: var(--primary); }
@@ -306,7 +306,7 @@ input[type="radio"] { accent-color: var(--primary); }
     color: var(--text-secondary);
     font-weight: 700;
     font-size: 0.875rem;
-    transition: all 0.3s var(--ease);
+    transition: color 0.3s var(--ease), box-shadow 0.3s var(--ease);
   }
   &::after {
     content: "";

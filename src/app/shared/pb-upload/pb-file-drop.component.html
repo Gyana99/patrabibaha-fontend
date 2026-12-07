@@ -38,7 +38,7 @@
         <ng-container *ngIf="busy">
           <div class="pb-drop__bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0"
             aria-valuemax="100" [attr.aria-valuenow]="progress">
-            <span [class.is-indeterminate]="progress === null" [style.width.%]="progress === null ? 40 : progress"></span>
+            <span [class.is-indeterminate]="progress === null" [style.transform]="progress === null ? null : 'translateX(' + (progress - 100) + '%)'"></span>
           </div>
           <span class="pb-drop__pct" aria-live="polite">
             {{ progress === null ? 'Uploading…' : progress < 100 ? 'Uploading ' + progress + '%' : 'Processing…' }}

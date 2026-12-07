@@ -2,6 +2,7 @@
 
 .pb-btn {
   --btn-h: 53px;
+  @media (max-width: 767.98px) { --btn-h: 46px; }
   display: inline-flex;
   align-items: center;
   justify-content: center;

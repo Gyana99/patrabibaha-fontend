@@ -4,6 +4,7 @@ import {
   HostListener,
   Inject,
   Input,
+  NgZone,
   OnDestroy,
   OnInit,
   Output,
@@ -28,7 +29,7 @@ import { environment } from 'src/environments/environment';
   templateUrl: './nav-bar.component.html',
   styleUrls: ['./nav-bar.component.scss'],
 })
-export class NavBarComponent implements OnInit {
+export class NavBarComponent implements OnInit, OnDestroy {
   @BlockUI() blockUI: NgBlockUI;
   // **************************
   public isCollapsed = true;
@@ -51,9 +52,31 @@ export class NavBarComponent implements OnInit {
   onResizes(event: any) {
     this.screenWidth = window.innerWidth;
   }
-  @HostListener('window:scroll')
-  onscroll() {
-    this.isScrolled = window.scrollY > 8;
+  /**
+   * Header shadow on scroll. Listened to outside Angular (passive, once per frame): a window:scroll
+   * HostListener ran change detection for the whole app on every scroll event.
+   */
+  private scrollCleanup?: () => void;
+  private watchScroll() {
+    this.zone.runOutsideAngular(() => {
+      let frame = 0;
+      const check = () => {
+        frame = 0;
+        const scrolled = window.scrollY > 8;
+        if (scrolled !== this.isScrolled) this.zone.run(() => (this.isScrolled = scrolled));
+      };
+      const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      check();
+      this.scrollCleanup = () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener('scroll', onScroll);
+      };
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.scrollCleanup?.();
   }
 
   @HostListener('document:keydown.escape')
@@ -145,6 +168,8 @@ export class NavBarComponent implements OnInit {
         items: [
           { label: 'Contact Us', link: '/contact-us' },
           { label: 'Contact Admin', link: '/contact-to-admin' },
+          { label: 'Privacy Policy', link: '/privacy_policy' },
+          { label: 'Terms & Conditions', link: '/terms_conditions' },
         ],
       },
     ];
@@ -210,7 +235,8 @@ export class NavBarComponent implements OnInit {
     private ApiParameterScript: ApiParameterScript,
     private ApiService: ApiService,
     private AppInitializationServiceService: AppInitializationServiceService,
-    @Inject(DOCUMENT) private document: any
+    @Inject(DOCUMENT) private document: any,
+    private zone: NgZone
   ) {}
 
   openFullscreen() {
@@ -252,6 +278,7 @@ export class NavBarComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.watchScroll();
     this.getSocialMedia();
     this.getLogo();
     this.logoUrl =

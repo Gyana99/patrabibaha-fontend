@@ -105,8 +105,11 @@ export class FindmatchesComponent implements OnInit {
     { title: 'Recently Joined Profiles', api: 'byOtherCastRecentlyJoinedMatches' },
   ];
   trackSection = (_i: number, s: { api: string }) => s.api;
+  trackAdv = (i: number, a: any) => a?.id ?? a?.image ?? i;
   second: boolean = true;
   third: boolean = false;
+  /** The Other Caste rails are created on first visit and then kept, so switching tabs back is instant. */
+  thirdVisited = false;
   adv3: any;
   latitude: number;
   longitude: number;
@@ -129,60 +132,15 @@ export class FindmatchesComponent implements OnInit {
     this.ApiParameterScript.getprofile({
       userid: this.AppService.authStatus.profile_id,
     }).subscribe((resProfile: any) => {
-      console.log('res', resProfile);
-
+      // Gate only: members whose profile is not complete/approved go to setup.
+      // (The page used to chain user_like -> a large 8-table JOIN here to fill matchSportlightList /
+      // matchOnlineUserList, which the template no longer shows; the rails below load their own lists.)
       if (
         resProfile.success &&
         resProfile.user_profile_status == 'Completed' &&
         ['Approved'].includes(resProfile.user_info?.user_status)
       ) {
-        this.ApiParameterScript.fetchdata('user_like', {
-          projection: ['liked_profile'],
-          whereConditions: {
-            liked_by_profile_id: this.AppService.authStatus.profile_id,
-            isLiked: 1,
-          },
-        }).subscribe((likeProfileRes: any) => {
-          var query = `SELECT * FROM user_info  LEFT JOIN user_religion ON user_info.user_id = user_religion.user_ID LEFT JOIN user_locations ON user_info.user_id = user_locations.user_ID LEFT JOIN user_family ON user_info.user_id = user_family.user_ID LEFT JOIN user_physical_details ON user_info.user_id = user_physical_details.user_ID LEFT JOIN user_about ON user_info.user_id = user_about.user_ID LEFT JOIN user_diet_hobbies ON user_info.user_id = user_diet_hobbies.user_ID LEFT JOIN user_education_occupations ON user_info.user_id = user_education_occupations.user_ID WHERE user_info.user_gender = '${
-            resProfile.user_info.user_gender == 'male' ? 'female' : 'male'
-          }'  AND user_info.user_status = 'Approved' AND user_info.user_has_complete_profile = 1  AND (user_info.online_status=1 OR user_info.spotlight=1)`;
-          // console.log(query);
-
-          this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-            (onlineProfileRes: any) => {
-              // console.log("onlineProfileRes",onlineProfileRes);
-
-              this.loadingSkeltonLoader = false;
-              if (
-                onlineProfileRes.success &&
-                onlineProfileRes['data'].length > 0
-              ) {
-                if (
-                  likeProfileRes.success &&
-                  likeProfileRes['data'].length > 0
-                ) {
-                  var likeProfiles = _.map(
-                    likeProfileRes['data'],
-                    'liked_profile'
-                  );
-                  _.map(onlineProfileRes['data'], (e: any) => {
-                    e['isLiked'] = likeProfiles.includes(e.user_id);
-                  });
-                } else {
-                  _.map(onlineProfileRes['data'], (e: any) => {
-                    e['isLiked'] = false;
-                  });
-                }
-                this.matchSportlightList = _.filter(onlineProfileRes['data'], {
-                  spotlight: 1,
-                });
-                this.matchOnlineUserList = _.filter(onlineProfileRes['data'], {
-                  online_status: 1,
-                });
-              }
-            }
-          );
-        });
+        this.loadingSkeltonLoader = false;
       } else {
         // Swal.fire('YOU HAVE NOY YET COMPLETED YOUR ACCOUNT','Please active your account first','warning').
         // this.loadingSkeltonLoader = false
@@ -220,8 +178,6 @@ export class FindmatchesComponent implements OnInit {
         (position) => {
           this.latitude = position.coords.latitude;
           this.longitude = position.coords.longitude;
-          console.log(this.latitude);
-          console.log(this.longitude);
           let param = {
             latitude: this.latitude,
             longitude: this.longitude,
@@ -230,11 +186,9 @@ export class FindmatchesComponent implements OnInit {
             (res: any) => {
               if (res.status) {
                 this.city = res?.city_name;
-                console.log(this.city);
                 this.downAdv(this.city);
               } else {
                 this.city = '';
-                console.log(this.city);
                 this.downAdv(this.city);
               }
             }
@@ -242,14 +196,12 @@ export class FindmatchesComponent implements OnInit {
         },
         (error) => {
           this.city = '';
-          console.log(this.city);
           this.downAdv(this.city);
         }
       );
     } else {
       this.city = '';
       this.downAdv(this.city);
-      console.log(this.city);
     }
   }
 
@@ -385,6 +337,7 @@ export class FindmatchesComponent implements OnInit {
   thirdTrueFu() {
     this.second = false;
     this.third = true;
+    this.thirdVisited = true;
   }
   secondTrueFu() {
     this.second = true;

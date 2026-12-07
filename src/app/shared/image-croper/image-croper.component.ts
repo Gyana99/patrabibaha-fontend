@@ -48,6 +48,8 @@ export class ImageCroperComponent implements OnInit {
   uploadURL: string;
 
   uploading = false;
+  /** A file is being dragged over the drop zone. */
+  dragOver = false;
   /** Measured upload %, null while it cannot be measured. */
   progress: number | null = null;
 
@@ -80,6 +82,18 @@ export class ImageCroperComponent implements OnInit {
     if (input) input.value = '';
     if (!file) return;
     this.useFile(file);
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    this.dragOver = true;
+  }
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    this.dragOver = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.useFile(file);
   }
 
   private useFile(file: File) {

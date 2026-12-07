@@ -367,7 +367,10 @@
     height: 100%;
     border-radius: inherit;
     background: var(--primary-gradient);
-    transition: width 0.6s var(--ease);
+    width: 100%;
+    transform: translateX(-100%);
+    will-change: transform;
+    transition: transform 0.6s var(--ease);
   }
 }
 
@@ -451,4 +454,22 @@
   > .pb-skeleton:first-child { min-height: 140px; border-radius: 12px; }
   &__body { display: grid; align-content: start; gap: 8px; padding-top: 2px; }
   @media (max-width: 480px) { grid-template-columns: 96px minmax(0, 1fr); padding: 9px; > .pb-skeleton:first-child { min-height: 122px; } }
+}
+
+// ---- Phones: compact heading bars and empty states (more of the page fits on screen) ----
+@media (max-width: 767.98px) {
+  .pb-bar {
+    min-height: 46px;
+    margin-bottom: 10px;
+    padding: 6px 12px;
+    h1, h2, h3 { gap: 8px; font-size: 1rem; }
+  }
+  .pb-empty {
+    gap: 6px;
+    padding: 20px 16px 22px;
+    &__icon { width: 52px; height: 52px; margin-bottom: 2px; font-size: 1.3rem; }
+    h3, &__title { font-size: 1rem; }
+    p { font-size: 0.85rem; line-height: 1.45; }
+    .pb-btn { margin-top: 4px; }
+  }
 }

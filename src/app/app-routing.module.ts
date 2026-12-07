@@ -14,6 +14,7 @@ import { DashboardViewComponent } from './layout/dashboard-view/dashboard-view.c
 import { DefaultViewComponent } from './layout/default-view/default-view.component';
 import { CheckProfileStatusGuard } from './component/check-profile-status.guard';
 import { SuspendGuard } from './component/suspend.guard';
+import { IdlePreloadStrategy } from './utils/idle-preload.strategy';
 
 const routes: Routes = [
 
@@ -91,7 +92,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'top' })],
+  imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'top', preloadingStrategy: IdlePreloadStrategy })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

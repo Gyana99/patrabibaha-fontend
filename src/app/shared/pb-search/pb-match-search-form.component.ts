@@ -4,10 +4,15 @@ import {
   Component,
   ElementRef,
   Input,
+  OnDestroy,
+  OnInit,
   QueryList,
   ViewChild,
   ViewChildren,
 } from '@angular/core';
+import { forkJoin, Subscription } from 'rxjs';
+import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { AppService } from 'src/app/services/app.service';
 import { PbMultiCheckComponent } from './pb-multi-check.component';
 import {
   AGE_OPTIONS,
@@ -27,6 +32,11 @@ import {
  * submits as a plain HTML POST to the old site's search endpoint with the same field names and
  * values as before (`ngNoForm`, so Angular does not swallow the submit as it did previously).
  * Client-side checks: age and height "from" must not be above "to".
+ *
+ * Quick variant, signed-in member: the Gender toggle is replaced by a Caste / Other Caste toggle,
+ * posted as `caste_type` = `own` | `other` together with the member's own caste id (`user_caste`).
+ * `gender` is still posted (hidden), as the opposite of the member's gender, so the endpoint's
+ * existing gender filter keeps working. Guests (no profile, so no caste) keep the Gender toggle.
  */
 @Component({
   selector: 'pb-match-search-form',
@@ -34,8 +44,8 @@ import {
   styleUrls: ['./pb-match-search-form.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PbMatchSearchFormComponent {
-  /** quick: compact single card incl. Gender; advanced: grouped section cards (no Gender, as before). */
+export class PbMatchSearchFormComponent implements OnInit, OnDestroy {
+  /** quick: compact single card incl. Gender / Caste; advanced: grouped section cards (neither, as before). */
   @Input() variant: 'quick' | 'advanced' = 'quick';
 
   @ViewChild('form', { static: true }) formRef!: ElementRef<HTMLFormElement>;
@@ -57,7 +67,42 @@ export class PbMatchSearchFormComponent {
   submitted = false;
   submitting = false;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  /** Signed-in member's search gender (opposite of theirs) and own caste id; null for guests / not loaded. */
+  memberGender: 'Male' | 'Female' | null = null;
+  memberCaste = '';
+
+  private subs = new Subscription();
+
+  constructor(private cdr: ChangeDetectorRef, private api: ApiParameterScript, private app: AppService) {}
+
+  /** Show the Caste / Other Caste toggle (instead of Gender) once the member's details are known. */
+  get casteMode(): boolean {
+    return !!this.memberGender;
+  }
+
+  ngOnInit() {
+    if (this.isAdvanced) return;
+    const id = this.app.authStatus?.profile_id;
+    if (!id) return;
+    this.subs.add(
+      forkJoin({
+        info: this.api.fetchdata('user_info', { projection: ['user_gender'], whereConditions: { user_id: id } }),
+        rel: this.api.fetchdata('user_religion', { projection: ['user_caste'], whereConditions: { user_ID: id } }),
+      }).subscribe(({ info, rel }: any) => {
+        const g = String(info?.success && info.data?.[0]?.user_gender || '').toLowerCase();
+        const caste = rel?.success && rel.data?.[0]?.user_caste;
+        // without both, fall back to the plain Gender toggle
+        if (!g || caste === undefined || caste === null || caste === '') return;
+        this.memberGender = g === 'female' ? 'Male' : 'Female';
+        this.memberCaste = String(caste);
+        this.cdr.markForCheck();
+      })
+    );
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+  }
 
   get isAdvanced(): boolean {
     return this.variant === 'advanced';
@@ -90,8 +135,10 @@ export class PbMatchSearchFormComponent {
     this.setSelect('to_age', this.defaultToAge);
     this.setSelect('from_height', '');
     this.setSelect('to_height', '');
-    const male = f.querySelector<HTMLInputElement>('input[name="gender"][value="Male"]');
+    const male = f.querySelector<HTMLInputElement>('input[type="radio"][name="gender"][value="Male"]');
     if (male) male.checked = true;
+    const own = f.querySelector<HTMLInputElement>('input[name="caste_type"][value="own"]');
+    if (own) own.checked = true;
     const photo = f.querySelector<HTMLInputElement>('input[name="photo_search"]');
     if (photo) photo.checked = false;
     this.multis.forEach((m) => m.clear());

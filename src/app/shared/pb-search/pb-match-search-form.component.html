@@ -4,7 +4,7 @@
 
   <!-- ===== Quick: one card ===== -->
   <section *ngIf="!isAdvanced" class="pb-msf__card">
-    <ng-container *ngTemplateOutlet="gender"></ng-container>
+    <ng-container *ngTemplateOutlet="casteMode ? casteT : gender"></ng-container>
     <div class="pb-msf__grid">
       <ng-container *ngTemplateOutlet="ageRange"></ng-container>
       <ng-container *ngTemplateOutlet="heightRange"></ng-container>
@@ -78,6 +78,25 @@
       <label class="pb-msf__seg">
         <input type="radio" name="gender" value="Female" />
         <span><i class="fa-solid fa-person-dress" aria-hidden="true"></i> Female</span>
+      </label>
+    </div>
+  </fieldset>
+</ng-template>
+
+<!-- Signed-in member: Caste / Other Caste replaces Gender; gender + own caste go as hidden fields -->
+<ng-template #casteT>
+  <fieldset class="pb-msf__gender">
+    <legend class="pb-label">Caste</legend>
+    <input type="hidden" name="gender" [value]="memberGender" />
+    <input type="hidden" name="user_caste" [value]="memberCaste" />
+    <div class="pb-segmented" role="radiogroup" aria-label="Caste">
+      <label class="pb-msf__seg">
+        <input type="radio" name="caste_type" value="own" checked />
+        <span><i class="fa-solid fa-people-group" aria-hidden="true"></i> Caste</span>
+      </label>
+      <label class="pb-msf__seg">
+        <input type="radio" name="caste_type" value="other" />
+        <span><i class="fa-solid fa-users" aria-hidden="true"></i> Other Caste</span>
       </label>
     </div>
   </fieldset>

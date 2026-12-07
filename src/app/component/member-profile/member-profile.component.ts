@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import {
   AfterContentInit,
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -90,7 +92,8 @@ export class MemberProfileComponent
     private plan: PlanService,
     private dialog: MatDialog,
     private ApiService: ApiService,
-    private permissions: NgxPermissionsService
+    private permissions: NgxPermissionsService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -129,6 +132,7 @@ export class MemberProfileComponent
   ngOnDestroy() {
     this.paramSub?.unsubscribe();
     this.permissionSub?.unsubscribe();
+    clearTimeout(this.leaveTimer);
   }
 
   ngAfterViewInit(): void {
@@ -926,6 +930,8 @@ export class MemberProfileComponent
     this.member_profile_Data = {};
     this.filteredArray = [];
     this.activePhoto = 0;
+    this.photoLeaving = -1;
+    this.photoStaged = -1;
     this.likecount = 0;
     this.profileviewcount = 0;
     this.contactbtn = true;
@@ -963,14 +969,154 @@ export class MemberProfileComponent
     return p?.user_profile_images ? this.imgURL + p.user_profile_images : '';
   }
 
+  // =====================================================================
+  // Photo viewer: card-stack transition (transform + opacity only)
+  // ---------------------------------------------------------------------
+  // All photos share one frame. Each slide has a state class:
+  //   is-active  – on top, in place
+  //   is-next    – waiting off to the right (comes in over the current photo when going forward)
+  //   is-prev    – waiting behind, slightly smaller (revealed when going back)
+  //   is-far     – not near the current photo (image not rendered)
+  // Going forward the incoming photo glides in from the right over the current one, which sinks
+  // back; going back the top photo lifts off to the right, revealing the previous one.
+  // Buttons, dots, thumbnails, arrow keys and swipes all go through goToPhoto(), so they animate
+  // the same way. Only the current photo and its neighbours are rendered, so the next/previous
+  // images are already loaded and decoded before they animate in.
+  // =====================================================================
+  @ViewChild('photoViewer') photoViewer?: ElementRef<HTMLElement>;
+  /** Slide that is animating out (-1 = none). */
+  photoLeaving = -1;
+  /** Slide placed at its start position just before it animates in (-1 = none). */
+  photoStaged = -1;
+  /** Direction of the last change, also used while dragging. */
+  photoDir: 'next' | 'prev' = 'next';
+  private leaveTimer: any;
+
+  get photoCount(): number {
+    return this.filteredArray.length;
+  }
+
+  private wrap(i: number): number {
+    const n = this.photoCount;
+    return n ? (i + n) % n : 0;
+  }
+
+  /** State class for slide i (see above). */
+  slideState(i: number): string {
+    const n = this.photoCount;
+    const a = this.activePhoto;
+    if (i === a) return 'is-active';
+    if (i === this.photoStaged || i === this.photoLeaving) {
+      // staged: where it comes in from; leaving: where it goes to
+      const goesForward = this.photoDir === 'next';
+      if (i === this.photoStaged) return goesForward ? 'is-next' : 'is-prev';
+      return goesForward ? 'is-prev' : 'is-next';
+    }
+    if (n === 2) {
+      // the only other photo is both neighbours: put it where the current drag / last move needs it
+      return this.photoDragX > 0 || (this.photoDragX === 0 && this.photoDir === 'prev') ? 'is-prev' : 'is-next';
+    }
+    if (i === this.wrap(a + 1)) return 'is-next';
+    if (i === this.wrap(a - 1)) return 'is-prev';
+    return 'is-far';
+  }
+
+  /** Render the image only for the current photo, its neighbours and any photo animating. */
+  slideRendered(i: number): boolean {
+    return this.slideState(i) !== 'is-far';
+  }
+
+  goToPhoto(target: number, dir?: 'next' | 'prev') {
+    const n = this.photoCount;
+    if (n < 2) return;
+    target = this.wrap(target);
+    const from = this.activePhoto;
+    if (target === from) return;
+    const prevDir = this.photoDir;
+    this.photoDir = dir || (target > from ? 'next' : 'prev');
+    const startState = this.photoDir === 'next' ? 'is-next' : 'is-prev';
+    // 1) a photo that is not already waiting at its start position (a dot/thumbnail jump, or the
+    //    2-photo case after a direction change) is first placed there without animation ...
+    const savedDir = this.photoDir;
+    this.photoDir = prevDir;
+    const waiting = this.slideState(target) === startState;
+    this.photoDir = savedDir;
+    this.photoLeaving = from;
+    if (!waiting) {
+      this.photoStaged = target;
+      this.cdr.detectChanges();
+      void this.photoViewer?.nativeElement.offsetWidth; // commit the start position before animating
+    }
+    // 2) ... then it becomes active: CSS transitions move it in and the old one out
+    this.activePhoto = target;
+    this.photoStaged = -1;
+    clearTimeout(this.leaveTimer);
+    this.leaveTimer = setTimeout(() => {
+      this.photoLeaving = -1;
+    }, 420);
+  }
+
   prevPhoto() {
-    const n = this.filteredArray.length;
-    if (n) this.activePhoto = (this.activePhoto - 1 + n) % n;
+    this.goToPhoto(this.activePhoto - 1, 'prev');
   }
 
   nextPhoto() {
-    const n = this.filteredArray.length;
-    if (n) this.activePhoto = (this.activePhoto + 1) % n;
+    this.goToPhoto(this.activePhoto + 1, 'next');
+  }
+
+  onPhotoKey(e: KeyboardEvent) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); this.nextPhoto(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); this.prevPhoto(); }
+  }
+
+  /** 0..1 drag progress for the CSS (how far the next/previous photo has come in). */
+  get photoDragProgress(): number {
+    const w = this.photoViewer?.nativeElement.clientWidth || 320;
+    return Math.min(1, Math.abs(this.photoDragX) / (w * 0.6));
+  }
+
+  // ---- touch swipe on the photo (phones / tablets) ----
+  /** Live drag offset in px while a finger moves the photo (0 = not dragging). */
+  photoDragX = 0;
+  private touchStartX = 0;
+  private touchStartY = 0;
+  private touchAxis: 'x' | 'y' | null = null;
+  private swipedAt = 0;
+
+  onPhotoTouchStart(e: TouchEvent) {
+    if (this.photoCount < 2 || e.touches.length !== 1) return;
+    this.touchStartX = e.touches[0].clientX;
+    this.touchStartY = e.touches[0].clientY;
+    this.touchAxis = null;
+    this.photoDragX = 0;
+  }
+
+  onPhotoTouchMove(e: TouchEvent) {
+    if (this.photoCount < 2 || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - this.touchStartX;
+    const dy = e.touches[0].clientY - this.touchStartY;
+    // decide once per gesture: sideways drags move the photo, vertical ones scroll the page
+    if (!this.touchAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) this.touchAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (this.touchAxis === 'x') this.photoDragX = dx;
+  }
+
+  onPhotoTouchEnd() {
+    if (this.touchAxis === 'x') {
+      const dx = this.photoDragX;
+      // release: change photo while the drag offset is still known, then transitions run from
+      // the dragged position to the final one (or back, for a short drag)
+      if (dx < -50) this.nextPhoto();
+      else if (dx > 50) this.prevPhoto();
+      this.swipedAt = Date.now();
+    }
+    this.touchAxis = null;
+    this.photoDragX = 0;
+  }
+
+  /** Tap opens the full-screen viewer (not after a swipe). */
+  onPhotoClick() {
+    if (Date.now() - this.swipedAt < 400) return;
+    this.getPicture(this.member_profile_Data?.user_id);
   }
 
   scrollToSection(id: string) {

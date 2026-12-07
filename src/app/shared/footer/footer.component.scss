@@ -103,8 +103,8 @@
   .pb-footer--member .pb-footer__bottom { padding-bottom: 22px; }
 }
 
-// Mobile: the footer is replaced by the bottom navigation (members) and the menu drawer's
-// "Help & policies" links (everyone). Tablet and desktop keep the full footer.
+// Mobile: the footer is replaced by the bottom navigation (members) and the menu drawer.
+// Tablet and desktop keep the full footer.
 @media (max-width: 767.98px) {
   :host { display: none; }
 }

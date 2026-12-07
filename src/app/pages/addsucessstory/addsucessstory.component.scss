@@ -176,3 +176,8 @@
   font-size: 1.7rem;
 }
 .pb-as__done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+
+// touch screens: 44px hit area without moving anything
+@media (pointer: coarse) {
+  .pb-as__back { min-height: 44px; margin-block: -11px; }
+}

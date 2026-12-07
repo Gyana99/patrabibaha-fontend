@@ -256,3 +256,9 @@
   .pb-ss__card, .pb-ss__media img { transition: none; }
   .pb-ss__card:hover { transform: none; }
 }
+
+// touch screens: 44px tap targets
+@media (pointer: coarse) {
+  .pb-ss__back { min-height: 44px; margin-block: -11px; }
+  .pb-ss__more { min-height: 44px; }
+}

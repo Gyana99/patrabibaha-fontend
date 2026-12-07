@@ -19,24 +19,6 @@
       <h1 id="hero-title" class="pb-hero__title">
         Find Your Perfect <span>Life Partner</span>
       </h1>
-      <p class="pb-hero__lead">
-        Begin your beautiful journey with Patarabibaha and discover meaningful connections
-        built on trust, tradition, and compatibility.
-      </p>
-      <div class="pb-hero__actions">
-        <button type="button" class="pb-btn pb-btn--primary pb-btn--lg" (click)="openAuth(false)">
-          <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Register Free
-        </button>
-        <button type="button" class="pb-btn pb-btn--secondary pb-btn--lg" (click)="openAuth(true)">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Find Your Match
-        </button>
-      </div>
-      <ul class="pb-hero__trust" aria-label="Why members trust us">
-        <li><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Admin-approved profiles</li>
-        <li><i class="fa-solid fa-lock" aria-hidden="true"></i> Privacy controls</li>
-        <li><i class="fa-solid fa-star-and-crescent" aria-hidden="true"></i> Horoscope support</li>
-      </ul>
-
     </div>
 
     <!-- Account panel -->
@@ -62,21 +44,54 @@
       </div>
     </div>
 
-    <figure class="pb-hero__art">
-      <img src="assets/img/6635100_3344439.jpg" alt="Illustration of a bride and groom embracing within a floral heart"
-          width="560" height="560" fetchpriority="high" decoding="async" />
-    </figure>
+    <!-- Success stories (dynamic): beside / below the account panel -->
+    <section class="pb-hero__stories pb-reveal pb-reveal--d1" aria-labelledby="stories-title" *ngIf="maritalstatus?.length">
+      <div class="pb-hero__stories-head">
+        <div>
+          <span class="pb-eyebrow">Success stories</span>
+          <h2 id="stories-title" class="pb-hero__stories-title">Couples who found each other here</h2>
+        </div>
+        <div class="pb-hero__stories-nav" *ngIf="storyCanPrev || storyCanNext">
+          <button type="button" class="pb-hero__stories-arrow" (click)="slideStories(-1)" [disabled]="!storyCanPrev"
+            aria-controls="pb-story-rail" aria-label="Previous success stories"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+          <button type="button" class="pb-hero__stories-arrow" (click)="slideStories(1)" [disabled]="!storyCanNext"
+            aria-controls="pb-story-rail" aria-label="Next success stories"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="pb-story-rail" id="pb-story-rail" #storyRail>
+        <article class="pb-story" *ngFor="let story of maritalstatus">
+          <a class="pb-story__media" [routerLink]="['/success_story', story.id]" tabindex="-1" aria-hidden="true">
+            <img pbFallback="story" [src]="urlsstory + story.wedding_photo" alt="" loading="lazy" width="400" height="300" />
+          </a>
+          <div class="pb-story__body">
+            <h3>{{ story.login_name }} &amp; {{ story.partner_name }}</h3>
+            <p *ngIf="story.marriage_date" class="pb-story__date">
+              <i class="fa-regular fa-calendar" aria-hidden="true"></i> Married {{ story.marriage_date | date: 'MMM yyyy' }}
+            </p>
+            <p class="pb-story__text">{{ story.how_we_met || story.our_wedding_day || story.the_proposal }}</p>
+            <a class="pb-link" [routerLink]="['/success_story', story.id]">
+              Read more <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
   </div>
 </section>
 
 <!-- ================= TOP ADVERTISEMENTS (dynamic) ================= -->
 <section class="pb-section--tight" *ngIf="adv1?.length" aria-label="Featured announcements">
   <div class="pb-container">
-    <div class="pb-ad">
-      <owl-carousel-o [options]="customOptionsadv">
+    <div class="pb-ad pb-ad--fit" [class.is-single]="adv1.length < 2">
+      <owl-carousel-o [options]="topAdOptions">
         <ng-container *ngFor="let ad of adv1">
           <ng-template carouselSlide>
-            <img pbFallback="banner" [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('top', ad)" />
+            <!-- whole banner (contain) on a soft blurred copy of itself, so no part of the ad is cut off -->
+            <div class="pb-ad__frame">
+              <img class="pb-ad__backdrop" [src]="urladv + ad?.image" alt="" aria-hidden="true" loading="lazy"
+                (error)="$any($event.target).style.display = 'none'" />
+              <img class="pb-ad__img" pbFallback="banner" [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('top', ad)" />
+            </div>
           </ng-template>
         </ng-container>
       </owl-carousel-o>
@@ -152,41 +167,29 @@
   </div>
 </section>
 
-<!-- ================= SUCCESS STORIES (dynamic) ================= -->
-<section class="pb-section" aria-labelledby="stories-title" *ngIf="maritalstatus?.length">
+<!-- ================= WEDDING ILLUSTRATION ================= -->
+<!-- <section class="pb-section" aria-label="Wedding illustration">
   <div class="pb-container">
-    <header class="pb-section-head">
-      <span class="pb-eyebrow">Success stories</span>
-      <h2 id="stories-title" class="pb-section-title">Couples who found each other here</h2>
-    </header>
-    <div class="pb-story-grid">
-      <article class="pb-story" *ngFor="let story of maritalstatus">
-        <a class="pb-story__media" [routerLink]="['/success_story', story.id]" tabindex="-1" aria-hidden="true">
-          <img pbFallback="story" [src]="urlsstory + story.wedding_photo" alt="" loading="lazy" width="400" height="300" />
-        </a>
-        <div class="pb-story__body">
-          <h3>{{ story.login_name }} &amp; {{ story.partner_name }}</h3>
-          <p *ngIf="story.marriage_date" class="pb-story__date">
-            <i class="fa-regular fa-calendar" aria-hidden="true"></i> Married {{ story.marriage_date | date: 'MMM yyyy' }}
-          </p>
-          <p class="pb-story__text">{{ story.how_we_met || story.our_wedding_day || story.the_proposal }}</p>
-          <a class="pb-link" [routerLink]="['/success_story', story.id]">
-            Read more <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-          </a>
-        </div>
-      </article>
-    </div>
+    <figure class="pb-home-art">
+      <img src="assets/img/6635100_3344439.jpg" alt="Illustration of a bride and groom embracing within a floral heart"
+          width="560" height="560" loading="lazy" decoding="async" />
+    </figure>
   </div>
-</section>
+</section> -->
 
 <!-- ================= BOTTOM ADVERTISEMENTS (dynamic) ================= -->
 <section class="pb-section--tight" *ngIf="adv2?.length" aria-label="More announcements">
   <div class="pb-container">
-    <div class="pb-ad">
-      <owl-carousel-o [options]="customOptionsadv">
+    <div class="pb-ad pb-ad--fit" [class.is-single]="adv2.length < 2">
+      <owl-carousel-o [options]="bottomAdOptions">
         <ng-container *ngFor="let ad of adv2">
           <ng-template carouselSlide>
-            <img pbFallback="banner" [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('bottom', ad)" />
+            <!-- whole banner (contain) on a soft blurred copy of itself, so no part of the ad is cut off -->
+            <div class="pb-ad__frame">
+              <img class="pb-ad__backdrop" [src]="urladv + ad?.image" alt="" aria-hidden="true" loading="lazy"
+                (error)="$any($event.target).style.display = 'none'" />
+              <img class="pb-ad__img" pbFallback="banner" [src]="urladv + ad?.image" alt="Patarabibaha announcement" loading="lazy" (error)="onAdError('bottom', ad)" />
+            </div>
           </ng-template>
         </ng-container>
       </owl-carousel-o>

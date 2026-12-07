@@ -71,6 +71,9 @@
   // Motion
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --dur: 0.2s;
+  // tap / toggle feedback: short, decelerating, compositor-friendly (transform / opacity)
+  --ease-fast: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
 
   // Bootstrap 5 runtime variables (re-tint the whole framework)
   --bs-body-font-family: var(--font-sans);
@@ -90,6 +93,20 @@
   --bs-border-color: #dcdfde;
   --bs-link-color: #bd263c;
   --bs-link-hover-color: #a91e34;
+}
+
+// Phones: slightly smaller scale so more of each screen is visible (headings, radii, gutters).
+// Text stays readable (body >= 14px) and touch targets stay >= 44px (see _responsive.scss).
+@media (max-width: 767.98px) {
+  :root {
+    --gutter: clamp(12px, 3.6vw, 18px);
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-btn: 12px;
+    --fs-hero: clamp(1.75rem, 1.3rem + 2.4vw, 2.4rem);
+    --fs-h2: clamp(1.3rem, 1.1rem + 1.2vw, 1.7rem);
+    --fs-h3: clamp(1.02rem, 0.98rem + 0.3vw, 1.15rem);
+  }
 }
 
 // Sass mirrors for media queries (CSS vars can't be used in @media)

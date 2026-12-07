@@ -34,6 +34,8 @@ export class AppService {
 
   generateApiEndPoint: BehaviorSubject<string> = new BehaviorSubject<string>('matchesforindivisual')
   notificationCount:BehaviorSubject<number> = new BehaviorSubject<number>(0)
+  /** Unread chat messages for the signed-in member (bottom-nav Messages badge; the chat page keeps it exact). */
+  messageCount: BehaviorSubject<number> = new BehaviorSubject<number>(0)
   private _authorizationTokenKey: any;
   constructor(
 

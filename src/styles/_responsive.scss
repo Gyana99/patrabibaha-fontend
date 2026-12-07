@@ -13,8 +13,8 @@
   padding-inline: var(--gutter);
 }
 
-.pb-section { padding-block: clamp(44px, 7vw, 88px); }
-.pb-section--tight { padding-block: clamp(28px, 4vw, 48px); }
+.pb-section { padding-block: clamp(30px, 7vw, 88px); }
+.pb-section--tight { padding-block: clamp(20px, 4vw, 48px); }
 .pb-section--soft { background: var(--surface-page); }
 
 .pb-section-head {
@@ -91,6 +91,9 @@ img { height: auto; }
 @media (pointer: coarse) {
   .btn, .pb-btn, .nav-link, .dropdown-item { min-height: 44px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; }
+  // text-link buttons: 44px+ hit area; the negative margin cancels the extra padding,
+  // so nothing moves (inline links in sentences ignore vertical margin/padding for layout)
+  .pb-link { padding-block: 12px; margin-block: -6px; }
 }
 
 // Section reveal (progressive enhancement; content visible without JS)

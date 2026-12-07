@@ -94,7 +94,7 @@
     <div class="pb-drawer__progress">
       <div class="pb-drawer__progress-label"><span>Profile completed</span><strong>{{ completion }}%</strong></div>
       <div class="pb-progress" role="progressbar" [attr.aria-valuenow]="completion" aria-valuemin="0" aria-valuemax="100">
-        <span [style.width.%]="completion"></span>
+        <span [style.transform]="'translateX(' + (completion - 100) + '%)'"></span>
       </div>
       <p>Complete your profile to get better matches.</p>
     </div>
@@ -105,6 +105,9 @@
     <ng-container *ngIf="!isLogin">
       <a *ngFor="let l of guestLinks" class="pb-drawer__link" [routerLink]="l.link" routerLinkActive="is-active"
         [routerLinkActiveOptions]="{ exact: !!l.exact }">{{ l.label }}</a>
+      <!-- drawer only (the footer with these links is hidden on phones) -->
+      <a class="pb-drawer__link" routerLink="/privacy_policy" routerLinkActive="is-active">Privacy Policy</a>
+      <a class="pb-drawer__link" routerLink="/terms_conditions" routerLinkActive="is-active">Terms &amp; Conditions</a>
       <div class="pb-drawer__cta">
         <a class="pb-btn pb-btn--primary pb-btn--block" routerLink="/auth/register">Register Free</a>
         <a class="pb-btn pb-btn--secondary pb-btn--block" routerLink="/auth/login">Login</a>
@@ -145,17 +148,7 @@
     </ng-container>
   </nav>
 
-
-  <nav class="pb-drawer__links" aria-label="Help and policies">
-    <p>Help &amp; policies</p>
-    <a routerLink="/about-us">About Us</a>
-    <a routerLink="/contact-us">Contact Us</a>
-    <a routerLink="/success_story">Success Stories</a>
-    <a routerLink="/subscription/plan">Membership Plans</a>
-    <a routerLink="/privacy_policy">Privacy Policy</a>
-    <a routerLink="/terms_conditions">Terms &amp; Conditions</a>
-  </nav>
-
+  <!-- app badges sit directly under the menu (Logout for members) -->
   <div class="pb-drawer__apps" *ngIf="applicationlinkand || applicationlinkios">
     <p>Get the Patarabibaha app</p>
     <div>

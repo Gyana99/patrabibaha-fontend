@@ -43,9 +43,10 @@
     </ul>
 
     <p class="pb-cc__activity" *ngIf="activity"><i [class]="activityIcon" aria-hidden="true"></i><span>{{ activity }}</span></p>
+  </div>
 
-    <div class="pb-cc__actions">
-      <ng-content select="[pbCardActions]"></ng-content>
-    </div>
+  <!-- actions: full-width row under photo + details -->
+  <div class="pb-cc__actions">
+    <ng-content select="[pbCardActions]"></ng-content>
   </div>
 </article>

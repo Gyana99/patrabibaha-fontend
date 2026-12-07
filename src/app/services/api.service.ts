@@ -1,13 +1,32 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import Dexie from 'dexie';
-import { catchError, from, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { asapScheduler, catchError, defer, finalize, from, map, Observable, scheduled, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { AppService } from 'src/app/services/app.service';
+/** Cache options for read-only lookups. Never pass these for writes or per-user sensitive data. */
+export interface ApiCacheConfig {
+  cache_id?: string;
+  cacheEnable?: boolean;
+  /** How long an entry counts as fresh (served without a request). */
+  cacheTTL?: number;
+  /**
+   * Stale-while-revalidate window (ms) after cacheTTL. Within it the cached copy is served at once
+   * and refreshed in the background for the next call. 0 (default) = expired entries wait for the network.
+   */
+  staleWhileRevalidate?: number;
+}
+
+interface CacheEntry { id: string; data: any; timestamp: number }
+
 @Injectable({
   providedIn: 'root'
 })
 export class ApiService {
   private db: Dexie;
+  /** In-memory tier in front of IndexedDB: repeat lookups in the same session skip the IndexedDB read. */
+  private memCache = new Map<string, CacheEntry>();
+  /** Identical requests already on the wire share one HTTP call. */
+  private inflight = new Map<string, Observable<any>>();
   httpHeaders: any;
   constructor(private http: HttpClient, private appservices: AppService) {
     this.db = new Dexie('MyCacheDatabase');
@@ -24,76 +43,90 @@ export class ApiService {
   }
 
 
-  public dynamicGetApi(apiPath: any, cacheConfig?: { cache_id?: string, cacheEnable?: boolean ,cacheTTL?:number}): Observable<any> {
-    const cacheKey = `${this.appservices.getApipath()}${apiPath}`;
-    const now = Date.now();
-    // console.log(cacheConfig);
-    const defaultTTL = 10 * 60 * 1000; // Default TTL of 5 minutes
-    const cacheTTL = cacheConfig?.cacheTTL ?? defaultTTL; // Use provided TTL or default
-    if (cacheConfig?.cacheEnable) {
-      // Convert the Dexie get promise to an observable
-      return from(this.db.table('getCache').get(cacheKey)).pipe(
-        switchMap((cachedData: any) => {
-          if (cachedData && (now - cachedData.timestamp < cacheTTL)) { // Cache expiration check
-            // Return cached data if valid
-            // console.log("cached data found",cachedData);
-            return of(cachedData.data);
-          } else {
-            // Make HTTP request if data is not cached or expired
-            return this.http.get(this.appservices.getApipath()+ apiPath).pipe(
-              map(response => {
-                // Store response in IndexedDB with timestamp
-                this.db.table('getCache').put({ id: cacheKey, data: response, timestamp: now });
-                return response;
-              }),
-              catchError(this.handleError)
-            );
-          }
-        }),
-        catchError(this.handleError)
+  /**
+   * Cache-aware request: memory -> IndexedDB -> network.
+   * - fresh (age < ttl): cached copy, no request
+   * - stale but inside the staleWhileRevalidate window: cached copy now, background refresh for next time
+   * - otherwise: network (deduplicated while in flight), then stored
+   * Cached copies are emitted on the microtask queue (same timing class as the old IndexedDB read) and
+   * deep-copied, so callers that mutate results cannot corrupt the cache.
+   */
+  private cachedRequest(store: 'postCache' | 'getCache', key: string, cfg: ApiCacheConfig | undefined, request: () => Observable<any>): Observable<any> {
+    const ttl = cfg?.cacheTTL ?? 10 * 60 * 1000;
+    const swr = cfg?.staleWhileRevalidate ?? 0;
+    const network = (): Observable<any> => {
+      let req = this.inflight.get(key);
+      if (!req) {
+        req = request().pipe(
+          tap((response) => {
+            const entry: CacheEntry = { id: key, data: response, timestamp: Date.now() };
+            this.memCache.set(key, entry);
+            this.db.table(store).put(entry).catch(() => {});
+          }),
+          finalize(() => this.inflight.delete(key)),
+          shareReplay({ bufferSize: 1, refCount: false })
+        );
+        this.inflight.set(key, req);
+      }
+      // each caller gets its own copy: the response object is shared with the cache and other callers
+      return req.pipe(map((r) => ApiService.clone(r)));
+    };
+    const serve = (entry: CacheEntry | undefined): Observable<any> => {
+      if (!entry) return network();
+      const age = Date.now() - entry.timestamp;
+      if (age < ttl) return this.fromCache(entry.data);
+      if (age < ttl + swr) {
+        network().subscribe({ error: () => {} });
+        return this.fromCache(entry.data);
+      }
+      return network();
+    };
+    return defer(() => {
+      const hit = this.memCache.get(key);
+      if (hit) return serve(hit);
+      return from(this.db.table(store).get(key).catch(() => undefined)).pipe(
+        switchMap((entry: CacheEntry | undefined) => {
+          if (entry && !this.memCache.has(key)) this.memCache.set(key, entry);
+          return serve(this.memCache.get(key) ?? entry);
+        })
       );
-    } else {
-      // Directly make HTTP request if caching is not enabled
-      return  this.http.get(this.appservices.getApipath() + apiPath)
-
-    }
+    }).pipe(catchError(this.handleError));
   }
 
-  public getdata(apiData: any, cacheConfig?: { cache_id: string, cacheEnable?: boolean ,cacheTTL?:number}): Observable<any> {
-    const cacheKey = `post-cache-${cacheConfig?.cache_id}`;
-    const now = Date.now();
-    // console.log(cacheConfig);
-    const defaultTTL = 10 * 60 * 1000; // Default TTL of 5 minutes
-    const cacheTTL = cacheConfig?.cacheTTL ?? defaultTTL; // Use provided TTL or default
-    if (cacheConfig?.cacheEnable) {
-      // Convert the Dexie get promise to an observable
-      return from(this.db.table('postCache').get(cacheKey)).pipe(
-        switchMap((cachedData: any) => {
-          if (cachedData && (now - cachedData.timestamp < cacheTTL)) { // Cache expiration check
-            // Return cached data if valid
-            // console.log("cached data found",cachedData);
+  private fromCache(data: any): Observable<any> {
+    return scheduled([ApiService.clone(data)], asapScheduler);
+  }
 
-            return of(cachedData.data);
-          } else {
-            // Make HTTP request if data is not cached or expired
-            return this.http.post<any>(this.appservices.getApipath() + 'fetch', apiData, { headers: this.httpHeaders }).pipe(
-              map(response => {
-                // Store response in IndexedDB with timestamp
-                this.db.table('postCache').put({ id: cacheKey, data: response, timestamp: now });
-                return response;
-              }),
-              catchError(this.handleError)
-            );
-          }
-        }),
-        catchError(this.handleError)
-      );
-    } else {
-      // Directly make HTTP request if caching is not enabled
-      return this.http.post<any>(this.appservices.getApipath() + 'fetch', apiData, { headers: this.httpHeaders }).pipe(
-        catchError(this.handleError)
+  private static clone<T>(data: T): T {
+    return data !== null && typeof data === 'object' ? JSON.parse(JSON.stringify(data)) : data;
+  }
+
+  /** Drop every cached lookup (memory + IndexedDB). */
+  public clearCache(): void {
+    this.memCache.clear();
+    this.db.table('postCache').clear().catch(() => {});
+    this.db.table('getCache').clear().catch(() => {});
+  }
+
+  public dynamicGetApi(apiPath: any, cacheConfig?: ApiCacheConfig): Observable<any> {
+    if (cacheConfig?.cacheEnable) {
+      const cacheKey = `${this.appservices.getApipath()}${apiPath}`;
+      return this.cachedRequest('getCache', cacheKey, cacheConfig, () =>
+        this.http.get(this.appservices.getApipath() + apiPath).pipe(catchError(this.handleError))
       );
     }
+    // Directly make HTTP request if caching is not enabled
+    return this.http.get(this.appservices.getApipath() + apiPath);
+  }
+
+  public getdata(apiData: any, cacheConfig?: ApiCacheConfig): Observable<any> {
+    const send = () => this.http.post<any>(this.appservices.getApipath() + 'fetch', apiData, { headers: this.httpHeaders }).pipe(
+      catchError(this.handleError)
+    );
+    if (cacheConfig?.cacheEnable) {
+      return this.cachedRequest('postCache', `post-cache-${cacheConfig.cache_id}`, cacheConfig, send);
+    }
+    return send();
   }
 
   private handleError(error: any) {
@@ -107,43 +140,14 @@ export class ApiService {
     }
     return throwError(() => new Error(errorMessage));
   }
-  public unsecuredFatchquary(apiData: any,cacheConfig?: { cache_id?: string, cacheEnable?: boolean ,cacheTTL?:number}) {
-    const cacheKey = `post-cache-${cacheConfig?.cache_id}`;
-    const now = Date.now();
-    // console.log(cacheConfig);
-    const defaultTTL = 10 * 60 * 1000; // Default TTL of 5 minutes
-    const cacheTTL = cacheConfig?.cacheTTL ?? defaultTTL; // Use provided TTL or default
+  public unsecuredFatchquary(apiData: any, cacheConfig?: ApiCacheConfig) {
+    const send = () => this.http.post<any>(this.appservices.getApipath() + 'unsecuredFatchquary', apiData, { headers: this.httpHeaders }).pipe(
+      catchError(this.handleError)
+    );
     if (cacheConfig?.cacheEnable) {
-      // Convert the Dexie get promise to an observable
-      return from(this.db.table('postCache').get(cacheKey)).pipe(
-        switchMap((cachedData: any) => {
-          if (cachedData && (now - cachedData.timestamp < cacheTTL)) { // Cache expiration check
-            // Return cached data if valid
-            // console.log("cached data found",cachedData);
-
-            return of(cachedData.data);
-          } else {
-            // Make HTTP request if data is not cached or expired
-            return this.http.post<any>(this.appservices.getApipath() + 'unsecuredFatchquary', apiData, { headers: this.httpHeaders }).pipe(
-              map(response => {
-                // Store response in IndexedDB with timestamp
-                this.db.table('postCache').put({ id: cacheKey, data: response, timestamp: now });
-                return response;
-              }),
-              catchError(this.handleError)
-            );
-          }
-        }),
-        catchError(this.handleError)
-      );
-    } else {
-      // Directly make HTTP request if caching is not enabled
-      return this.http.post<any>(this.appservices.getApipath() + 'unsecuredFatchquary', apiData, { headers: this.httpHeaders }).pipe(
-        catchError(this.handleError)
-      );
+      return this.cachedRequest('postCache', `post-cache-${cacheConfig.cache_id}`, cacheConfig, send);
     }
-
-    // return this.http.post(this.appservices.getApipath() + 'unsecuredFatchquary', JSON.stringify(apiData), { headers: this.httpHeaders });
+    return send();
   }
 
   public update(apiData: any) {
@@ -167,45 +171,14 @@ export class ApiService {
 
 
 
-  public fetchDataQueryApi(query: any, cacheConfig?: { cache_id: string, cacheEnable?: boolean ,cacheTTL?:number}):Observable<any> {
-    // return this.http.get(this.appservices.getApipath() + 'generic/getDataFormQuery.php?token='+this.appservices.authStatus._refreshkey+'&query='+encodeURIComponent(JSON.stringify(query)));
-
-    const cacheKey = `post-cache-${cacheConfig?.cache_id}`;
-    const now = Date.now();
-    // console.log(cacheConfig);
-    const defaultTTL = 10 * 60 * 1000; // Default TTL of 5 minutes
-    const cacheTTL = cacheConfig?.cacheTTL ?? defaultTTL; // Use provided TTL or default
+  public fetchDataQueryApi(query: any, cacheConfig?: ApiCacheConfig): Observable<any> {
+    const send = () => this.http.post<any>(this.appservices.getApipath() + 'getDataFormQuery', query, { headers: this.httpHeaders }).pipe(
+      catchError(this.handleError)
+    );
     if (cacheConfig?.cacheEnable) {
-      // Convert the Dexie get promise to an observable
-      return from(this.db.table('postCache').get(cacheKey)).pipe(
-        switchMap((cachedData: any) => {
-          if (cachedData && (now - cachedData.timestamp < cacheTTL)) { // Cache expiration check
-            // Return cached data if valid
-            // console.log("cached data found",cachedData);
-
-            return of(cachedData.data);
-          } else {
-            // Make HTTP request if data is not cached or expired
-            return this.http.post<any>(this.appservices.getApipath() + 'getDataFormQuery', query, { headers: this.httpHeaders }).pipe(
-              map(response => {
-                // Store response in IndexedDB with timestamp
-                this.db.table('postCache').put({ id: cacheKey, data: response, timestamp: now });
-                return response;
-              }),
-              catchError(this.handleError)
-            );
-          }
-        }),
-        catchError(this.handleError)
-      );
-    } else {
-      // Directly make HTTP request if caching is not enabled
-      return this.http.post<any>(this.appservices.getApipath() + 'getDataFormQuery', query, { headers: this.httpHeaders }).pipe(
-        catchError(this.handleError)
-      );
+      return this.cachedRequest('postCache', `post-cache-${cacheConfig.cache_id}`, cacheConfig, send);
     }
-
-    // return this.http.post(this.appservices.getApipath() + 'getDataFormQuery', query, { headers: this.httpHeaders })
+    return send();
   }
 
   public deleteImage(apiData: any) {

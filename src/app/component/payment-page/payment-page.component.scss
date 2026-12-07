@@ -61,7 +61,11 @@
   @media (min-width: 900px) {
     grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.85fr);
     .pb-pay__method { grid-column: 1; grid-row: 1; }
-    .pb-pay__summary { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h) + 24px); }
+    .pb-pay__summary { grid-column: 2; grid-row: 1; }
+  }
+  // sticky only where the ~790px summary fits under the header (not on 768px-tall laptops/tablets)
+  @media (min-width: 900px) and (min-height: 900px) {
+    .pb-pay__summary { position: sticky; top: calc(var(--header-h) + 24px); }
   }
 }
 .pb-pay__summary { display: grid; gap: 16px; min-width: 0; }
@@ -190,4 +194,10 @@
   color: var(--success);
   font-size: 0.84rem;
   i { margin-top: 3px; }
+}
+
+// touch screens: 44px hit area without moving anything
+@media (pointer: coarse) {
+  .pb-pay__back, .pb-pay__change { min-height: 44px; margin-block: -10px; }
+  .pb-pay__change { display: inline-flex; align-items: center; gap: 4px; }
 }

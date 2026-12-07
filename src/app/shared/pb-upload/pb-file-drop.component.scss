@@ -159,8 +159,11 @@
     height: 100%;
     border-radius: inherit;
     background: var(--primary-gradient);
-    transition: width 0.2s linear;
-    &.is-indeterminate { animation: pb-drop-indet 1.2s var(--ease) infinite; }
+    width: 100%;
+    transform: translateX(-100%);
+    will-change: transform;
+    transition: transform 0.2s linear;
+    &.is-indeterminate { width: 40%; animation: pb-drop-indet 1.2s var(--ease) infinite; }
   }
 }
 .pb-drop__pct { font-size: 0.78rem; font-weight: 600; color: var(--primary-dark); }

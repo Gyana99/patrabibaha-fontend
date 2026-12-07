@@ -5,7 +5,7 @@
       <button type="button" class="pb-mp-avatar" (click)="displayBasic = true"
         [disabled]="!selecteduploadedFiles.length" [attr.aria-label]="selecteduploadedFiles.length ? 'View your photos' : 'No photos yet'">
         <img pbFallback="profile" [pbGender]="info.user_gender" [src]="avatarSrc" (error)="onAvatarError()" [alt]="fullName ? fullName + ' profile photo' : 'Profile photo'"
-          width="148" height="148" />
+          width="260" height="260" />
       </button>
       <button type="button" class="pb-mp-avatar__cam" (click)="openPhotoUpload()" [disabled]="photoBusy"
         aria-label="Upload or change profile photo" title="Upload photo">
@@ -20,19 +20,27 @@
       <ng-container *ngIf="!loading || userAllData; else headSkeleton">
         <h1 id="mp-name" class="pb-mp-head__name">{{ fullName || 'My Profile' }}</h1>
         <p class="pb-mp-head__id"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> {{ profile?.profile_id }}</p>
-        <ul class="pb-mp-head__facts">
-          <li *ngIf="age !== null"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ age }} years</li>
-          <li *ngIf="locationText"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ locationText }}</li>
-          <li *ngIf="verificationStatus" class="pb-mp-status"
+        <!-- status row: Verified | Private | Public (Private / Public is the privacy switch) -->
+        <div class="pb-mp-head__facts">
+          <span *ngIf="verificationStatus" class="pb-mp-fact pb-mp-status"
             [class.is-ok]="verificationStatus === 'Approved'" [class.is-wait]="verificationStatus !== 'Approved'">
             <i class="fa-solid" [ngClass]="verificationStatus === 'Approved' ? 'fa-circle-check' : 'fa-hourglass-half'" aria-hidden="true"></i>
-            {{ verificationStatus === 'Approved' ? 'Verified profile' : 'Verification ' + (verificationStatus | lowercase) }}
-          </li>
-          <li *ngIf="user_privacystatu" class="pb-mp-chip-muted">
-            <i class="fa-solid" [ngClass]="user_privacystatu === 'private' ? 'fa-lock' : 'fa-globe'" aria-hidden="true"></i>
-            {{ user_privacystatu === 'private' ? 'Private profile' : 'Public profile' }}
-          </li>
-        </ul>
+            <ng-container *ngIf="verificationStatus === 'Approved'; else verWait">Verified<span class="pb-mp-fact__more"> profile</span></ng-container>
+            <ng-template #verWait>{{ 'Verification ' + (verificationStatus | lowercase) }}</ng-template>
+          </span>
+          <ng-container *ngIf="user_privacystatu">
+            <button type="button" class="pb-mp-fact pb-mp-privacy" [class.is-on]="user_privacystatu === 'private'"
+              [attr.aria-pressed]="user_privacystatu === 'private'" (click)="setPrivacy('private')"
+              [title]="user_privacystatu === 'private' ? 'Your profile is private' : 'Make your profile private'">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i> Private<span class="pb-mp-fact__more"> profile</span>
+            </button>
+            <button type="button" class="pb-mp-fact pb-mp-privacy" [class.is-on]="user_privacystatu !== 'private'"
+              [attr.aria-pressed]="user_privacystatu !== 'private'" (click)="setPrivacy('public')"
+              [title]="user_privacystatu !== 'private' ? 'Your profile is public' : 'Make your profile public'">
+              <i class="fa-solid fa-globe" aria-hidden="true"></i> Public<span class="pb-mp-fact__more"> profile</span>
+            </button>
+          </ng-container>
+        </div>
       </ng-container>
       <ng-template #headSkeleton>
         <div class="pb-skeleton" style="height: 28px; width: 60%"></div>
@@ -48,7 +56,7 @@
       </div>
       <div class="pb-mp-progress" role="progressbar" aria-label="Profile completion"
         [attr.aria-valuenow]="completion.percent" aria-valuemin="0" aria-valuemax="100">
-        <span [style.width.%]="completion.percent"></span>
+        <span [style.transform]="'translateX(' + (completion.percent - 100) + '%)'"></span>
       </div>
       <div class="pb-mp-missing" *ngIf="completion.missing.length">
         <span class="pb-mp-missing__title">Complete next:</span>
@@ -72,10 +80,6 @@
       <a class="pb-btn pb-btn--secondary pb-btn--sm" routerLink="/v1/upload_photo">
         <i class="fa-regular fa-images" aria-hidden="true"></i> Manage Photos
       </a>
-      <button type="button" class="pb-btn pb-btn--secondary pb-btn--sm" (click)="profilePrivacy()">
-        <i class="fa-solid" [ngClass]="user_privacystatu === 'private' ? 'fa-globe' : 'fa-lock'" aria-hidden="true"></i>
-        {{ user_privacystatu === 'private' ? 'Make Profile Public' : 'Make Profile Private' }}
-      </button>
       <a class="pb-btn pb-btn--ghost pb-btn--sm" routerLink="/v1/upload_id_proof"><i class="fa-regular fa-id-badge" aria-hidden="true"></i> ID Proof</a>
       <a class="pb-btn pb-btn--ghost pb-btn--sm" routerLink="/v1/upload-horoscope"><i class="fa-solid fa-star" aria-hidden="true"></i> Horoscope</a>
       <a class="pb-btn pb-btn--ghost pb-btn--sm" routerLink="/v1/upload_payment_slip"><i class="fa-solid fa-money-bill" aria-hidden="true"></i> Income Proof</a>
@@ -748,9 +752,11 @@
     </ng-template>
     <div class="pb-mp-photos__actions">
       <button type="button" class="pb-btn pb-btn--primary pb-btn--sm" (click)="openPhotoUpload()">
-        <i class="fa-solid fa-camera" aria-hidden="true"></i> Upload Photo
+        <i class="fa-solid fa-camera" aria-hidden="true"></i> <span>Upload Photo</span>
       </button>
-      <a class="pb-btn pb-btn--secondary pb-btn--sm" routerLink="/v1/upload_photo">Manage &amp; set profile photo</a>
+      <a class="pb-btn pb-btn--secondary pb-btn--sm" routerLink="/v1/upload_photo">
+        <i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>Manage &amp; set profile photo</span>
+      </a>
     </div>
   </section>
 </div>

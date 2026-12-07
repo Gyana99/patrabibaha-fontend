@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostListener, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, NgZone, OnDestroy, OnInit, Output } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { Subscription, filter } from 'rxjs';
@@ -13,6 +13,8 @@ interface BottomNavItem {
   /** URL prefixes that mark this item as active. */
   match: string[];
   exact?: boolean;
+  /** Shows the unread-messages badge. */
+  badge?: 'messages';
 }
 
 /**
@@ -34,6 +36,8 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
   isLogin = false;
   authInfo: any;
   notificationCount = 0;
+  /** Unread chat messages (badge on Messages). */
+  messageCount = 0;
   url = '';
   keyboardOpen = false;
 
@@ -41,10 +45,8 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
     { label: 'Home', icon: 'fa-solid fa-house', link: '/v1/search_match', match: ['/v1/search_match'], exact: true },
     { label: 'Matches', icon: 'fa-regular fa-heart', link: '/v1/search_match/byCastmatchesforindivisual', match: ['/v1/search_match/'] },
     { label: 'Search', icon: 'fa-solid fa-magnifying-glass', link: '/quick-search', match: ['/quick-search', '/advance-search', '/keyword-search', '/id-search'] },
-    {
-      label: 'Activity', icon: 'fa-regular fa-eye', link: '/v1/activity/who_view_my_profile_list',
-      match: ['/v1/activity', '/v1/contact/', '/v1/shortlisted_profile_list', '/v1/like-profile', '/v1/ignore_profile_list', '/v1/acceptance'],
-    },
+    // Messages replaces Activity here (Activity stays in the menu drawer and header dropdown)
+    { label: 'Messages', icon: 'fa-regular fa-comment-dots', link: '/chat', match: ['/chat'], badge: 'messages' },
     { label: 'My Profile', icon: 'fa-regular fa-user', link: '/v1/my-profile', match: ['/v1/my-profile', '/v1/upload_photo', '/v1/my-preference', '/v1/my-plan'] },
   ];
 
@@ -52,12 +54,15 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
   /** Public pages where guests also get the bar (the mobile footer is hidden site-wide). */
   private readonly guestPages = [/^\/$/, /^\/home$/];
   private subs = new Subscription();
+  private pollTimer: any;
+  private lastCountAt = 0;
 
   constructor(
     private auth: AuthService,
     private ApiParameterScript: ApiParameterScript,
     private App: AppService,
-    private router: Router
+    private router: Router,
+    private zone: NgZone
   ) {}
 
   ngOnInit(): void {
@@ -68,6 +73,7 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
         .subscribe((e) => {
           this.url = e.urlAfterRedirects;
           this.syncBodyClass();
+          this.refreshMessageCount(); // throttled; keeps the badge fresh as members move around
         })
     );
     this.subs.add(
@@ -75,9 +81,18 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
         this.isLogin = !!(res && res.profile_id != null);
         this.authInfo = res ? this.auth.getAuthStatus() || res : null;
         this.syncBodyClass();
+        if (this.isLogin) this.refreshMessageCount(true);
+        else this.App.messageCount.next(0);
       })
     );
     this.subs.add(this.App.notificationCount.subscribe((n: number) => (this.notificationCount = n)));
+    this.subs.add(this.App.messageCount.subscribe((n: number) => (this.messageCount = Math.max(0, Number(n) || 0))));
+    // poll outside Angular (no change detection per tick); only while signed in and the tab is visible
+    this.zone.runOutsideAngular(() => {
+      this.pollTimer = setInterval(() => {
+        if (this.isLogin && document.visibilityState === 'visible') this.zone.run(() => this.refreshMessageCount());
+      }, 30000);
+    });
   }
 
   get visible(): boolean {
@@ -140,7 +155,30 @@ export class ButtomNavigationBarComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Badge text: 1–99, then "99+". */
+  badgeText(n: number): string {
+    return n > 99 ? '99+' : String(n);
+  }
+
+  /** One read-only COUNT query for unread messages to this member (throttled to every 10s). */
+  private refreshMessageCount(force = false) {
+    const me = this.App.authStatus?.profile_id;
+    if (!this.isLogin || !me) return;
+    const now = Date.now();
+    if (!force && now - this.lastCountAt < 10000) return;
+    this.lastCountAt = now;
+    const id = String(me).replace(/\\/g, '\\\\').replace(/'/g, "''");
+    const query = `SELECT COUNT(*) AS unread FROM chat_messages WHERE receiver_id = '${id}' AND (is_read = 0 OR is_read IS NULL);`;
+    this.ApiParameterScript.fetchDataFormQuery(query).subscribe({
+      next: (res: any) => {
+        if (Array.isArray(res?.data) && res.data.length) this.App.messageCount.next(Number(res.data[0].unread) || 0);
+      },
+      error: () => {},
+    });
+  }
+
   ngOnDestroy(): void {
+    clearInterval(this.pollTimer);
     this.subs.unsubscribe();
     document.body.classList.remove('pb-has-bottom-nav');
   }

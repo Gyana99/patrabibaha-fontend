@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { NgbModal, NgbModalConfig } from '@ng-bootstrap/ng-bootstrap';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { OwlOptions } from 'ngx-owl-carousel-o';
@@ -77,6 +77,50 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   private heroIndex = 0;
   private heroTimer: any = null;
   private onVisibility = () => (document.hidden ? this.stopHeroTimer() : this.startHeroTimer());
+
+  // ---- Success stories slider (in the hero): Previous / Next ----
+  storyCanPrev = false;
+  storyCanNext = false;
+  private storyRailEl?: HTMLElement;
+  private storyRailCleanup?: () => void;
+  @ViewChild('storyRail') set storyRail(ref: ElementRef<HTMLElement> | undefined) {
+    const el = ref?.nativeElement;
+    if (el === this.storyRailEl) return;
+    this.storyRailCleanup?.();
+    this.storyRailCleanup = undefined;
+    this.storyRailEl = el;
+    if (!el) return;
+    this.zone.runOutsideAngular(() => {
+      let timer: any = 0;
+      const update = () => {
+        if (timer) return;
+        timer = setTimeout(() => {
+          timer = 0;
+          const max = el.scrollWidth - el.clientWidth;
+          const prev = el.scrollLeft > 8;
+          const next = el.scrollLeft < max - 8;
+          if (prev !== this.storyCanPrev || next !== this.storyCanNext) {
+            this.zone.run(() => {
+              this.storyCanPrev = prev;
+              this.storyCanNext = next;
+              this.cdr.markForCheck();
+            });
+          }
+        }, 60);
+      };
+      el.addEventListener('scroll', update, { passive: true });
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : undefined;
+      ro?.observe(el);
+      addEventListener('resize', update);
+      update();
+      this.storyRailCleanup = () => {
+        clearTimeout(timer);
+        el.removeEventListener('scroll', update);
+        ro?.disconnect();
+        removeEventListener('resize', update);
+      };
+    });
+  }
   // **************************
   constructor(
     config: NgbModalConfig,
@@ -89,7 +133,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private AppInitializationServiceService: AppInitializationServiceService,
     private ApiService: ApiService,
-    private zone: NgZone
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef
   ) { }
   customOptionsMainBanner: OwlOptions = {
     loop: true,
@@ -146,36 +191,41 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     },
     nav: false,
   };
-  customOptionsadv: OwlOptions = {
-    loop: true,
-    mouseDrag: true,
-    touchDrag: true,
-    pullDrag: true,
-    dots: true,
-    navSpeed: 600,
-    navText: ['&#8249', '&#8250;'],
-    autoplay: true,
-    autoplayTimeout: 3000,
-    responsive: {
-      0: {
-        items: 1,
-        margin: 10,
-      },
-      400: {
-        items: 1,
-        margin: 10,
-      },
-      760: {
-        items: 1,
-        margin: 10,
-      },
-      1000: {
-        items: 1,
-        margin: 10,
-      },
-    },
-    nav: false,
-  };
+  /** Advertisement sliders: one whole banner per slide; looping, autoplay, dragging and dots only when there are 2+.
+   *  Cached per slider and rebuilt only when its number of banners changes. */
+  private adOpts: { [key: string]: { n: number; options: OwlOptions } } = {};
+  get topAdOptions(): OwlOptions {
+    return this.adOptions('top', this.adv1?.length || 0);
+  }
+  get bottomAdOptions(): OwlOptions {
+    return this.adOptions('bottom', this.adv2?.length || 0);
+  }
+  private adOptions(key: string, n: number): OwlOptions {
+    if (!this.adOpts[key] || this.adOpts[key].n !== n) {
+      const many = n > 1;
+      this.adOpts[key] = {
+        n,
+        options: {
+          items: 1,
+          margin: 0,
+          loop: many,
+          rewind: false,
+          autoplay: many,
+          autoplayTimeout: 4000,
+          autoplayHoverPause: true,
+          autoplaySpeed: 700,
+          smartSpeed: 700,
+          dragEndSpeed: 450,
+          mouseDrag: many,
+          touchDrag: many,
+          pullDrag: many,
+          dots: many,
+          nav: false,
+        },
+      };
+    }
+    return this.adOpts[key].options;
+  }
 
   ngOnInit(): void {
     this.city = [];
@@ -235,8 +285,21 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.storyRailCleanup?.();
     this.stopHeroTimer();
     document.removeEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** Scrolls the success stories by the number of cards fully in view. */
+  slideStories(dir: 1 | -1) {
+    const el = this.storyRailEl;
+    if (!el) return;
+    const first = el.firstElementChild as HTMLElement | null;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const step = first ? first.getBoundingClientRect().width + gap : 0;
+    const by = step ? Math.max(1, Math.floor((el.clientWidth + gap) / step)) * step : el.clientWidth * 0.9;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: dir * by, behavior: reduce ? 'auto' : 'smooth' });
   }
 
   toggleHeroSlider() {
