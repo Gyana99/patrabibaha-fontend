@@ -9,8 +9,8 @@ export const environment = {
   // application_url:"https://choicemarriage.com/"
 
 
-  baseApiURL:'https://choicemarriage.com/backend-api/public/',
-  // baseApiURL:'http://localhost:8080/',
+  // baseApiURL:'https://choicemarriage.com/backend-api/public/',
+  baseApiURL:'http://localhost:8000/',
   
   filePath:"https://choicemarriage.com/storage/",
   application_url:"http://localhost:64590/"
