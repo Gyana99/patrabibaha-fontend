@@ -132,11 +132,6 @@
         </div>
       </ng-template>
 
-      <section class="pb-mp-card pb-glass pb-mp-card--wide" *ngIf="val(member_profile_Data?.user_about)">
-        <h2><span class="pb-mp-card__icon" aria-hidden="true"><i class="fa-regular fa-comment-dots"></i></span>About</h2>
-        <p class="pb-mp-about">{{ member_profile_Data?.user_about }}</p>
-      </section>
-
       <section class="pb-mp-card pb-glass">
         <h2><span class="pb-mp-card__icon" aria-hidden="true"><i class="fa-regular fa-id-card"></i></span>Basic Details</h2>
         <dl class="pb-mp-dl">
@@ -221,6 +216,11 @@
         <button type="button" class="pb-btn pb-btn--outline pb-btn--sm mt-3" (click)="showHoroscopeDetails()">
           <i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ Requestkundali }}
         </button>
+      </section>
+
+      <section class="pb-mp-card pb-glass pb-mp-card--wide" *ngIf="val(member_profile_Data?.user_about)">
+        <h2><span class="pb-mp-card__icon" aria-hidden="true"><i class="fa-regular fa-comment-dots"></i></span>About</h2>
+        <p class="pb-mp-about">{{ member_profile_Data?.user_about }}</p>
       </section>
 
       <section class="pb-mp-card pb-glass" id="contactPanel">

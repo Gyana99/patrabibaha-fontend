@@ -167,7 +167,6 @@ export class FindmatchesComponent implements OnInit {
     // setTimeout(() => {
     //   this.SharedDataService.sharedData$.subscribe((data: any) => {
     //     this.sharedData.push(data['count'][0]);
-    //     console.log('count', this.sharedData);
     //   });
     // }, 5000);
   }

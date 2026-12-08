@@ -13,14 +13,11 @@ export class TermConditionComponent implements OnInit {
 
   ngOnInit(): void {
     this.ApiParameter.unsecuredFatchquary('termand_condition', { "projection": ["*"] }).subscribe((res: any) => {
-      // console.log(res['data'][0]);
 
        if (res.success) {
 
-         this.termsCondition = res['data'][0].termand_condition_content;
-         //console.log(this.privacypalicy);
+         this.termsCondition = res['data']?.[0]?.termand_condition_content;
 
-        // console.log(this.privacypalicy.patchValue(res['data'][0]));
 
        }
      })

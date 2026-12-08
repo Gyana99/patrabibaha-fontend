@@ -11,7 +11,6 @@ export class SharedDataService {
   constructor() { }
 
   setSharedData(data: any) {
-    console.log(data);
 
     this.sharedDataSubject.next(data);
   }

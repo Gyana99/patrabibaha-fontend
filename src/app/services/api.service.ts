@@ -34,7 +34,6 @@ export class ApiService {
       postCache: 'id,timestamp',
       getCache:'id,timestamp'  // IndexedDB store with id and timestamp
     })
-    // console.log("Calling Api Services");
     var headers = new HttpHeaders()
       // .set("Access-Control-Allow-Origin", "*")
       .set("Content-Type", "application/json")

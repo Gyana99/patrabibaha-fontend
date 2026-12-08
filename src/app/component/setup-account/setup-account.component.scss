@@ -984,3 +984,13 @@ body.pb-verify-screen {
     .pb-dash .pb-side.pb-card a { transition: none; &:hover { transform: none; } }
   }
 }
+
+// Cropped photo (from the Crop & Save popup): one centred preview card
+.pb-crop-box--single {
+  max-width: 300px;
+  margin: 0 auto;
+  text-align: center;
+  .pb-crop-tag { margin-inline: auto; }
+  .pb-crop-preview { aspect-ratio: 3 / 3.65; }
+  .pb-btn { margin-top: 8px; }
+}

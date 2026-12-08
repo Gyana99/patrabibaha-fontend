@@ -1061,44 +1061,13 @@
 
               <!-- 2. Crop the photo -->
               <ng-container *ngIf="fileSelected">
-                <div class="pb-crop-toolbar" role="toolbar" aria-label="Crop tools">
-                  <div class="pb-crop-zoom">
-                    <button type="button" class="pb-crop-btn" (click)="zoomBy(-0.1)" [disabled]="cropScale <= 1"
-                      aria-label="Zoom out" title="Zoom out"><i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i></button>
-                    <input type="range" min="1" max="3" step="0.05" [value]="cropScale"
-                      (input)="setZoom($any($event.target).valueAsNumber)" aria-label="Zoom" />
-                    <button type="button" class="pb-crop-btn" (click)="zoomBy(0.1)" [disabled]="cropScale >= 3"
-                      aria-label="Zoom in" title="Zoom in"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
-                  </div>
-                  <div class="pb-crop-actions">
-                    <button type="button" class="pb-crop-btn" (click)="rotate(-1)" aria-label="Rotate left" title="Rotate left">
-                      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-                    <button type="button" class="pb-crop-btn" (click)="rotate(1)" aria-label="Rotate right" title="Rotate right">
-                      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
-                    <button type="button" class="pb-crop-btn" (click)="flipHorizontal()" [class.is-on]="cropTransform.flipH"
-                      [attr.aria-pressed]="!!cropTransform.flipH" aria-label="Flip horizontally" title="Flip">
-                      <i class="fa-solid fa-left-right" aria-hidden="true"></i></button>
-                    <button type="button" class="pb-crop-btn pb-crop-btn--text" (click)="resetCrop()" title="Reset">
-                      <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Reset</button>
-                  </div>
-                </div>
-
-                <div class="pb-crop-grid">
-                  <div class="pb-crop-box">
-                    <p class="pb-crop-tag"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Crop</p>
-                    <p class="pb-hint mb-2">Drag the frame to move it and its corners to resize. When zoomed in, drag outside the frame to move the photo.</p>
-                    <image-cropper [imageChangedEvent]="imageChangedEvent" [maintainAspectRatio]="true"
-                      [aspectRatio]="3 / 4" format="jpeg" [canvasRotation]="cropRotation" [(transform)]="cropTransform"
-                      [allowMoveImage]="cropScale > 1" [hideResizeSquares]="false"
-                      (imageCropped)="imageCropped($event)" (imageLoaded)="imageLoaded($event)"
-                      (cropperReady)="cropperReady()" (loadImageFailed)="loadImageFailed()"></image-cropper>
-                    <p class="pb-hint" *ngIf="!cropReady">Loading photo…</p>
-                  </div>
-                  <div class="pb-crop-box pb-crop-box--preview">
-                    <p class="pb-crop-tag pb-crop-tag--ok"><i class="fa-regular fa-eye" aria-hidden="true"></i> Preview</p>
-                    <img *ngIf="croppedImage" [src]="croppedImage" class="pb-crop-preview" alt="Cropped profile photo preview" />
-                    <p class="pb-hint">This is how your photo will appear on your profile.</p>
-                  </div>
+                <div class="pb-crop-box pb-crop-box--preview pb-crop-box--single">
+                  <p class="pb-crop-tag pb-crop-tag--ok"><i class="fa-regular fa-eye" aria-hidden="true"></i> Preview</p>
+                  <img *ngIf="croppedImage" [src]="croppedImage" class="pb-crop-preview" alt="Cropped profile photo preview" />
+                  <p class="pb-hint">This is how your photo will appear on your profile.</p>
+                  <button type="button" class="pb-btn pb-btn--secondary pb-btn--sm" (click)="cropPhoto()">
+                    <i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Crop &amp; Scroll
+                  </button>
                 </div>
 
                 <div class="pb-crop-footer">

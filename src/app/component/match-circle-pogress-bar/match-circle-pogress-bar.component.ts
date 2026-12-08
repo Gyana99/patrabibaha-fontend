@@ -24,7 +24,6 @@ export class MatchCirclePogressBarComponent implements OnInit {
     }
 
     this.http.post(this.AppService.getApipath() + 'matchPersent', JSON.stringify(getmatchApiData)).subscribe((matchRes: any) => {
-      console.log("Matching Percentage",matchRes);
       
       if (matchRes.success) {
         this.profile_matches_count = matchRes.matches_Count

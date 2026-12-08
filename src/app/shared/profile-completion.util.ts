@@ -58,3 +58,13 @@ export function computeProfileCompletion(profile: any, uploads: CompletionUpload
   }
   return { percent: Math.min(100, percent), items, missing: items.filter((i) => !i.done) };
 }
+
+/** Completion bar colour: brand red at 0% blending through amber to green at 100% (My Profile + header drawer). */
+export function completionColor(percent: number): string {
+  const p = Math.max(0, Math.min(100, percent || 0)) / 100;
+  // hue 352 (red) -> 38 (amber) -> 142 (green), via the short way round the wheel
+  const hue = p < 0.5 ? (352 + p * 2 * 46) % 360 : 38 + (p - 0.5) * 2 * 104;
+  const sat = 72 - p * 10;
+  const light = 44 - p * 6;
+  return `hsl(${Math.round(hue)}, ${Math.round(sat)}%, ${Math.round(light)}%)`;
+}

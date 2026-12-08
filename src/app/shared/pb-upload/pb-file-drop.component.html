@@ -47,6 +47,10 @@
       </div>
 
       <div class="pb-drop__file-actions" *ngIf="!busy">
+        <button *ngIf="cropSlot && isImage" type="button" class="pb-btn pb-btn--ghost pb-btn--sm pb-drop__crop"
+          (click)="recrop()" [disabled]="disabled || cropping" aria-label="Crop and reposition this image">
+          <i class="fa-solid fa-crop-simple" aria-hidden="true"></i><span class="pb-drop__lbl">Crop &amp; Scroll</span>
+        </button>
         <label class="pb-btn pb-btn--ghost pb-btn--sm" [for]="inputId" [class.is-disabled]="disabled">
           <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span class="pb-drop__lbl">Change</span>
         </label>

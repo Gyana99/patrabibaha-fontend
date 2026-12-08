@@ -188,40 +188,7 @@
 .toast-container .ngx-toastr { background-position: 19px center; background-size: 18px; }
 .toast-container .ngx-toastr > * { position: relative; z-index: 1; }
 
-// ---------- SweetAlert2 ----------
-.swal2-container.swal2-backdrop-show { background: rgba(66, 71, 71, 0.45) !important; }
-.swal2-popup {
-  border-radius: var(--radius-xl) !important;
-  font-family: var(--font-sans) !important;
-  color: var(--text-primary) !important;
-  box-shadow: var(--shadow-float);
-}
-.swal2-title { color: var(--text-primary) !important; }
-.swal2-html-container { color: var(--text-secondary) !important; }
-.swal2-styled.swal2-confirm {
-  background: var(--primary-gradient) !important;
-  border-radius: var(--radius-btn) !important;
-  min-height: 46px;
-  padding: 0 26px !important;
-  font-weight: 700 !important;
-  box-shadow: var(--shadow-primary) !important;
-}
-.swal2-styled.swal2-cancel, .swal2-styled.swal2-deny {
-  background: var(--surface-gradient) !important;
-  color: var(--text-primary) !important;
-  border: 1px solid #dfe2e1 !important;
-  border-radius: var(--radius-btn) !important;
-  min-height: 46px;
-  font-weight: 700 !important;
-  box-shadow: var(--shadow-raised-sm) !important;
-}
-.swal2-styled:focus { box-shadow: 0 0 0 3px rgba(64, 95, 156, 0.35) !important; }
-.swal2-input, .swal2-textarea, .swal2-select {
-  border-radius: var(--radius-md) !important;
-  border-color: var(--border-color) !important;
-  box-shadow: var(--shadow-field) !important;
-  color: var(--text-primary) !important;
-}
+// ---------- SweetAlert2: see _alerts.scss (global Water Drop theme) ----------
 
 // ---------- ng-block-ui ----------
 .block-ui-wrapper {

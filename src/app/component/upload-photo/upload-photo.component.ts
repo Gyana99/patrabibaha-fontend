@@ -7,9 +7,11 @@ import Swal from 'sweetalert2';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { AppService } from 'src/app/services/app.service';
 import { ImageCroperComponent } from 'src/app/shared/image-croper/image-croper.component';
+import { ImageCropService } from 'src/app/shared/image-crop/image-crop.service';
+import { ProfilePhotoUploadService } from 'src/app/shared/image-crop/profile-photo-upload.service';
 
-/** Number of photo frames shown (empty ones are "Add photo" slots). Not an upload limit. */
-const PHOTO_FRAMES = 8;
+/** Most photos a member can have; one frame each (empty frames are "Add photo" slots). */
+export const PHOTO_LIMIT = 7;
 
 type DocState = 'loading' | 'none' | 'pending' | 'verified';
 interface DocSlot {
@@ -44,7 +46,8 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
 
   /** Photos in display order (profile picture first) and the 8 frames built from them. */
   photos: any[] = [];
-  slots: (any | null)[] = new Array(PHOTO_FRAMES).fill(null);
+  slots: (any | null)[] = new Array(PHOTO_LIMIT).fill(null);
+  readonly photoLimit = PHOTO_LIMIT;
 
   /** Main stage: index into `photos`, plus the photo it is animating away from. */
   active = 0;
@@ -67,7 +70,9 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
     private modalService: NgbModal,
     private app: AppService,
     private api: ApiParameterScript,
-    private injector: Injector
+    private injector: Injector,
+    private imageCrop: ImageCropService,
+    private photoUpload: ProfilePhotoUploadService
   ) {}
 
   ngOnInit(): void {
@@ -145,13 +150,13 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Profile picture first, then the rest in upload order; frames = photos + empty slots up to 8. */
+  /** Profile picture first, then the rest in upload order; 7 frames (members who already have more see them all, with no empty frame). */
   private rebuild(keepActive: boolean) {
     const current = keepActive ? this.photos[this.active] : null;
     const primary = this.uploadedFile.filter((f) => this.isPrimary(f));
     const rest = this.uploadedFile.filter((f) => !this.isPrimary(f));
     this.photos = [...primary, ...rest];
-    const frames = Math.max(PHOTO_FRAMES, this.photos.length + (this.photos.length % 2 ? 1 : 2));
+    const frames = Math.max(PHOTO_LIMIT, this.photos.length);
     this.slots = Array.from({ length: frames }, (_v, i) => this.photos[i] || null);
     const idx = current ? this.photos.findIndex((p) => p.id === current.id) : -1;
     this.active = idx >= 0 ? idx : 0;
@@ -160,6 +165,10 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
   // ---------- derived ----------
   get profilePictureUrl(): string {
     return this.profileimg ? this.app.getFilePath() + this.profileimg : '';
+  }
+  /** Photos that can still be added (existing photos count towards the limit). */
+  get remaining(): number {
+    return Math.max(0, PHOTO_LIMIT - this.uploadedFile.length);
   }
   get approvedCount(): number {
     return this.uploadedFile.filter((f) => f.user_profile_images_for_approval == 1).length;
@@ -220,13 +229,26 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
   }
 
   // ---------- adding photos (camera / gallery / drag & drop → existing 3:4 cropper → upload) ----------
+  /** Tells the member the limit is reached; returns false when no photo can be added. */
+  private canAdd(): boolean {
+    if (this.loading || this.remaining > 0) return true;
+    Swal.fire({
+      icon: 'info',
+      title: 'Photo limit reached',
+      text: `You can have up to ${PHOTO_LIMIT} photos. Delete a photo to add a new one.`,
+    });
+    return false;
+  }
+
   openGallery() {
+    if (!this.canAdd()) return;
     const el = this.galleryInput?.nativeElement;
     if (!el) return;
     el.value = '';
     el.click();
   }
   openCamera() {
+    if (!this.canAdd()) return;
     const el = this.cameraInput?.nativeElement;
     if (!el) return;
     el.value = '';
@@ -234,9 +256,9 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
   }
   onInput(e: Event) {
     const input = e.target as HTMLInputElement;
-    const file = input.files && input.files[0];
-    input.value = '';
-    if (file) this.onPhotoChosen(file);
+    const files = Array.from(input.files || []);
+    input.value = ''; // choosing the same photo again still fires (change)
+    if (files.length) this.onPhotosChosen(files);
   }
 
   @HostListener('dragover', ['$event']) onDragOver(e: DragEvent) {
@@ -251,35 +273,53 @@ export class UploadPhotoComponent implements OnInit, OnDestroy {
     if (!e.dataTransfer?.files?.length) return;
     e.preventDefault();
     this.dragOver = false;
-    const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
-    if (file) this.onPhotoChosen(file);
+    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
+    if (files.length) this.onPhotosChosen(files);
     else Swal.fire('Not an image', 'Please choose a JPG, PNG or GIF photo.', 'info');
   }
 
-  /** A photo was picked: crop it (3:4) in the existing cropper, then upload. */
+  private cropping = false;
+
+  /** One photo picked (kept for existing callers). */
   onPhotoChosen(file: File | null) {
-    if (!file) return;
-    const modalRef = this.modalService.open(ImageCroperComponent, {
-      size: 'xl',
-      backdrop: 'static',
-      scrollable: true,
-      injector: this.injector,
-    });
-    modalRef.componentInstance.initialFile = file;
-    modalRef.componentInstance.closeOnSuccess = true;
-    modalRef.result.then(
-      (result) => {
-        if (result === 'uploaded') this.load();
-      },
-      () => {} // dismissed: nothing uploaded
-    );
+    if (file) this.onPhotosChosen([file]);
+  }
+
+  /**
+   * Photos picked (gallery allows several, camera one): each opens the Crop & Save popup in turn
+   * (Cancel drops the rest), then the cropped JPEGs go to the existing upload endpoint one by one.
+   */
+  async onPhotosChosen(files: File[]) {
+    if (this.cropping || !files.length) return;
+    if (!this.canAdd()) return;
+    const valid = files.filter((f) => !ImageCroperComponent.validate(f));
+    const rejected = files.length - valid.length;
+    if (!valid.length) {
+      Swal.fire('Photo not supported', ImageCroperComponent.validate(files[0]), 'warning');
+      return;
+    }
+    // existing photos count towards the limit: only the first `remaining` new photos are used
+    const room = this.remaining;
+    const ok = valid.slice(0, room);
+    const overLimit = valid.length - ok.length;
+    this.cropping = true;
+    try {
+      const cropped = await this.imageCrop.openMany(ok, { slot: 'Profile photo' });
+      if (!cropped.length) return; // cancelled: nothing uploaded
+      const uploaded = await this.photoUpload.upload(cropped.map((r) => r.file));
+      if (uploaded) this.load();
+      const notes: string[] = [];
+      if (overLimit) notes.push(`${overLimit} photo(s) were not added because you can have up to ${PHOTO_LIMIT} photos.`);
+      if (rejected) notes.push(`${rejected} file(s) were not JPG/PNG or were larger than 5 MB.`);
+      if (notes.length) Swal.fire({ icon: 'info', title: 'Some photos were skipped', text: notes.join(' ') });
+    } finally {
+      this.cropping = false;
+    }
   }
 
   /** Kept for the old "Upload Photo" entry point (opens the cropper with its own picker). */
   loadUploadComponent() {
-    const modalRef = this.modalService.open(ImageCroperComponent, { size: 'xl', backdrop: 'static', scrollable: true, injector: this.injector });
-    modalRef.componentInstance.closeOnSuccess = true;
-    modalRef.result.then((r) => r === 'uploaded' && this.load(), () => {});
+    this.openGallery(); // pick → Crop & Save → upload
   }
 
   setAsProfilePicture(file: any) {

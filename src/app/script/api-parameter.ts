@@ -35,7 +35,6 @@ export class ApiParameterScript {
     // private appservices: AppService,
     private cryptography: CryptographyService
   ) {
-    // console.log('Calling API Parametere');
   }
 
   /**
@@ -84,12 +83,10 @@ export class ApiParameterScript {
         apiData['limit'] = limit;
         apiData['order_by'] = order_by && order_by !== '' ? order_by : '';
 
-        // console.log("active",this.blockUI.isActive);
         // if (!this.blockUI.isActive) this.blockUI.start('Please Wait');
         const encryptedData = this.cryptography.encryptData(apiData);
         this.apiservices.getdata(encryptedData, cachesConfig).subscribe(
           (res: any) => {
-            // console.log("fetchDta",res);
             // if (this.blockUI.isActive)this.blockUI.stop();
             res = JSON.parse(
               this.cryptography.decryptData(JSON.stringify(res))
@@ -107,7 +104,6 @@ export class ApiParameterScript {
         );
       } catch (error) {
         // this.blockUI.stop();
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -150,7 +146,6 @@ export class ApiParameterScript {
         );
       } catch (error) {
         // this.blockUI.stop();
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -188,7 +183,6 @@ export class ApiParameterScript {
         );
       } catch (error) {
         // this.blockUI.stop();
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -223,7 +217,6 @@ export class ApiParameterScript {
           observer.complete();
         });
       } catch (error) {
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -259,7 +252,6 @@ export class ApiParameterScript {
         apiData['jsonDataID'] = apiData['isJsonData']
           ? apiData['jsonDataID']
           : {};
-        // console.log(apiData);
 
         // const appConfig = this.appservices.getappconfig;
         // const loginInfo = this.appservices.authStatus;
@@ -282,7 +274,6 @@ export class ApiParameterScript {
         //     observer.complete();
         // }
       } catch (error) {
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -326,7 +317,6 @@ export class ApiParameterScript {
         //     observer.complete();
         // }
       } catch (error) {
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -374,7 +364,6 @@ export class ApiParameterScript {
           }
         );
       } catch (error) {
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchDataFormQuery',
         //   error: error,
         // });
@@ -415,7 +404,6 @@ export class ApiParameterScript {
   //                 observer.complete();
   //             }
   //         } catch (error) {
-  //             console.log({ "methodName": "ApiParameterScript.fetchdata", "error": error });
   //             observer.next(error);
   //             observer.complete();
   //         }
@@ -443,7 +431,6 @@ export class ApiParameterScript {
           observer.complete();
         });
       } catch (error) {
-        // console.log({
         //   methodName: 'ApiParameterScript.fetchdata',
         //   error: error,
         // });
@@ -480,7 +467,6 @@ export class ApiParameterScript {
           }
         );
       } catch (error) {
-        // console.log({methodName: 'ApiParameterScript.getmatches',error: error, });
         observer.next(error);
         observer.complete();
       }

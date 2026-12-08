@@ -29,7 +29,6 @@ export class ApproveComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    console.log(this.user_Data);
     this.id = this.user_Data.id;
     this.value = this.user_Data.value;
     this.mobile = this.user_Data.mobile;
@@ -46,11 +45,9 @@ export class ApproveComponent implements OnInit {
       0,
       240
     ).subscribe((res: any) => {
-      console.log(res);
       if(res.success == true){
         this.countryid = res['data']
        }
-     //sss  console.log(this.countryid);
 
     });
   }
@@ -135,7 +132,6 @@ export class ApproveComponent implements OnInit {
       }
     }
     if (data == 'Whatsapp') {
-      console.log(this.newwhatsapp);
 
       this.ApiParameterScript.updatedata('whatsapp_no_update', {data:{change_states:1},whereConditions: {user_id: this.id}}).subscribe((res: any) => {})
       if (this.newwhatsapp == '' || this.newwhatsapp == undefined) {

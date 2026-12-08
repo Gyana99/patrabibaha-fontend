@@ -136,7 +136,6 @@ export class MemberProfileComponent
   }
 
   ngAfterViewInit(): void {
-    //console.log("calling ngAfterViewInit");
   }
   loadMember() {
     this.imgURL = this.AppService.getFilePath();
@@ -165,7 +164,6 @@ export class MemberProfileComponent
           // c-start
           this.ApiParameterScript.fetchDataFormQuery(query,true,5*60*1000).subscribe(
             (res: any) => {
-              // console.log();
               if (res.success && res['data'].length > 0) {
                 if (res['data'][0].viewed_contact == 1) {
                   this.viewadminbtn = true;
@@ -189,7 +187,6 @@ export class MemberProfileComponent
           var query = `SELECT viewed_horoscope
           FROM user_activities_for_horoscope_details
           WHERE viewed_profile_id = '${this.preferenceuserid}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
-          //console.log(query);
           this.ApiParameterScript.fetchDataFormQuery(query,true,5*60*1000).subscribe(
             (responce: any) => {
               if (responce.success && responce['data'].length > 0) {
@@ -228,12 +225,10 @@ export class MemberProfileComponent
                 this.ApiParameterScript.fetchDataFormQuery(query,true,5*60*1000).subscribe(
                   (res: any) => {
                     this.blockUI.stop();
-                    //console.log("hi");
                     if (user_id !== this.preferenceuserid) return; // stale response
                     this.loading = false;
                     if (res.success && res['data'].length > 0) {
                       this.member_profile_Data = res['data'][0];
-                      // console.log(this.member_profile_Data);
                       this.CommonService.createLogHistoryForViewProfile(
                         res['data'][0]
                       );
@@ -252,7 +247,6 @@ export class MemberProfileComponent
       );
     });
 
-    //console.log(this.preferenceuserid);
 
     this.ApiParameterScript.fetchdata('use_horoscope_upload', {
       projection: ['*'],
@@ -510,10 +504,8 @@ export class MemberProfileComponent
     FROM chat_connection_details
     WHERE chat_connection_details.requested_by = '${this.AppService.authStatus.profile_id}' AND chat_connection_details.requested_to = '${this.preferenceuserid}'`;
 
-    console.log('query', query);
     this.blockUI.start('Please wait, the connection is stabilizing.');
     this.ApiParameterScript.fetchDataFormQuery(query).subscribe((res: any) => {
-      console.log('Connection Msg', res);
 
       if (res.success && res['data'].length == 0) {
         let apiData = {
@@ -560,7 +552,6 @@ export class MemberProfileComponent
     });
 
     dialogRef.afterClosed().subscribe((result) => {
-      console.log('The dialog was closed');
     });
   }
 
@@ -568,7 +559,6 @@ export class MemberProfileComponent
     var query = `SELECT viewed_horoscope
     FROM user_activities_for_horoscope_details
     WHERE viewed_profile_id = '${this.preferenceuserid}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
-    //console.log(query);
     this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
       (responce: any) => {
         if (responce.success && responce['data'].length > 0) {
@@ -664,7 +654,6 @@ export class MemberProfileComponent
 
     // this.ApiService.contactViewOveralCalculation(parm).subscribe(
     //   (res: any) => {
-    //     console.log(res);
 
     //   }
     // );
@@ -746,11 +735,10 @@ export class MemberProfileComponent
                     WHERE user_id = '${this.preferenceuserid}' AND active_status = 1`;
                   this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
                     (reponce: any) => {
-                      // console.log(reponce);
                       if (reponce.status) {
                         if (
                           plantype.user_plan_type != 'Free' &&
-                          reponce['data'][0].user_plan_type == 'Free'
+                          reponce['data']?.[0]?.user_plan_type == 'Free'
                         ) {
                           // if free
                           // alert('free');
@@ -890,7 +878,6 @@ export class MemberProfileComponent
                 // If no user images, just add all approved images
                 this.filteredArray = approvedImages;
               }
-              console.log(this.filteredArray);
             }
           );
         }

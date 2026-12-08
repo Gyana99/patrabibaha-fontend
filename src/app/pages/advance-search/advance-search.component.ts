@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-/** /advance-search — UI over the existing old-site search post (see PbMatchSearchFormComponent). */
+/** /advance-search — filters + in-app results (see PbAdvancedSearchComponent). */
 @Component({
   selector: 'app-advance-search',
   templateUrl: './advance-search.component.html',

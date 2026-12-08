@@ -1,24 +1,67 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
-import * as _ from 'lodash';
+import { Observable, Subscription, forkJoin, of } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { AppService } from 'src/app/services/app.service';
 import Swal from 'sweetalert2';
 import { AbstractControl, ValidatorFn } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ValidationAlertComponent } from 'src/app/shared/validation-alert/validation-alert.component';
+import { LocationService } from 'src/app/shared/pb-search/location.service';
+
+/** Multi-select preference keys: saved as arrays of names. */
+const MULTI_KEYS = [
+  'user_marital_status', 'user_religion', 'user_cast', 'user_country', 'user_state', 'user_city',
+  'user_employed_In', 'user_occupation', 'user_mother_toungh', 'user_nakshatra', 'user_zodiacs', 'user_gotra',
+  'user_complextion', 'user_body_type', 'user_highest_education', 'user_deg', 'user_family_value', 'user_family_status',
+];
+
+const filled = (v: any) => v !== null && v !== undefined && v !== '';
+
+/**
+ * Min/max pairs must be ascending. Age and height must be strictly increasing (as before);
+ * income is only checked once both ends are chosen. Errors sit on the form itself, so they are
+ * recomputed on every change instead of being overwritten by the next control update.
+ */
+const rangeValidator: ValidatorFn = (group: AbstractControl) => {
+  const v = group.value || {};
+  const errors: Record<string, boolean> = {};
+  if (filled(v.from_user_age) && filled(v.to_user_age) && Number(v.from_user_age) >= Number(v.to_user_age)) {
+    errors['ageRange'] = true;
+  }
+  if (filled(v.user_min_height) && filled(v.user_max_height) && Number(v.user_min_height) >= Number(v.user_max_height)) {
+    errors['heightRange'] = true;
+  }
+  if (filled(v.user_min_anual_income) && filled(v.user_max_anual_income)
+    && Number(v.user_min_anual_income) >= Number(v.user_max_anual_income)) {
+    errors['incomeRange'] = true;
+  }
+  return Object.keys(errors).length ? errors : null;
+};
 
 @Component({
   selector: 'app-partner-preference',
   templateUrl: './partner-preference.component.html',
   styleUrls: ['./partner-preference.component.scss'],
 })
-export class PartnerPreferenceComponent implements OnInit {
+export class PartnerPreferenceComponent implements OnInit, OnDestroy {
   @Input() showOnlyRegistrationPage: boolean = false;
+  /** Shown inside the My Profile "Partner Preferences" tab: no page header (the tab names it). */
+  @Input() embedded = false;
+  /** Emits the saved preferences after a successful save. */
+  @Output() saved = new EventEmitter<any>();
   motherTounghOptions: any[] = [];
-  ageerrormsg: any = false;
-  highterror: any = false;
-  anualincomeerroe = false;
+  /** true while a save request is in flight (blocks double submits) */
+  saving = false;
+  /** true until the saved preferences have been read */
+  loading = true;
+  get ageerrormsg(): boolean { return this.partnerPreferenceForm.hasError('ageRange'); }
+  get highterror(): boolean { return this.partnerPreferenceForm.hasError('heightRange'); }
+  get anualincomeerroe(): boolean { return this.partnerPreferenceForm.hasError('incomeRange'); }
+  private stateReq?: Subscription;
+  private cityReq?: Subscription;
+  private prefReq?: Subscription;
   countryOption: any = [{ name: 'India' }];
   heightOptions: any = [
     { name: 'Below 4ft 6in - 137cm', value: 137 },
@@ -349,31 +392,51 @@ export class PartnerPreferenceComponent implements OnInit {
     user_family_value: new FormControl(''),
     user_family_status: new FormControl(''),
     user_mangalik: new FormControl(''),
-  });
+  }, { validators: [rangeValidator] });
   cast: any = [];
   constructor(
     private ApiParameterScript: ApiParameterScript,
     private appservices: AppService,
-    private modalService:NgbModal
+    private modalService:NgbModal,
+    private locations: LocationService,
+    private host: ElementRef<HTMLElement>
   ) {}
 
-  ngOnInit(): void {
-    var apiData = {
+  ngOnDestroy(): void {
+    this.stateReq?.unsubscribe();
+    this.cityReq?.unsubscribe();
+    this.prefReq?.unsubscribe();
+  }
+
+  /** Reads the member's saved preferences into the form, then loads the matching state / city lists. */
+  loadPreference(): void {
+    const profileId = this.appservices.authStatus?.profile_id;
+    if (!profileId) { this.loading = false; return; }
+    this.prefReq?.unsubscribe();
+    this.prefReq = this.ApiParameterScript.fetchdata('user_partnerpreference', {
       projection: ['*'],
-      whereConditions: { user_ID: this.appservices.authStatus.profile_id },
-    };
-    this.ApiParameterScript.fetchdata(
-      'user_partnerpreference',
-      apiData
-    ).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.partnerPreferenceForm.patchValue(
-          JSON.parse(res['data'][0]['json_data'])
-        );
+      whereConditions: { user_ID: profileId },
+    }).subscribe({
+      next: (res: any) => {
+        this.loading = false;
+        const row = res?.success ? res['data']?.[0] : null;
+        if (!row) { this.getstatefilter(this.partnerPreferenceForm.value.user_country); return; }
+        let saved: any = {};
+        try { saved = JSON.parse(row['json_data'] || '{}') || {}; } catch { saved = {}; }
+        // older rows may hold a single name instead of a list
+        for (const key of MULTI_KEYS) {
+          const v = saved[key];
+          if (typeof v === 'string') saved[key] = v.trim() ? [v.trim()] : [];
+        }
+        this.partnerPreferenceForm.patchValue(saved);
         this.getstatefilter(this.partnerPreferenceForm.value.user_country);
-        this.getcityfilter(this.partnerPreferenceForm.value.user_state);
-      }
+      },
+      error: () => { this.loading = false; },
     });
+  }
+
+  ngOnInit(): void {
+    this.loadPreference();
 
     this.ApiParameterScript.fetchdata('occupation', {
       projection: ['*'],
@@ -508,9 +571,8 @@ export class PartnerPreferenceComponent implements OnInit {
             return null;
           }
         });
-        this.religionCasteOptions.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
+        this.cast = this.cast.filter(Boolean);
+        this.cast.sort((a: any, b: any) => a.name.localeCompare(b.name));
       }
     });
     this.ApiParameterScript.fetchdata('nakshatra', {
@@ -590,102 +652,115 @@ export class PartnerPreferenceComponent implements OnInit {
   }
 
   userupartnerpreferenceForm_submit() {
-    if (this.partnerPreferenceForm.valid) {
-      console.log(this.partnerPreferenceForm.value);
-
-      let updateData = {
-        data: this.partnerPreferenceForm.value,
-        whereConditions: { user_ID: this.appservices.authStatus.profile_id },
-        isJsonData: true,
-        jsonDataID: { user_ID: this.appservices.authStatus.profile_id },
-      };
-      this.ApiParameterScript.savedata(
-        'user_partnerpreference',
-        updateData
-      ).subscribe((res: any) => {
-        if (res.success) {
-          Swal.fire('success', res.message, 'success').then(() => {
-            this.ngOnInit();
-          });
-        } else {
-          Swal.fire('No Data Updated', res.message, 'error');
-        }
+    if (this.saving) return;
+    const form = this.partnerPreferenceForm;
+    if (form.invalid) {
+      form.markAllAsTouched();
+      this.focusFirstInvalid();
+      Swal.fire({
+        icon: 'warning',
+        title: 'Please check your preferences',
+        text: this.ageerrormsg || this.highterror || this.anualincomeerroe
+          ? 'Some minimum values are higher than their maximum. Please correct the highlighted fields.'
+          : 'Please fill in the required fields marked with *.',
       });
+      return;
     }
+    const profileId = this.appservices.authStatus?.profile_id;
+    if (!profileId) return;
+    this.saving = true;
+    const updateData = {
+      data: form.value,
+      whereConditions: { user_ID: profileId },
+      isJsonData: true,
+      jsonDataID: { user_ID: profileId },
+    };
+    this.ApiParameterScript.savedata('user_partnerpreference', updateData).subscribe({
+      next: (res: any) => {
+        this.saving = false;
+        if (res?.success) {
+          form.markAsPristine();
+          this.saved.emit(form.value);
+          Swal.fire({ icon: 'success', title: 'Preferences saved', text: res.message || 'Your partner preferences have been updated.' })
+            .then(() => this.loadPreference());
+        } else {
+          Swal.fire({ icon: 'error', title: 'No Data Updated', text: res?.message || 'Your preferences could not be saved.' });
+        }
+      },
+      error: () => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Could not save', text: 'Please check your connection and try again.' });
+      },
+    });
   }
 
+  /** A control that is invalid and has been touched (or the form was submitted). */
+  isBad(name: string): boolean {
+    const c = this.partnerPreferenceForm.get(name);
+    return !!c && c.invalid && c.touched;
+  }
+
+  /** Scrolls to and focuses the first field that needs attention. */
+  private focusFirstInvalid(): void {
+    setTimeout(() => {
+      const el = this.host.nativeElement.querySelector<HTMLElement>('.pp__field.is-invalid');
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.querySelector<HTMLElement>('input, [tabindex]')?.focus({ preventScroll: true });
+    });
+  }
+
+  private asList(value: any): string[] {
+    if (Array.isArray(value)) return value.filter((v) => filled(v)).map(String);
+    return filled(value) ? [String(value)] : [];
+  }
+
+  /** Union of the lists for several parents (e.g. the states of every chosen country). Null when any list failed. */
+  private union(parents: string[], load: (p: string) => Observable<string[] | null>): Observable<{ name: string }[] | null> {
+    if (!parents.length) return of([]);
+    return forkJoin(parents.map(load)).pipe(
+      map((lists) => {
+        if (lists.some((l) => l === null)) return null;
+        const names = Array.from(new Set(([] as string[]).concat(...(lists as string[][]))));
+        return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ name }));
+      })
+    );
+  }
+
+  /** Drops chosen values that are no longer offered (e.g. a state of a country that was removed). */
+  private prune(control: 'user_state' | 'user_city', options: { name: string }[]): void {
+    const allowed = new Set(options.map((o) => o.name));
+    const current = this.asList(this.partnerPreferenceForm.controls[control].value);
+    const kept = current.filter((v) => allowed.has(v));
+    if (kept.length !== current.length) this.partnerPreferenceForm.controls[control].setValue(kept as any);
+  }
+
+  /** Country → State: loads the states of the chosen countries, then refreshes the cities. */
   getstatefilter(country_name: any) {
-    if (_.isArray(country_name)) {
-      let query = `SELECT * FROM state WHERE status=1 AND country_name IN (${
-        "'" + country_name.join("', '") + "'"
-      })`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.stateOption = res['data'].map((obj: any) => {
-              return { name: obj.name };
-            });
-          } else {
-            this.stateOption = [];
-            this.partnerPreferenceForm.controls.user_state.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata('state', {
-        projection: ['*'],
-        whereConditions: { country_name: country_name, status: 1 },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.stateOption = res['data'].map((obj: any) => {
-            return { name: obj.name };
-          });
-        } else {
-          this.stateOption = [];
-          this.partnerPreferenceForm.controls.user_state.reset();
-        }
-      });
-      this.stateOption.sort((a: any, b: any) => a.name.localeCompare(b.name));
-    }
+    const countries = this.asList(country_name);
+    this.stateReq?.unsubscribe();
+    this.stateReq = this.union(countries, (c) => this.locations.statesOf(c)).subscribe((options) => {
+      if (options === null) { this.getcityfilter(this.partnerPreferenceForm.value.user_state); return; } // request failed: keep the choices
+      this.stateOption = options;
+      this.prune('user_state', options);
+      this.getcityfilter(this.partnerPreferenceForm.value.user_state);
+    });
   }
 
+  /** State → City: loads the cities of the chosen states. */
   getcityfilter(state_name: any) {
-    if (_.isArray(state_name)) {
-      let query = `SELECT * FROM city WHERE state_name IN (${
-        "'" + state_name.join("', '") + "'"
-      })`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.cityOption = res['data'].map((obj: any) => {
-              return { name: obj.city_name };
-            });
-          } else {
-            this.cityOption = [];
-            this.partnerPreferenceForm.controls.user_city.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata('city', {
-        projection: ['*'],
-        whereConditions: { state_name: state_name },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.cityOption = res['data'].map((obj: any) => {
-            return { name: obj.city_name };
-          });
-        } else {
-          this.cityOption = [];
-          this.partnerPreferenceForm.controls.user_city.reset();
-        }
-      });
-      this.cityOption.sort((a: any, b: any) => a.name.localeCompare(b.name));
-    }
+    const states = this.asList(state_name);
+    this.cityReq?.unsubscribe();
+    this.cityReq = this.union(states, (st) => this.locations.citiesOf(st)).subscribe((options) => {
+      if (options === null) return;
+      this.cityOption = options;
+      this.prune('user_city', options);
+    });
   }
   userupartnerpreferenceFormSubmitForReg() {
-
+    if (this.saving) return;
     if (this.partnerPreferenceForm.valid) {
+      this.saving = true;
       let updateData = {
         data: this.partnerPreferenceForm.value,
         whereConditions: { user_ID: this.appservices.authStatus.profile_id },
@@ -696,6 +771,7 @@ export class PartnerPreferenceComponent implements OnInit {
         'user_partnerpreference',
         updateData
       ).subscribe((res: any) => {
+        this.saving = false;
         if (res.success) {
           Swal.fire({
             title: `<strong style='color:#5c54a0; font-size:30px;'>${res.message}</strong>`,
@@ -710,7 +786,6 @@ export class PartnerPreferenceComponent implements OnInit {
               this.ApiParameterScript.getprofile({
                 userid: this.appservices.authStatus.profile_id,
               }).subscribe((res: any) => {
-                console.log(res);
 
                 if (res.success) {
                   if (res?.user_profile_status == 'Completed') {
@@ -726,7 +801,6 @@ export class PartnerPreferenceComponent implements OnInit {
                       'user_info',
                       change
                     ).subscribe((res: any) => {
-                      console.log('kkk',res);
 
                       if (res.success) {
 
@@ -747,27 +821,23 @@ export class PartnerPreferenceComponent implements OnInit {
         } else {
           Swal.fire('No Data Updated', res.message, 'error');
         }
+      }, () => {
+        this.saving = false;
+        Swal.fire({ icon: 'error', title: 'Could not save', text: 'Please check your connection and try again.' });
       });
     } else {
+      this.partnerPreferenceForm.markAllAsTouched();
       this.printInvalidFields(this.partnerPreferenceForm)
-      console.log(this.partnerPreferenceForm.valid);
-      console.log(this.highterror);
-      console.log(this.ageerrormsg);
-      console.log(
-        this.partnerPreferenceForm.valid && this.highterror && this.ageerrormsg
-      );
     }
   }
 
   printInvalidFields(form: FormGroup) {
-    console.log("form", form);
 
     let invalidControls = [];
     let errorList: any[] = [];
     Object.keys(form.controls).map((control: any) => {
 
       if (!form.controls[control].valid) {
-        // console.log('Control', control);
         var obj = { name: control, text: this.formLabels[control] }
         if (form.controls[control].errors !== null) {
           errorList.push({ obj: obj, value: form.controls[control].errors })
@@ -786,7 +856,6 @@ export class PartnerPreferenceComponent implements OnInit {
 
         try {
           var doc: any = document.getElementById(errorList[0]['obj']['name'])
-          console.log(doc);
 
           // window.scroll({
           //   top:this.getTopOffset(doc),
@@ -796,8 +865,6 @@ export class PartnerPreferenceComponent implements OnInit {
           document.getElementById(doc)?.focus()
 
         } catch (error) {
-          console.log('%c ===ERROR===', 'color: red');
-          console.log(error);
 
 
         }
@@ -805,101 +872,7 @@ export class PartnerPreferenceComponent implements OnInit {
       })
 
     }
-    // console.log("%c ===INVALID FORM FIELD===","color");
-    console.log('%c ===INVALID FORM FIELD===', 'color: red');
-    console.log(errorList);
 
 
-  }
-
-  onFromAgeChange(event: any) {
-    const FromAge: any = this.partnerPreferenceForm.value.from_user_age;
-    const ToAge: any = this.partnerPreferenceForm.value.to_user_age;
-
-    if (FromAge < ToAge) {
-      this.partnerPreferenceForm.controls['to_user_age'].setErrors(null);
-      this.ageerrormsg = false; // Clear validation error
-    } else {
-      this.ageerrormsg = true;
-      this.partnerPreferenceForm.setErrors({ invalidRange: true });
-    }
-  }
-
-  onToAgeChange(event: any) {
-    const FromAge: any = this.partnerPreferenceForm.value.from_user_age;
-    const ToAge: any = this.partnerPreferenceForm.value.to_user_age;
-    if (ToAge != null || ToAge != '') {
-      if (FromAge < ToAge) {
-        this.partnerPreferenceForm.controls['from_user_age'].setErrors(null); // Clear validation error
-        this.ageerrormsg = false;
-      } else {
-        this.ageerrormsg = true;
-        this.partnerPreferenceForm.setErrors({ invalidRange: true });
-      }
-    }
-  }
-
-  onMinHeightChange(event: any) {
-    const minHeight: any = this.partnerPreferenceForm.value.user_min_height;
-    const maxHeight: any = this.partnerPreferenceForm.value.user_max_height;
-
-    if (minHeight < maxHeight) {
-      this.partnerPreferenceForm.controls['user_max_height'].setErrors(null); // Clear validation error
-      this.highterror = false;
-    } else {
-      this.highterror = true;
-      this.partnerPreferenceForm.setErrors({ invalidRange: true });
-    }
-  }
-
-  onMaxHeightChange(event: any) {
-    const minHeight: any = this.partnerPreferenceForm.value.user_min_height;
-    const maxHeight: any = this.partnerPreferenceForm.value.user_max_height;
-
-    if (minHeight < maxHeight) {
-      this.partnerPreferenceForm.controls['user_min_height'].setErrors(null); // Clear validation error
-      this.highterror = false;
-    } else {
-      this.highterror = true;
-      this.partnerPreferenceForm.setErrors({ invalidRange: true });
-    }
-  }
-
-  onMinIncomeChange(event: any) {
-    const minIncome: any =
-      this.partnerPreferenceForm.value.user_min_anual_income;
-    const maxIncome: any =
-      this.partnerPreferenceForm.value.user_max_anual_income;
-
-    if (minIncome < maxIncome) {
-      this.partnerPreferenceForm.controls['user_max_anual_income'].setErrors(
-        null
-      ); // Clear validation error
-      this.anualincomeerroe = false;
-    } else {
-      this.partnerPreferenceForm.controls['user_max_anual_income'].setErrors({
-        invalidRange: true,
-      }); // Set validation error
-      this.anualincomeerroe = true;
-    }
-  }
-
-  onMaxIncomeChange(event: any) {
-    const minIncome: any =
-      this.partnerPreferenceForm.value.user_min_anual_income;
-    const maxIncome: any =
-      this.partnerPreferenceForm.value.user_max_anual_income;
-
-    if (minIncome < maxIncome) {
-      this.partnerPreferenceForm.controls['user_min_anual_income'].setErrors(
-        null
-      ); // Clear validation error
-      this.anualincomeerroe = false;
-    } else {
-      this.partnerPreferenceForm.controls['user_min_anual_income'].setErrors({
-        invalidRange: true,
-      }); // Set validation error
-      this.anualincomeerroe = true;
-    }
   }
 }

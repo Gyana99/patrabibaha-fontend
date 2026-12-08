@@ -10,7 +10,6 @@ import { AppService } from '../services/app.service';
 export class CheckProfileStatusGuard implements CanActivate {
 
   constructor(private appservices: AppService, private _auth: AuthService, private _router: Router) {
-    //console.log("AuthGaurd Activated");
 
   }
   canActivate(
@@ -21,8 +20,6 @@ export class CheckProfileStatusGuard implements CanActivate {
       return this._auth.authCredential.pipe(
         take(1),
         map(user => {
-         // console.log("Profile",this.appservices.authProfile);
-          //console.log();
           if (user && user.isLogin && user.token) {
 
             if(this.appservices.authProfile && this.appservices.authProfile['success'] && this.appservices.authProfile['user_profile_status']=='Completed' && this.appservices.authProfile.user_info.user_status == 'Approved' )

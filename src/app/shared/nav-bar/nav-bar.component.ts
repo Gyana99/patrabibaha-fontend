@@ -4,6 +4,7 @@ import {
   HostListener,
   Inject,
   Input,
+  ElementRef,
   NgZone,
   OnDestroy,
   OnInit,
@@ -23,6 +24,8 @@ import { ApiService } from 'src/app/services/api.service';
 import Swal from 'sweetalert2';
 import { AppInitializationServiceService } from 'src/app/services/app-initialization-service.service';
 import { environment } from 'src/environments/environment';
+import { pbLogger } from 'src/app/services/logger';
+import { CompletionUploads, completionColor, computeProfileCompletion } from 'src/app/shared/profile-completion.util';
 
 @Component({
   selector: 'app-nav-bar',
@@ -51,6 +54,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   @HostListener('window:resize', ['$event'])
   onResizes(event: any) {
     this.screenWidth = window.innerWidth;
+    if (this.openDrop) this.positionDrop(this.openDrop);
   }
   /**
    * Header shadow on scroll. Listened to outside Angular (passive, once per frame): a window:scroll
@@ -81,7 +85,98 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape() {
+    if (this.openDrop) this.closeDrop(true);
     if (this.menuOpen) this.closeMenu();
+  }
+
+  // ---- Desktop header dropdowns (Water Drop) ----
+  /** Key of the one open header dropdown ('account' = profile menu); null when all are closed. */
+  openDrop: string | null = null;
+
+  readonly accountItems = [
+    { label: 'My Profile', link: '/v1/my-profile', icon: 'fa-regular fa-user' },
+    { label: 'Change Password', link: '/v1/change-password', icon: 'fa-solid fa-key' },
+    { label: 'Delete Profile', link: '/v1/delete-profile', icon: 'fa-regular fa-trash-can' },
+  ];
+
+  toggleDrop(key: string) {
+    this.openDrop === key ? this.closeDrop() : this.openDropdown(key);
+  }
+
+  openDropdown(key: string, focus: 'first' | 'last' | null = null) {
+    this.openDrop = key;
+    this.positionDrop(key);
+    if (focus) setTimeout(() => this.focusItem(key, focus === 'first' ? 0 : -1));
+  }
+
+  closeDrop(returnFocus = false) {
+    const key = this.openDrop;
+    this.openDrop = null;
+    if (returnFocus && key) this.dropEl(key, '.pb-dd__toggle')?.focus();
+  }
+
+  /** Clicks/taps outside every header dropdown close the open one. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event) {
+    if (!this.openDrop) return;
+    const target = event.target as Element | null;
+    if (!target?.closest?.('.pb-dd')) this.closeDrop();
+  }
+
+  /** Arrow keys on a toggle open its menu and move into it. */
+  onToggleKey(event: KeyboardEvent, key: string) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.openDropdown(key, event.key === 'ArrowDown' ? 'first' : 'last');
+    }
+  }
+
+  /** Roving focus inside an open menu: arrows, Home/End; Tab leaves and closes. */
+  onMenuKey(event: KeyboardEvent, key: string) {
+    const items = this.dropItems(key);
+    const i = items.indexOf(this.document.activeElement as HTMLElement);
+    switch (event.key) {
+      case 'ArrowDown': event.preventDefault(); this.focusItem(key, i < 0 ? 0 : (i + 1) % items.length); break;
+      case 'ArrowUp': event.preventDefault(); this.focusItem(key, i <= 0 ? items.length - 1 : i - 1); break;
+      case 'Home': event.preventDefault(); this.focusItem(key, 0); break;
+      case 'End': event.preventDefault(); this.focusItem(key, items.length - 1); break;
+      case 'Tab': this.closeDrop(); break;
+    }
+  }
+
+  private dropEl(key: string, sel = ''): HTMLElement | null {
+    return this.host.nativeElement.querySelector(`[data-dd="${key}"] ${sel}`.trim());
+  }
+
+  private dropItems(key: string): HTMLElement[] {
+    const menu = this.dropEl(key, '.pb-dd__menu');
+    return menu ? Array.from(menu.querySelectorAll<HTMLElement>('.pb-dd__item')) : [];
+  }
+
+  private focusItem(key: string, index: number) {
+    const items = this.dropItems(key);
+    if (!items.length) return;
+    items[(index + items.length) % items.length].focus();
+  }
+
+  /**
+   * Centres the menu under its toggle, then nudges it back inside the viewport near screen edges.
+   * The pointer keeps pointing at the toggle. Uses layout widths (not the animated, scaled rect).
+   */
+  private positionDrop(key: string) {
+    const wrap = this.dropEl(key);
+    const toggle = wrap?.querySelector<HTMLElement>('.pb-dd__toggle');
+    const menu = wrap?.querySelector<HTMLElement>('.pb-dd__menu');
+    if (!wrap || !toggle || !menu) return;
+    const vw = this.document.documentElement.clientWidth;
+    const t = toggle.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const centre = t.left + t.width / 2;
+    const edge = 12;
+    let left = centre - w / 2;
+    left = Math.max(edge, Math.min(left, vw - edge - w));
+    const shift = Math.round(left - (centre - w / 2));
+    menu.style.setProperty('--dd-shift', shift + 'px');
   }
 
   // ---- Revamp: header / drawer state ----
@@ -107,69 +202,69 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   private buildMemberGroups(): any[] {
     const matches: any[] = [
-      { label: 'Recommended Matches', link: '/v1/search_match/recommend_matches' },
-      { label: 'Premium Matches', link: '/v1/search_match/premium_matches' },
-      { label: 'Match of the Day', link: '/v1/search_match/premium_matches' },
+      { label: 'Recommended Matches', link: '/v1/search_match/recommend_matches', icon: 'fa-solid fa-wand-magic-sparkles' },
+      { label: 'Premium Matches', link: '/v1/search_match/premium_matches', icon: 'fa-solid fa-crown' },
+      { label: 'Match of the Day', link: '/v1/search_match/premium_matches', icon: 'fa-regular fa-calendar-check' },
     ];
     if (this.perfectshoe) {
-      matches.push({ label: 'Perfect Match', link: '/v1/search_match/Perfect_Match' });
+      matches.push({ label: 'Perfect Match', link: '/v1/search_match/Perfect_Match', icon: 'fa-solid fa-heart-circle-check' });
     }
     return [
       {
         key: 'profile', label: 'Profile', icon: 'fa-regular fa-user',
         items: [
-          { label: 'View Profile', link: '/v1/my-profile' },
-          { label: 'My Messages', link: '/chat' },
-          { label: 'Upload Photo', link: '/v1/upload_photo' },
-          { label: 'Upload Horoscope', link: '/v1/upload-horoscope' },
-          { label: 'Upload ID Proof', link: '/v1/upload_id_proof' },
-          { label: 'Upload Payment Slip', link: '/v1/upload_payment_slip' },
+          { label: 'View Profile', link: '/v1/my-profile', icon: 'fa-regular fa-id-card' },
+          { label: 'My Messages', link: '/chat', icon: 'fa-regular fa-comment-dots' },
+          { label: 'Upload Photo', link: '/v1/upload_photo', icon: 'fa-regular fa-image' },
+          { label: 'Upload Horoscope', link: '/v1/upload-horoscope', icon: 'fa-regular fa-sun' },
+          { label: 'Upload ID Proof', link: '/v1/upload_id_proof', icon: 'fa-regular fa-address-card' },
+          { label: 'Upload Payment Slip', link: '/v1/upload_payment_slip', icon: 'fa-solid fa-receipt' },
         ],
       },
       {
         key: 'activity', label: 'Activity', icon: 'fa-regular fa-eye',
         items: [
-          { label: 'I Viewed Profile', link: '/v1/activity/my_view_profile_list' },
-          { label: 'Viewed My Profile', link: '/v1/activity/who_view_my_profile_list' },
-          { label: 'I Viewed Contact', link: '/v1/contact/i_viewed' },
-          { label: 'Viewed My Contact', link: '/v1/contact/viewed_my_contact' },
-          { label: 'Shortlisted Profiles', link: '/v1/shortlisted_profile_list' },
-          { label: 'Blocked Profiles', link: '/v1/ignore_profile_list' },
-          { label: 'Requested Profiles', link: '/v1/acceptance' },
-          { label: 'Liked Profiles', link: '/v1/like-profile' },
+          { label: 'I Viewed Profile', link: '/v1/activity/my_view_profile_list', icon: 'fa-regular fa-eye' },
+          { label: 'Viewed My Profile', link: '/v1/activity/who_view_my_profile_list', icon: 'fa-regular fa-user' },
+          { label: 'I Viewed Contact', link: '/v1/contact/i_viewed', icon: 'fa-solid fa-address-book' },
+          { label: 'Viewed My Contact', link: '/v1/contact/viewed_my_contact', icon: 'fa-solid fa-phone' },
+          { label: 'Shortlisted Profiles', link: '/v1/shortlisted_profile_list', icon: 'fa-regular fa-bookmark' },
+          { label: 'Blocked Profiles', link: '/v1/ignore_profile_list', icon: 'fa-solid fa-ban' },
+          { label: 'Requested Profiles', link: '/v1/acceptance', icon: 'fa-regular fa-paper-plane' },
+          { label: 'Liked Profiles', link: '/v1/like-profile', icon: 'fa-regular fa-thumbs-up' },
         ],
       },
       { key: 'matches', label: 'Matches', icon: 'fa-regular fa-heart', items: matches },
       {
         key: 'search', label: 'Search', icon: 'fa-solid fa-magnifying-glass',
         items: [
-          { label: 'Quick Search', link: '/quick-search' },
-          { label: 'Advanced Search', link: '/advance-search' },
-          { label: 'Keyword Search', link: '/keyword-search' },
-          { label: 'ID Search', link: '/id-search' },
+          { label: 'Quick Search', link: '/quick-search', icon: 'fa-solid fa-bolt' },
+          { label: 'Advanced Search', link: '/advance-search', icon: 'fa-solid fa-sliders' },
+          { label: 'Keyword Search', link: '/keyword-search', icon: 'fa-regular fa-keyboard' },
+          { label: 'ID Search', link: '/id-search', icon: 'fa-solid fa-hashtag' },
         ],
       },
       {
         key: 'membership', label: 'Membership', icon: 'fa-regular fa-gem',
         items: [
-          { label: 'Current Plan & Expiry', link: '/v1/my-plan' },
-          { label: 'Upgrade Plan & Offers', link: '/subscription/plan' },
+          { label: 'Current Plan & Expiry', link: '/v1/my-plan', icon: 'fa-regular fa-calendar' },
+          { label: 'Upgrade Plan & Offers', link: '/subscription/plan', icon: 'fa-solid fa-arrow-trend-up' },
         ],
       },
       {
         key: 'story', label: 'Stories', icon: 'fa-regular fa-star',
         items: [
-          { label: 'View Success Stories', link: '/success_story' },
-          { label: 'Add Your Story', link: '/add_success_story' },
+          { label: 'View Success Stories', link: '/success_story', icon: 'fa-solid fa-book-open' },
+          { label: 'Add Your Story', link: '/add_success_story', icon: 'fa-regular fa-pen-to-square' },
         ],
       },
       {
         key: 'help', label: 'Help', icon: 'fa-regular fa-circle-question',
         items: [
-          { label: 'Contact Us', link: '/contact-us' },
-          { label: 'Contact Admin', link: '/contact-to-admin' },
-          { label: 'Privacy Policy', link: '/privacy_policy' },
-          { label: 'Terms & Conditions', link: '/terms_conditions' },
+          { label: 'Contact Us', link: '/contact-us', icon: 'fa-regular fa-envelope' },
+          { label: 'Contact Admin', link: '/contact-to-admin', icon: 'fa-solid fa-headset' },
+          { label: 'Privacy Policy', link: '/privacy_policy', icon: 'fa-solid fa-shield-halved' },
+          { label: 'Terms & Conditions', link: '/terms_conditions', icon: 'fa-regular fa-file-lines' },
         ],
       },
     ];
@@ -193,11 +288,22 @@ export class NavBarComponent implements OnInit, OnDestroy {
     return Math.min(100, this.persentage || 0);
   }
 
+  get completionColor(): string {
+    return completionColor(this.completion);
+  }
+
+  private updateCompletion() {
+    if (this.completionProfile) {
+      this.persentage = computeProfileCompletion(this.completionProfile, this.completionUploads).percent;
+    }
+  }
+
   toggleMenu() {
     this.menuOpen ? this.closeMenu() : this.openMenu();
   }
 
   openMenu() {
+    this.openDrop = null;
     this.menuOpen = true;
     this.document.body.style.overflow = 'hidden';
     this.borgerclicked();
@@ -217,7 +323,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
     const img = event.target as HTMLImageElement;
     if (!img.src.endsWith(this.fallbackLogo)) img.src = this.fallbackLogo;
   }
+  /** Profile completion for the drawer — same calculation and colour as My Profile. */
   persentage: number = 0;
+  private completionProfile: any = null;
+  private completionUploads: CompletionUploads = { photos: false, horoscope: false, idProof: false, paymentSlip: false };
   activeServiceDropDown: boolean = false;
   logoUrl: any = '';
   user_privacy: any;
@@ -236,11 +345,11 @@ export class NavBarComponent implements OnInit, OnDestroy {
     private ApiService: ApiService,
     private AppInitializationServiceService: AppInitializationServiceService,
     @Inject(DOCUMENT) private document: any,
-    private zone: NgZone
+    private zone: NgZone,
+    private host: ElementRef<HTMLElement>
   ) {}
 
   openFullscreen() {
-   // console.log('active FullScreen Mode');
     if (!this.activeFullScreenMode) {
       this.activeFullScreenMode = true;
       if (this.elem.requestFullscreen) {
@@ -262,7 +371,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
   }
   /* Close fullscreen */
   closeFullscreen() {
-    //console.log('In active FullScreen Mode');
     if (this.document.exitFullscreen) {
       this.document.exitFullscreen();
     } else if (this.document.mozCancelFullScreen) {
@@ -281,10 +389,12 @@ export class NavBarComponent implements OnInit, OnDestroy {
     this.watchScroll();
     this.getSocialMedia();
     this.getLogo();
-    this.logoUrl =
-      this.app.getFilePath() +
-      'logo_image/' +
-      this.app.appConfig['logoList'].image;
+    // appConfig is null when the settings request failed; without a guard this
+    // threw and skipped the rest of ngOnInit (including the login-state subscription).
+    const logoImage = this.app.appConfig?.['logoList']?.image;
+    if (logoImage) {
+      this.logoUrl = this.app.getFilePath() + 'logo_image/' + logoImage;
+    }
     this.elem = document.documentElement;
     this.auth.authCredential.subscribe((res: any) => {
       if (res) {
@@ -304,7 +414,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
               whereConditions: { user_id: this.app.authStatus?.profile_id },
             }).subscribe((res: any) => {
               if (res.success && res['data'].length > 0) {
-               // console.log(res['data']);
 
                 let profile_image_array = res['data'].map((ele: any) => {
                   return ele.user_profile_images;
@@ -314,7 +423,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
                 }else{
                   this.profile_image = profile_image_array[0];
                 }
-                //console.log(this.profile_image);
               }
             });
             this.user_privacy =
@@ -331,6 +439,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
           this.yScrollStack.push(window.scrollY);
       } else if (event instanceof NavigationEnd) {
         if (this.menuOpen) this.closeMenu();
+        this.openDrop = null;
         if (event.url == this.lastPoppedUrl) {
           this.lastPoppedUrl = undefined;
           //    window.scrollTo(0, this.yScrollStack.pop());
@@ -457,7 +566,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
       data: { user_privacy: this.user_privacy ? 'public' : 'private' },
       whereConditions: { user_id: this.app.authStatus.profile_id },
     }).subscribe((res: any) => {
-     // console.log(res);
       this.blockUI.stop();
     });
   }
@@ -465,7 +573,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
   requestForDeletemyAcount() {
     this.sidebarVisible = false;
     let alldata = this.auth.getAuthStatus();
-    //console.log(alldata);
     Swal.fire({
       html: `
           <p>
@@ -493,10 +600,9 @@ export class NavBarComponent implements OnInit, OnDestroy {
       true,5 * 60 * 60 * 1000
 
     ).subscribe((res: any) => {
-     // console.log(res['data'][0]);
       if (res.status) {
-        this.applicationlinkios = res['data'][0].application_link_ios;
-        this.applicationlinkand = res['data'][0].application_link_and;
+        this.applicationlinkios = res['data']?.[0]?.application_link_ios;
+        this.applicationlinkand = res['data']?.[0]?.application_link_and;
       }
     });
   }
@@ -507,111 +613,37 @@ export class NavBarComponent implements OnInit, OnDestroy {
         const appConfig = JSON.parse(appConfigString);
         this.image = appConfig.logoList.image;
       } catch (error) {
-        console.error('Error parsing AppConfig:', error);
+        pbLogger.error('AppConfig could not be read', error);
       }
     } else {
-      console.warn('AppConfig is not found in localStorage');
+      pbLogger.warn('AppConfig is not in localStorage yet');
     }
   }
+  /** Refreshes the drawer's "Profile completed" bar (same weights and tables as My Profile). */
   borgerclicked() {
-    if (this.isLogin) {
-      this.persentage = 0;
-      this.ApiParameterScript.getprofile({
-        userid: this.appservices.authStatus.profile_id,
-      }).subscribe((res: any) => {
-        if (res.status) {
-          // console.log('about us '+ );
-          // console.log('user_diet_hobbies '+typeof(res.user_diet_hobbies));
-          // console.log('user_education_occupations '+typeof(res.user_education_occupations));
-          // console.log('user_family '+typeof(res.user_family));
-          // console.log('user_horoscope_deatils '+typeof(res.user_horoscope_deatils));
-          // console.log('user_info '+typeof(res.user_info));
-          // console.log('user_locations '+Object.keys(res.user_locations).length);
-          // console.log('user_partnerpreference '+typeof(res.user_partnerpreference));
-          // console.log('user_physical_details '+typeof(res.user_physical_details));
-          // console.log('user_profile_images '+typeof(res.user_profile_images));
-          // console.log('user_religion '+typeof(res.user_religion));
-
-          if (Object.keys(res.user_about).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_diet_hobbies).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_education_occupations).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_family).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_horoscope_deatils).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_info).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_locations).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_partnerpreference).length > 0) {
-            this.persentage += 6;
-          }
-          if (Object.keys(res.user_physical_details).length > 0) {
-            this.persentage += 6;
-          }
-          if (Object.keys(res.user_profile_images).length > 0) {
-            this.persentage += 7;
-          }
-          if (Object.keys(res.user_religion).length > 0) {
-            this.persentage += 7;
-          }
-          if (res.user_profile_status == 'Completed') {
-            this.persentage += 1;
-          }
-          var fetchData1 = {
-            projection: ['*'],
-            whereConditions: {
-              user_ID: this.appservices.authStatus.profile_id,
-            },
-          };
-          this.ApiParameterScript.fetchdatawitherLoder(
-            'user_profile_images',
-            fetchData1
-          ).subscribe((images: any) => {
-            if (images.status && images['data'].length > 0) {
-              // alert
-              this.persentage += 6;
-            }
-          });
-          this.ApiParameterScript.fetchdatawitherLoder(
-            'use_horoscope_upload',
-            fetchData1
-          ).subscribe((images: any) => {
-            if (images.status && images['data'].length > 0) {
-              this.persentage += 6;
-            }
-          });
-          this.ApiParameterScript.fetchdatawitherLoder(
-            'use_id_upload',
-            fetchData1
-          ).subscribe((images: any) => {
-            if (images.status && images['data'].length > 0) {
-              this.persentage += 6;
-            }
-          });
-          this.ApiParameterScript.fetchdatawitherLoder(
-            'use_payment_slip_upload',
-            fetchData1
-          ).subscribe((images: any) => {
-            if (images.status && images['data'].length > 0) {
-              this.persentage += 6;
-            }
-          });
+    const profileId = this.isLogin ? this.appservices.authStatus?.profile_id : null;
+    if (!profileId) return;
+    this.ApiParameterScript.getprofile({ userid: profileId }).subscribe({
+      next: (res: any) => {
+        if (res?.success || res?.status) {
+          this.completionProfile = res;
+          this.updateCompletion();
         }
-        // if(this.persentage > 100){
-        //   this.borgerclicked();
-        // }
+      },
+      error: () => {},
+    });
+    const where = { projection: ['*'], whereConditions: { user_ID: profileId } };
+    const check = (table: string, key: keyof CompletionUploads) =>
+      this.ApiParameterScript.fetchdata(table, where).subscribe({
+        next: (r: any) => {
+          this.completionUploads[key] = !!(r?.success && r['data']?.length > 0);
+          this.updateCompletion();
+        },
+        error: () => {},
       });
-    }
+    check('user_profile_images', 'photos');
+    check('use_horoscope_upload', 'horoscope');
+    check('use_id_upload', 'idProof');
+    check('use_payment_slip_upload', 'paymentSlip');
   }
 }

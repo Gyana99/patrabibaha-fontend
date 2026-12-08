@@ -1,4 +1,5 @@
 import { ImgFallbackModule } from './shared/img-fallback/img-fallback.module';
+import { ImageCropModule } from './shared/image-crop/image-crop.module';
 import { NgModule, NO_ERRORS_SCHEMA } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -27,7 +28,7 @@ import { SharedModule } from './shared/shared.module';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { ConfirmationService } from 'primeng/api';
 import { NgxPermissionsModule, NgxPermissionsService } from 'ngx-permissions';
-import { APP_INITIALIZER } from '@angular/core';
+import { APP_INITIALIZER, ErrorHandler } from '@angular/core';
 import { AuthService } from './auth/auth.service';
 import { ImageCropperModule } from 'ngx-image-cropper';
 import { AuthorizationInterceptor } from './utils/authorization.interceptor';
@@ -38,9 +39,9 @@ import { DefaultViewComponent } from './layout/default-view/default-view.compone
 import { MatDialogModule } from '@angular/material/dialog';
 import { ServiceWorkerModule } from '@angular/service-worker';
 import { environment } from '../environments/environment';
+import { PbErrorHandler } from './services/global-error-handler';
 // import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
 export function SettingOfAppConfiguration(appInitializationServiceService: AppInitializationServiceService) {
-  //console.log("APP_INITIALIZER");
   return () => {
     // Initialization code, e.g., fetching configuration data
     return appInitializationServiceService.getAppConfiguration();
@@ -49,7 +50,6 @@ export function SettingOfAppConfiguration(appInitializationServiceService: AppIn
 
 
 export function checkLoginMode(auth: AuthService) {
-  //console.log("REBUILDING AUTH STATE....");
   return () => {
     // Initialization code, e.g., fetching configuration data
     return auth.autoSignIn();
@@ -57,7 +57,6 @@ export function checkLoginMode(auth: AuthService) {
 }
 
 export function checkPermission(auth: AuthService) {
-  //console.log("CHECK PERMISSION....");
   return () => {
     // Initialization code, e.g., fetching configuration data
     return auth.setupPermissionForViewProfile();
@@ -73,6 +72,7 @@ export function checkPermission(auth: AuthService) {
   ],
   imports: [
     ImgFallbackModule,
+    ImageCropModule,
     BrowserModule,
     AppRoutingModule,
     BrowserAnimationsModule,
@@ -132,7 +132,8 @@ export function checkPermission(auth: AuthService) {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthorizationInterceptor,
       multi: true
-    }
+    },
+    { provide: ErrorHandler, useClass: PbErrorHandler },
   ],
   entryComponents: [BlockUiCustomTemplateComponent, RegistrationComponent],
   bootstrap: [AppComponent]

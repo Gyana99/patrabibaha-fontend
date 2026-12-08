@@ -6,7 +6,7 @@ import * as _ from 'lodash';
 
 import * as moment from 'moment';
 import { BehaviorSubject, Observable } from 'rxjs';
-const SecureStorage = require('secure-web-storage');
+import { SecureStorage } from '../utils/secure-web-storage';
 import * as CryptoJS from 'crypto-js';
 import { HttpClient } from '@angular/common/http';
 import { ApiService } from './api.service';
@@ -54,14 +54,12 @@ export class PlanService {
     private api:ApiService,
     private http: HttpClient
   ) {
-   // console.log("Calling PlanService");
 
   }
 
 
   managementProfileViewPlanCount(viewuserid: any) {
     this.http.post(this.AppService.getApipath() + "profileView", { "loginuserid": this.AppService.authStatus ? this.AppService.authStatus.profile_id : '', "viewuserid": viewuserid }).subscribe((res: any) => {
-      // console.log(res);
     })
   }
 
@@ -69,7 +67,6 @@ export class PlanService {
     const simpleObservable = new Observable((observer) => {
 
       const url=`getUserPlan?userId=${profile_id == '' ? this.AppService.authStatus ? this.AppService.authStatus.profile_id : '' : profile_id}`
-      console.log("url",url);
       
       this.api.dynamicGetApi(url,{cacheEnable:true,cacheTTL:5*60*1000})
       // this.http.post(this.AppService.getApipath() + "getUserPlan", { "userId": profile_id == '' ? this.AppService.authStatus ? this.AppService.authStatus.profile_id : '' : profile_id })
@@ -77,7 +74,7 @@ export class PlanService {
         // if(res.success){
         observer.next(res);
         observer.complete();
-      })
+      }, (err: any) => observer.error(err))
     })
     return simpleObservable
 
@@ -86,7 +83,6 @@ export class PlanService {
   get getPlanInfo() {
     try {
       var planInfo = secureCryptoStorage.getItem('planInfo');
-      // console.log("getAuthStatus",loginiinfo);
       if (planInfo != null) {
         return planInfo
       } else {
@@ -94,7 +90,6 @@ export class PlanService {
       }
 
     } catch (error) {
-      //console.log("error", error);
 
       return undefined
     }
@@ -115,7 +110,6 @@ export class PlanService {
 
   managementSendMessageCount(){
     this.http.post(this.AppService.getApipath() + "sendMessageCalculation", { "userid": this.AppService.authStatus ? this.AppService.authStatus.profile_id : ''}).subscribe((res: any) => {
-      // console.log(res);
     })
   }
   horscopeCalculation(data:any){

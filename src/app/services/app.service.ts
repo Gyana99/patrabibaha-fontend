@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { environment } from 'src/environments/environment';
 
-const SecureStorage = require('secure-web-storage');
+import { SecureStorage } from '../utils/secure-web-storage';
 import * as CryptoJS from 'crypto-js';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CommonService } from './common.service';
+import { pbLogger } from './logger';
 var SECRET_KEY = '1E99412323A4ED2WAYWALASECRET_KEY';
 var secureCryptoStorage = new SecureStorage(localStorage, {
   hash: function hash(key: any) {
@@ -61,7 +62,6 @@ export class AppService {
     // return this._auth.getAuthStatus();
     try {
       var loginiinfo = secureCryptoStorage.getItem('authInfo');
-      // console.log("getAuthStatus",loginiinfo);
       if (loginiinfo != null) {
         return loginiinfo
       } else {
@@ -76,7 +76,6 @@ export class AppService {
     // return this._auth.getAuthStatus();
     try {
       var loginiinfo = secureCryptoStorage.getItem('authProfile');
-      // console.log("getAuthStatus",loginiinfo);
       if (loginiinfo != null) {
         return loginiinfo
       } else {
@@ -93,11 +92,12 @@ export class AppService {
       const config = localStorage.getItem('AppConfig');
       // Handle null value or other checks if necessary
       if (!config) {
-        throw new Error('AppConfig not found in localStorage');
+        // Missing until the settings request succeeds; callers already handle null.
+        return null;
       }
       return JSON.parse(config); // Assuming 'AppConfig' is stored as a JSON string
     } catch (error: any) {
-      console.error('Error fetching AppConfig:', error.message);
+      pbLogger.error('AppConfig could not be read', error);
       // Handle the error as appropriate for your application.
       // For example, you could return a default config, throw a custom error, etc.
       return null; // Or return a default value or handle the error differently based on your needs.

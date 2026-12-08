@@ -24,7 +24,6 @@ export class AboutUsComponent implements OnInit {
       if (res.success) {
 
         this.privacypalicy = res.message[0].about_us_content;
-        console.log(this.privacypalicy);
 
       }
     })

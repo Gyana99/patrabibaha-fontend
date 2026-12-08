@@ -7,13 +7,14 @@ import { ToastrService } from 'ngx-toastr';
 
 import { PlanService } from 'src/app/services/plan.service';
 
-const SecureStorage = require('secure-web-storage');
+import { SecureStorage } from '../../utils/secure-web-storage';
 import * as CryptoJS from 'crypto-js';
 import * as moment from 'moment';
 import { ApiService } from 'src/app/services/api.service';
 import Swal from 'sweetalert2';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { drawCaptcha, randomCaptchaCode } from 'src/app/shared/captcha.util';
+import { pbLogger } from 'src/app/services/logger';
 var SECRET_KEY = '1E99412323A4ED2WAYWALASECRET_KEY';
 
 var secureCryptoStorage = new SecureStorage(localStorage, {
@@ -121,7 +122,7 @@ export class LoginComponent implements OnInit {
               // Activity logging is best-effort: never let it break sign-in.
               this.ApiParameterScript.savedata('login_activity', logindata).subscribe({
                 next: () => {},
-                error: (e: any) => console.warn('login_activity not saved', e?.status ?? e),
+                error: (e: any) => pbLogger.warn('login_activity not saved', e?.status),
               });
             } else {
               this.blockUI.stop();

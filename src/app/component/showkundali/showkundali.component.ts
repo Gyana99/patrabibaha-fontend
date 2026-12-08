@@ -30,7 +30,6 @@ export class ShowkundaliComponent implements OnInit {
   fatchImage() {
     var query = `SELECT ID_image FROM use_horoscope_upload WHERE user_ID = '${this.data.id}' AND status = 1`;
     this.ApiParameterScript.fetchDataFormQuery(query).subscribe((res: any) => {
-      console.log(res);
 
       if (res.status && res['data'].length > 0) {
           this.imagecontener = res['data'];
@@ -38,7 +37,6 @@ export class ShowkundaliComponent implements OnInit {
         this.imagecontener = [];
         this.showadmindata = true;
       }
-      console.log(this.imagecontener);
 
     });
   }
@@ -48,7 +46,6 @@ export class ShowkundaliComponent implements OnInit {
       if (res.status && res['data'].length > 0 ) {
         this.admindata = res['data'][0];
       }
-      console.log(this.admindata);
 
     });
   }

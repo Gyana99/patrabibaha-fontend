@@ -79,7 +79,6 @@ export class CommonService {
                     savedata
                   ).subscribe(() => { });
                 } else {
-                 // console.log('Permmission Denied');
                 }
               });
           }
@@ -91,7 +90,6 @@ export class CommonService {
         });
       }
     } catch (error) {
-      // console.log(
       //   'Error In CommonService.createLogHistoryForViewProfile',
       //   error
       // );
@@ -99,7 +97,6 @@ export class CommonService {
   }
 
   public createLogHistoryForContact(viewProfile: any) {
-    // console.log(viewProfile);
 
     try {
       if (viewProfile && viewProfile.auth_ID != '') {
@@ -133,7 +130,6 @@ export class CommonService {
               'user_activities_for_contact_details',
               updatedata
             ).subscribe((res: any) => {
-              // //console.log(res);
             });
           } else {
             var savedata = {
@@ -154,7 +150,6 @@ export class CommonService {
               'user_activities_for_contact_details',
               savedata
             ).subscribe((res: any) => {
-              // //console.log(res);
             });
           }
           if (viewProfile.contact_view_states == 1) {
@@ -167,7 +162,6 @@ export class CommonService {
         });
       }
     } catch (error) {
-      // console.log(
       //   'Error In CommonService.createLogHistoryForViewProfile',
       //   error
       // );
@@ -176,7 +170,6 @@ export class CommonService {
 
 
   public createLogHistoryForHororscope(viewProfile: any) {
-   // console.log(viewProfile);
 
 
     try {
@@ -192,7 +185,6 @@ export class CommonService {
           'user_activities_for_horoscope_details',
           apiData
         ).subscribe((res: any) => {
-         // console.log(res);
 
           if (res.success && res['data'].length > 0) {
             var updatedata = {
@@ -213,7 +205,6 @@ export class CommonService {
               'user_activities_for_horoscope_details',
               updatedata
             ).subscribe((res: any) => {
-              // //console.log(res);
             });
           } else {
             var savedata = {
@@ -234,7 +225,6 @@ export class CommonService {
               'user_activities_for_horoscope_details',
               savedata
             ).subscribe((res: any) => {
-              // //console.log(res);
             });
           }
           // if (viewProfile.contact_view_states == 1) {
@@ -247,7 +237,6 @@ export class CommonService {
         });
       }
     } catch (error) {
-      // console.log(
       //   'Error In CommonService.createLogHistoryForViewProfile',
       //   error
       // );
@@ -304,12 +293,10 @@ export class CommonService {
         );
       // }
     } catch (error) {
-     // console.log('error in method likeDislikeProfile()', error);
     }
   }
 
   public checkForUserAcceptanceSatus(user_id: any) {
-    // console.log("checkForUserAcceptanceSatus", user_id);
     const simpleObservable = new Observable((observer) => {
       try {
         let query = `SELECT user_privacy,marriage_status,user_status FROM user_info WHERE (user_info.user_status = 'Approved' AND user_info.user_privacy = 'private' AND  user_info.marriage_status = 0 AND user_info.user_id='${user_id}')`;
@@ -345,7 +332,6 @@ export class CommonService {
           }
         );
       } catch (error) {
-       // console.log('error in method checkForUserAcceptanceSatus()', error);
         observer.error();
         observer.complete();
       }
@@ -382,10 +368,8 @@ export class CommonService {
     FROM notification
     WHERE notify_desc='${notify_desc}' AND notify_created_date_time < notify_expire_data_time AND TIMESTAMPDIFF(HOUR,notify_created_date_time, '${moment().toISOString()}') <=24 AND notify_by_id='${this.AppService.authStatus.profile_id
       }' AND notify_to_id='${notification.notify_to_id}'`;
-    // console.log("query", query);
     this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
       (previousNotificationData: any) => {
-       // console.log(previousNotificationData);
         if (
           previousNotificationData.success &&
           previousNotificationData['data'].length == 0
@@ -400,7 +384,6 @@ export class CommonService {
               this.ApiParameterScript.savedata('notification', {
                 data: notification,
               }).subscribe((res: any) => {
-                // //console.log(res);
               });
 
               break;
@@ -414,7 +397,6 @@ export class CommonService {
               this.ApiParameterScript.savedata('notification', {
                 data: notification,
               }).subscribe((res: any) => {
-                // //console.log(res);
               });
 
               break;
@@ -426,7 +408,6 @@ export class CommonService {
               this.ApiParameterScript.savedata('notification', {
                 data: notification,
               }).subscribe((res: any) => {
-                //console.log(res);
               });
 
               break;
@@ -441,7 +422,6 @@ export class CommonService {
               this.ApiParameterScript.savedata('notification', {
                 data: notification,
               }).subscribe((res: any) => {
-                //console.log(res);
               });
 
               break;
@@ -456,7 +436,6 @@ export class CommonService {
               this.ApiParameterScript.savedata('notification', {
                 data: notification,
               }).subscribe((res: any) => {
-                //console.log(res);
               });
               break;
 
@@ -466,7 +445,6 @@ export class CommonService {
               this.ApiParameterScript.savedata('notification', {
                 data: notification,
               }).subscribe((res: any) => {
-                //console.log(res);
               });
               break;
 
@@ -474,14 +452,12 @@ export class CommonService {
               break;
           }
         } else {
-         // console.log("No need to send notification it's less than 24 hours");
         }
       }
     );
   }
 
   initiateChatConnection(profile: any) {
-    console.log(profile);
 
     let fetchdata = {
       projection: ['*'],
@@ -498,7 +474,6 @@ export class CommonService {
     FROM chat_connection_details
     WHERE chat_connection_details.requested_by = '${this.AppService.authStatus.profile_id}' AND chat_connection_details.requested_to = '${profile.viewed_profile_id}'`;
 
-    console.log(query);
     this.ApiParameterScript.fetchDataFormQuery(query).subscribe((res: any) => {
       if (res.success && res['data'].length == 0) {
         let apiData = {
@@ -528,7 +503,6 @@ export class CommonService {
     return `${randomString}_${timestamp}_${randomString}`;
   }
   public createLogHistoryForHoroscope(viewProfile: any) {
-    // console.log(viewProfile);
 
     try {
       if (viewProfile && viewProfile.user_ID != '') {
@@ -562,7 +536,6 @@ export class CommonService {
               'user_activities_for_horoscope_details',
               updatedata
             ).subscribe((res: any) => {
-              // //console.log(res);
             });
           } else {
             var savedata = {
@@ -583,7 +556,6 @@ export class CommonService {
               'user_activities_for_contact_details',
               savedata
             ).subscribe((res: any) => {
-              // //console.log(res);
             });
           }
           // if (viewProfile.contact_view_states == 1) {
@@ -596,7 +568,6 @@ export class CommonService {
         });
       }
     } catch (error) {
-      // console.log(
       //   'Error In CommonService.createLogHistoryForViewProfile',
       //   error
       // );

@@ -12,8 +12,10 @@ import { ApiService } from 'src/app/services/api.service';
 import { AppService } from 'src/app/services/app.service';
 import { ApproveComponent } from 'src/app/shared/approve/approve.component';
 import { ImageCroperComponent } from 'src/app/shared/image-croper/image-croper.component';
-import { computeProfileCompletion, CompletionItem } from 'src/app/shared/profile-completion.util';
+import { computeProfileCompletion, completionColor, CompletionItem } from 'src/app/shared/profile-completion.util';
 import Swal from 'sweetalert2';
+import { ImageCropService } from 'src/app/shared/image-crop/image-crop.service';
+import { ProfilePhotoUploadService } from 'src/app/shared/image-crop/profile-photo-upload.service';
 
 @Component({
   selector: 'app-my-profile',
@@ -602,7 +604,9 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     private router: Router,
     private confirmationService: ConfirmationService,
     public NgbModal: NgbModal,
-    private zone: NgZone
+    private zone: NgZone,
+    private imageCrop: ImageCropService,
+    private photoUpload: ProfilePhotoUploadService
   ) {
     this.imgURL = this.appservices.getFilePath();
     this.loadingStaticDropDownData();
@@ -716,7 +720,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
       whereConditions: { status: 1 },
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        console.log('anual', this.anualIncomeOptions);
 
         this.anualIncomeOptions = res['data'].map((obj: any) => {
           if (obj.status == 1) {
@@ -979,7 +982,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
           user_id: this.appservices.authStatus.profile_id,
         },
       };
-      console.log(updateData);
 
       this.ApiParameterScript.updatedata('user_info', updateData).subscribe(
         (res: any) => {
@@ -1515,7 +1517,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   }
 
   getSubcaste(caste: any) {
-    console.log('Calling getSubcaste', caste);
 
     this.ApiParameterScript.fetchdata('sub_cast', {
       projection: ['*'],
@@ -1631,7 +1632,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
       whereConditions: { user_id: this.appservices.authStatus.profile_id },
     }).subscribe((res: any) => {
       this.loadProfile();
-      console.log(res);
       this.blockUI.stop();
     });
   }
@@ -1666,7 +1666,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
         0,
         10000000
       ).subscribe((res: any) => {
-        // console.log(res);
 
         if (res.success && res['data'].length > 0) {
           this.stateOption1 = res['data'].map((obj: any) => {
@@ -1676,7 +1675,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
             a.name.localeCompare(b.name)
           );
 
-          //console.log(this.stateOption);
         } else {
           this.stateOption1 = [];
           this.partnerPreferenceForm.controls.user_state.reset();
@@ -1761,12 +1759,14 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   photoCount = 0;
   editing: string | null = null;
   saving: string | null = null;
-  activeSection = 'basic';
+  /** Two tabs: every profile section ('basic') or partner preferences only. Basic is the default. */
+  activeTab: 'basic' | 'preferences' = 'basic';
+  /** The preferences form is created on first visit to its tab (no requests until then). */
+  prefTabOpened = false;
   avatarFailed = false;
   completion = { percent: 0, items: [] as CompletionItem[], missing: [] as CompletionItem[] };
   private uploads = { photos: false, horoscope: false, idProof: false, paymentSlip: false };
   private snapshots: { [key: string]: any } = {};
-  private sectionObserver?: IntersectionObserver;
 
   readonly sections: { key: string; title: string; short: string; icon: string }[] = [
     { key: 'basic', short: 'Basic', title: 'Basic Information', icon: 'fa-regular fa-id-card' },
@@ -2050,61 +2050,54 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     return hit ? String(hit[labelKey]) : String(value);
   }
 
-  // ---------- navigation ----------
-  @ViewChild('navTrack') navTrack?: ElementRef<HTMLElement>;
-  navAtStart = true;
-  navAtEnd = true;
-
-  /** Phones: the section strip scrolls sideways — show edge fades only where more chips exist. */
-  @HostListener('window:resize')
-  onNavScroll() {
-    const t = this.navTrack?.nativeElement;
-    if (!t) return;
-    this.navAtStart = t.scrollLeft <= 2;
-    this.navAtEnd = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
+  // ---------- navigation (two tabs) ----------
+  selectTab(tab: 'basic' | 'preferences') {
+    this.activeTab = tab;
+    if (tab === 'preferences') this.prefTabOpened = true;
   }
 
-  /** Highlight a section and bring its chip into the middle of the strip. */
-  setActive(key: string) {
-    if (this.activeSection === key) return;
-    this.activeSection = key;
-    const t = this.navTrack?.nativeElement;
-    const chip = t?.querySelector(`[data-key="${key}"]`) as HTMLElement | null;
-    if (t && chip && t.scrollWidth > t.clientWidth) {
-      t.scrollTo({ left: chip.offsetLeft - (t.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+  /** Saved from the embedded preferences form: refresh the completion bar without reloading the profile. */
+  onPreferencesSaved(value: any) {
+    if (!this.userAllData) return;
+    this.userAllData.user_partnerpreference = { ...(this.userAllData.user_partnerpreference || {}), json_data: JSON.stringify(value) };
+    this.updateCompletion();
+  }
+
+  /** Arrow / Home / End keys move between the two tabs (WAI-ARIA tabs pattern). */
+  onTabKey(event: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 'basic' : event.key === 'End' ? 'preferences'
+      : this.activeTab === 'basic' ? 'preferences' : 'basic';
+    this.selectTab(next);
+    setTimeout(() => document.getElementById('mp-tab-' + next)?.focus());
+  }
+
+  /** Scrolls to a section, first switching to the tab that holds it (e.g. from "Complete next" chips). */
+  scrollTo(key: string, smooth = true) {
+    const tab = key === 'preferences' ? 'preferences' : 'basic';
+    const go = () => {
+      const el = document.getElementById('sec-' + key);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 150;
+      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    };
+    if (tab !== this.activeTab) {
+      this.selectTab(tab);
+      setTimeout(go);
+    } else {
+      go();
     }
   }
 
-  scrollTo(key: string, smooth = true) {
-    const el = document.getElementById('sec-' + key);
-    if (!el) return;
-    this.setActive(key);
-    const top = el.getBoundingClientRect().top + window.scrollY - 150;
-    window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  /** Completion bar colour: brand red at 0% blending through amber to green at 100%. */
+  get completionColor(): string {
+    return completionColor(this.completion.percent);
   }
 
-  ngAfterViewInit(): void {
-    if (typeof IntersectionObserver === 'undefined') return;
-    this.sectionObserver = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length) {
-          const key = (visible[0].target as HTMLElement).id.replace('sec-', '');
-          this.zone.run(() => this.setActive(key));
-        }
-      },
-      { rootMargin: '-140px 0px -55% 0px', threshold: 0 }
-    );
-    setTimeout(() => this.onNavScroll());
-    setTimeout(() => this.sections.forEach((s) => {
-      const el = document.getElementById('sec-' + s.key);
-      if (el) this.sectionObserver?.observe(el);
-    }));
-  }
+  ngAfterViewInit(): void {}
 
-  ngOnDestroy(): void {
-    this.sectionObserver?.disconnect();
-  }
+  ngOnDestroy(): void {}
 
   // ---------- photos ----------
   /** Gallery + avatar from user_profile_images (newest first). Also used to refresh after an upload. */
@@ -2120,7 +2113,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
       'user_profile_images',
       profileApiData
     ).subscribe((getprofile_res: any) => {
-      console.log('profile Image', getprofile_res);
 
       if (getprofile_res.success && getprofile_res['data'].length > 0) {
         let profile_image_array = getprofile_res['data'].map((ele: any) => {
@@ -2194,24 +2186,14 @@ export class MyProfileComponent implements OnInit, OnDestroy {
       return;
     }
     this.photoBusy = true;
-    const ref = this.NgbModal.open(ImageCroperComponent, {
-      size: 'lg',
-      centered: true,
-      scrollable: true,
-      backdrop: 'static',
-      ariaLabelledBy: 'pb-crop-title',
-      // no closing (Esc / X) while the upload is running
-      beforeDismiss: () => !ref.componentInstance.uploading,
-    });
-    ref.componentInstance.initialFile = file;
-    ref.componentInstance.closeOnSuccess = true;
-    ref.result.then(
-      (result) => {
+    // file → Crop & Save popup → existing upload (same endpoint and field) with the cropped JPEG
+    this.imageCrop.open(file, { slot: 'Profile photo' }).then(async (result) => {
+      try {
+        if (result && (await this.photoUpload.upload([result.file]))) this.loadPhotos(); // new photo shows at once
+      } finally {
         this.photoBusy = false;
-        if (result === 'uploaded') this.loadPhotos(); // new photo shows at once, no page reload
-      },
-      () => (this.photoBusy = false) // cancelled: nothing uploaded, current photo kept
-    );
+      }
+    });
   }
 
   trackByKey(_: number, s: { key: string }) {

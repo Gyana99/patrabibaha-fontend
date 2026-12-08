@@ -13,14 +13,11 @@ export class PermissionGuard implements CanActivate {
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
       const requiredPermissions: string[] = route.data['permissions']['only'];
-      console.log("requiredPermissions",route.data);
-      // console.log(this.permissionsService.getPermission(Roles.MEMBERSHIP_USER));
       
     //  return this.permissionsService.hasPermission
       // Check if the user has the required permissions
       // this.permissionsService.add
       this.permissionsService.permissions$.subscribe((res:any)=>{
-        console.log(res);
         
       })
       // return this.permissionsService.(requiredPermissions);

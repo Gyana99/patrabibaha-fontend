@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { AppService } from './app.service';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { ApiService } from './api.service';
+import { pbLogger } from './logger';
 
 @Injectable({
   providedIn: 'root',
@@ -20,12 +21,14 @@ export class AppInitializationServiceService {
         (config: any) => {
           this.blockUI.stop();
           localStorage.setItem('AppConfig', JSON.stringify(config));
-          // console.log(config);
           observer.complete();
         },
         (e: any) => {
-          // this.blockUI.stop()
-          observer.error();
+          // Settings are not essential to start: stop the overlay and start the app anyway (the last
+          // cached AppConfig, if any, stays in localStorage; every reader already handles it missing).
+          // Erroring here used to abort bootstrap and leave a blank page with the loader spinning.
+          this.blockUI.stop();
+          pbLogger.error('App settings could not be loaded', e);
           observer.complete();
         }
       );

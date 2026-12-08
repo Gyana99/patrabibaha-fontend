@@ -16,7 +16,7 @@ import { Component, OnInit } from '@angular/core';
     <div class="block-ui-template">
     <!-- <img src="../resources/logo.png" style="width:70px"> -->
       <img [attr.src]="loaderLogo" style="width:90px"
-      onerror="this.src='./assets/media/logos/loader-logo-icon.png'"  alt="..." />
+      onerror="this.onerror=null;this.style.display='none'" alt="" />
       <div><strong>{{message}}</strong></div>
     </div>
   `

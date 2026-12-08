@@ -356,8 +356,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         (position) => {
           this.latitude = position.coords.latitude;
           this.longitude = position.coords.longitude;
-          console.log(this.latitude);
-          console.log(this.longitude);
 
           let param = {
             latitude: this.latitude,
@@ -367,12 +365,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
             (res: any) => {
               if (res.status) {
                 this.city = res?.city_name;
-                console.log(this.city);
                 this.upAdv(this.city);
                 this.downAdv(this.city);
               } else {
                 this.city = [];
-                //console.log(this.city);
                 this.upAdv(this.city);
                 this.downAdv(this.city);
               }
@@ -381,7 +377,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         },
         (error) => {
           this.city = [];
-          // console.log(this.city);
           this.upAdv(this.city);
           this.downAdv(this.city);
         }
@@ -390,7 +385,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.city = [];
       this.upAdv(this.city);
       this.downAdv(this.city);
-      // console.log(this.city);
     }
   }
 
@@ -412,7 +406,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.auth.signIn(loginData).subscribe(
         (authRes: any) => {
           // let authRes = JSON.parse(atob(res.id));
-          //console.log(res);
 
           if (authRes.status) {
             //   var date = moment.utc().format('YYYY-MM-DD HH:mm:ss');
@@ -470,7 +463,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
   upAdv(data: any) {
-    console.log('upAdv');
 
     if (data.length == 0) {
       this.ApiParameter.unsecuredFatchquary('advertisement', {
@@ -478,9 +470,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         whereConditions: { type: 1, status: 1, global: 1 },
       }).subscribe((res: any) => {
         if (res.success && res['data'].length > 0) {
-          //console.log();
           this.adv1 = res['data'];
-          console.log('top', this.adv1);
         }
       });
     } else {
@@ -552,7 +542,6 @@ UNION
    AND city LIKE '%${data[9]?.city_name}%')
 
    `;
-      // console.log(query);
 
       this.ApiService.dynaquayunsequary(query).subscribe((res: any) => {
         if (res.success && res['data'].length > 0) {
@@ -562,7 +551,6 @@ UNION
     }
   }
   downAdv(data: any) {
-    // console.log('downAdv');
 
     if (data.length == 0) {
       this.ApiParameter.unsecuredFatchquary('advertisement', {
@@ -570,9 +558,7 @@ UNION
         whereConditions: { type: 2, status: 1, global: 1 },
       }).subscribe((res: any) => {
         if (res.success && res['data'].length > 0) {
-          //console.log();
           this.adv2 = res['data'];
-          console.log('down', this.adv2);
         }
       });
     } else {
@@ -647,7 +633,6 @@ UNION
       this.ApiService.dynaquayunsequary(query).subscribe((res: any) => {
         if (res.success && res['data'].length > 0) {
           this.adv2 = res['data'];
-          // console.log('down city', this.adv2);
         }
       });
     }

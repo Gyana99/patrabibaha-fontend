@@ -61,7 +61,7 @@
             <span class="pb-conv__body">
               <span class="pb-conv__top">
                 <strong class="pb-conv__name">{{ partnerId(c) }}</strong>
-                <time class="pb-conv__time" *ngIf="summaries[c.connection_id]?.lastAt">{{ when(summaries[c.connection_id].lastAt) }}</time>
+                <time class="pb-conv__time" *ngIf="summaries[c.connection_id]?.lastAt as lastAt">{{ when(lastAt) }}</time>
               </span>
               <span class="pb-conv__bottom">
                 <span class="pb-conv__preview">

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-/** /quick-search — UI over the existing old-site search post (see PbMatchSearchFormComponent). */
+/** /quick-search — compact filters + in-app results (PbAdvancedSearchComponent, variant "quick"). */
 @Component({
   selector: 'app-quick-search',
   templateUrl: './quick-search.component.html',

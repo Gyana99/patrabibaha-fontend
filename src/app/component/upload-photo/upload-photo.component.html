@@ -1,4 +1,4 @@
-<div class="pb-st" [class.is-drag]="dragOver">
+<div class="pb-studio pb-st" [class.is-drag]="dragOver">
   <!-- ===== page head ===== -->
   <header class="pb-st-head">
     <div class="pb-st-head__brand">
@@ -8,9 +8,7 @@
         <p>Every photo is checked by our team before other members can see it.</p>
       </div>
     </div>
-    <span class="pb-st-chip" *ngIf="!loading">
-      {{ photos.length <= 8 ? photos.length + ' / 8' : photos.length }} photo{{ photos.length === 1 ? '' : 's' }}
-    </span>
+    <span class="pb-st-chip" *ngIf="!loading" aria-live="polite">{{ photos.length }} / {{ photoLimit }} Uploaded</span>
   </header>
 
   <div class="pb-st-layout">
@@ -87,7 +85,7 @@
       </section>
 
       <!-- ===== verification documents ===== -->
-      <section class="pb-st-panel" aria-labelledby="pb-st-docs-title">
+      <section class="pb-st-panel pb-st-docs-panel" aria-labelledby="pb-st-docs-title">
         <div class="pb-st-sec-head">
           <h2 id="pb-st-docs-title" class="pb-st-sec-title">Verification documents</h2>
           <span class="pb-st-pill">Private to our team</span>
@@ -183,7 +181,7 @@
     </a>
   </div>
 
-  <input #galleryInput type="file" accept="image/*" hidden (change)="onInput($event)" />
+  <input #galleryInput type="file" accept="image/*" multiple hidden (change)="onInput($event)" />
   <input #cameraInput type="file" accept="image/*" capture="user" hidden (change)="onInput($event)" />
 
   <div class="pb-st-dropzone" *ngIf="dragOver" aria-hidden="true">

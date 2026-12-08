@@ -35,7 +35,9 @@
               "canvg",
               "raf",
               "rgbcolor",
-              "party-js"
+              "party-js",
+              "secure-web-storage",
+              "crypto-js"
             ],
             "assets": [
               "src/favicon.ico",

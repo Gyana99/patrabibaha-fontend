@@ -1,6 +1,6 @@
 
 import { Injectable } from '@angular/core';
-const SecureStorage = require('secure-web-storage');
+import { SecureStorage } from './secure-web-storage';
 import * as CryptoJS from 'crypto-js';
 import {
   HttpInterceptor,
@@ -39,7 +39,6 @@ export class AuthorizationInterceptor implements HttpInterceptor {
      
       var loginInfo = secureCryptoStorage.getItem('authInfo');
       if (loginInfo) {
-      //  console.log("If a token exists, append it to the Authorization header")
         const clonedRequest = request.clone({
           headers: request.headers.set('Authorization', `Bearer ${loginInfo._refreshkey}`),
           withCredentials:true
@@ -47,14 +46,12 @@ export class AuthorizationInterceptor implements HttpInterceptor {
         return next.handle(clonedRequest);
       } else {
         // If no token, proceed with the original request
-        // console.log("If no token, proceed with the original request");
         
         return next.handle(request);
       }
 
     } catch (error) {
       // If no token, proceed with the original request
-      // console.log("No TOKEN");
       return next.handle(request);
     }
 

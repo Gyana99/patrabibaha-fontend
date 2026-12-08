@@ -149,21 +149,67 @@
     cursor: default;
   }
 }
-.pb-mp-head {
-  &__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-    .pb-btn { width: 100%; padding: 0 10px; white-space: normal; text-align: center; line-height: 1.2; }
-    .pb-btn:first-child { grid-column: 1 / -1; }
-    @media (min-width: 768px) {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      .pb-btn { width: auto; padding: 0 16px; white-space: nowrap; }
-    }
+// Profile actions: Upload Photo (primary red) + four white Water Drop glass buttons.
+// Phones: Upload full width, the other four in two equal columns. Tablet up: one wrapping row
+// (a single line wherever it fits).
+.pb-mp-head__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  @media (min-width: 768px) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
+}
+
+.pb-mp-act {
+  --btn-h: 46px;
+  min-width: 0;
+  width: 100%;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s, color 0.2s, background 0.2s;
+  i { flex: none; font-size: 0.95em; }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  // the four secondary actions: soft white glass
+  &:not(.pb-mp-act--main) {
+    border: 1px solid rgba(189, 38, 60, 0.14);
+    background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.78));
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 4px rgba(189, 38, 60, 0.04), 0 4px 12px rgba(66, 71, 71, 0.08);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    i { color: var(--primary); }
+    &:hover {
+      color: var(--primary);
+      border-color: rgba(189, 38, 60, 0.32);
+      background: linear-gradient(180deg, #fff, rgba(251, 238, 240, 0.9));
+      box-shadow: inset 0 1px 0 #fff, 0 8px 18px rgba(189, 38, 60, 0.12);
+      transform: translateY(-2px);
+    }
+    &:active { transform: scale(0.98); box-shadow: inset 0 2px 5px rgba(66, 71, 71, 0.1); }
+    &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+  }
+
+  &--main {
+    grid-column: 1 / -1;
+    &:active { transform: scale(0.98); }
+  }
+
+  @media (min-width: 768px) {
+    --btn-h: 44px;
+    width: auto;
+    padding: 0 18px;
+  }
+  @media (max-width: 359.98px) { gap: 6px; padding: 0 8px; font-size: 0.8125rem; }
+  @media (prefers-reduced-motion: reduce) { transition: none; &:hover, &:active { transform: none !important; } }
 }
 
 .pb-mp-status.is-ok { color: var(--success); i { color: var(--success); } }
@@ -193,27 +239,6 @@
     background: #fbeef0;
   }
 }
-.pb-mp-avatar__cam {
-  position: absolute;
-  right: 4%;
-  bottom: 4%;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--primary-gradient);
-  font-size: 1.15rem;
-  color: #fff;
-  box-shadow: 0 6px 14px rgba(189, 38, 60, 0.35);
-  cursor: pointer;
-  transition: transform 0.18s var(--ease);
-  &:hover:not(:disabled) { transform: scale(1.06); }
-  &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
-  &:disabled { opacity: 0.7; cursor: progress; }
-}
-
 // Completion
 .pb-mp-head__progress { width: 100%; text-align: left; }
 .pb-mp-progress__label {
@@ -222,7 +247,7 @@
   margin-bottom: 6px;
   font-size: 0.875rem;
   font-weight: 600;
-  strong { color: var(--primary); }
+  strong { color: var(--mp-bar, var(--primary)); transition: color 0.6s var(--ease); }
 }
 .pb-mp-progress {
   height: 10px;
@@ -234,12 +259,13 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--primary-gradient);
+    // colour comes from completionColor (red -> amber -> green as the profile fills in)
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0)), var(--mp-bar, var(--primary));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
     width: 100%;
     transform: translateX(-100%);
     will-change: transform;
-    transition: transform 0.6s var(--ease);
+    transition: transform 0.6s var(--ease), background-color 0.6s var(--ease);
   }
 }
 .pb-mp-missing {
@@ -268,96 +294,65 @@
   }
 }
 
-// ---------- Section navigation (sticky, scrolls horizontally) ----------
-.pb-mp-nav {
-  position: sticky;
-  top: 86px;
-  z-index: 5;
+// ---------- Two tabs: Basic Information / Partner Preferences (Water Drop pill bar, scrolls with the page) ----------
+.pb-mp-tabs {
+  justify-self: center;
+  width: min(100%, 560px);
   padding: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: var(--radius-pill);
-  background: rgba(250, 250, 250, 0.86);
+  background: rgba(250, 250, 250, 0.88);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  box-shadow: 0 8px 20px rgba(66, 71, 71, 0.08);
-  overflow: hidden;              // fades + chips stay inside the rounded bar
-  @media (min-width: 1024px) { border-radius: 22px; overflow: visible; }
+  box-shadow: inset 0 1px 0 #fff, 0 8px 20px rgba(66, 71, 71, 0.08);
+  @media (max-width: 767.98px) { width: 100%; }
 
-  &__track {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 24px;
-    scrollbar-width: none;
-    border-radius: inherit;
-    -webkit-overflow-scrolling: touch;
-    &::-webkit-scrollbar { display: none; }
-    > * { scroll-snap-align: center; }
-
-    // Edge fades only on a side that actually has more chips
-    --fade-l: 0px;
-    --fade-r: 0px;
-    &.has-more-left { --fade-l: 28px; }
-    &.has-more-right { --fade-r: 36px; }
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-
-    // Wide screens: every section visible at once, no scrolling
-    @media (min-width: 1024px) {
-      flex-wrap: wrap;
-      overflow: visible;
-      -webkit-mask-image: none;
-      mask-image: none;
-    }
-  }
+  &__track { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 
   &__item {
-    position: relative;
-    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    min-height: 40px;
-    padding: 0 14px;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
     color: var(--text-primary);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 700;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
-    i { color: var(--primary); }
-    &:hover { background: #fff; }
+    transition: background 0.22s var(--ease), color 0.22s, box-shadow 0.22s, transform 0.22s var(--ease);
+    i { flex: none; color: var(--primary); transition: color 0.22s; }
+    span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &:hover:not(.is-active) { background: #fff; box-shadow: 0 2px 8px rgba(66, 71, 71, 0.08); }
+    &:active { transform: scale(0.98); }
     &:focus-visible { outline: 3px solid var(--focus-color); outline-offset: -3px; }
     &.is-active {
       background: var(--primary-gradient);
       color: #fff;
-      box-shadow: inset 0 -2px 6px rgba(120, 20, 35, 0.2), 0 4px 10px rgba(189, 38, 60, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 6px rgba(120, 20, 35, 0.2), 0 6px 14px rgba(189, 38, 60, 0.25);
       i { color: #fff; }
     }
+    @media (max-width: 380px) { gap: 6px; padding: 0 8px; font-size: 0.78rem; }
+    @media (max-width: 330px) { font-size: 0.74rem; padding: 0 6px; }
   }
-
-  // Short labels on phones so more chips fit and none look cut mid-word
-  &__short { display: none; }
-  @media (max-width: 767.98px) {
-    top: 80px;
-    &__full { display: none; }
-    &__short { display: inline; }
-    &__item { gap: 6px; min-height: 38px; padding: 0 12px; font-size: 0.78rem; }
-  }
-
-  &__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--gold);
-    flex: none;
-  }
+  @media (prefers-reduced-motion: reduce) { &__item { transition: none; } }
 }
+
+// each tab panel keeps the page rhythm between its section cards; fades in when its tab is chosen
+.pb-mp-panel {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+  animation: pb-mp-panel-in 0.28s var(--ease) both;
+  &[hidden] { display: none; }
+}
+@keyframes pb-mp-panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pb-mp-panel { animation: none; } }
+.pb-mp-pref { min-width: 0; }
 
 // ---------- Sections ----------
 .pb-mp-sec {
@@ -592,7 +587,6 @@
 // Phones in landscape: the site header scrolls away there (nav-bar), so the section bar sticks
 // to the top of the screen instead of leaving an empty band where the header used to be.
 @media (orientation: landscape) and (max-height: 500px) {
-  .pb-mp-nav { top: 6px; }
   .pb-mp-sec { scroll-margin-top: 70px; }
 }
 

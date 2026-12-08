@@ -105,7 +105,7 @@
       <h2 id="as-photo" class="pb-as__title"><span><i class="fa-regular fa-image" aria-hidden="true"></i></span> Wedding photograph <span class="pb-req" aria-hidden="true">*</span></h2>
       <pb-file-drop [accept]="['image/*']" acceptLabel="image (JPG, PNG…)" label="Drag & drop your wedding photo here"
         icon="fa-solid fa-camera" [externalError]="showError('wedding_photo') ? 'Please add a wedding photograph.' : ''"
-        (fileChange)="onPhoto($event)"></pb-file-drop>
+        cropSlot="Wedding photo" (fileChange)="onPhoto($event)"></pb-file-drop>
     </section>
 
     <!-- publication -->

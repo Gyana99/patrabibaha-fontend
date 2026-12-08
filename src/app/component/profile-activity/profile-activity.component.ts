@@ -28,7 +28,6 @@ export class ProfileActivityComponent implements OnInit {
   }
   allData(id:any){
     this.ApiService.getAllCount({'user_id' : id}).subscribe((res:any)=>{
-     // console.log(res);
       if(res.status){
         this.BlockedProfile = res.BlockedProfile
         this.LikeProfile = res.LikeProfile

@@ -9,7 +9,6 @@ import { AuthService } from './auth.service';
 })
 export class AuthGuard implements CanActivate {
   constructor(private appservices: AppService, private _auth: AuthService, private _router: Router) {
-    //console.log("AuthGaurd Activated");
 
   }
   canActivate(

@@ -1,10 +1,11 @@
+import { pbLogger } from '../services/logger';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import * as moment from 'moment';
 import { BehaviorSubject, Observable, Subject, map, take, tap } from 'rxjs';
 import { AuthRespose } from '../appInterface/Auth-Respons';
 import { authCredential } from '../appModules/authCredential';
-const SecureStorage = require('secure-web-storage');
+import { SecureStorage } from '../utils/secure-web-storage';
 import * as CryptoJS from 'crypto-js';
 import { environment } from 'src/environments/environment';
 import { PlanService } from '../services/plan.service';
@@ -50,7 +51,6 @@ export class AuthService {
     private app: AppService,
     private crypto: CryptographyService
   ) {
-    // console.log("Calling Auth Services");
     this.httpOptions = {
       withCredentials: true,
       headers: new HttpHeaders({
@@ -100,7 +100,6 @@ export class AuthService {
   public getAuthStatus() {
     try {
       var loginiinfo = secureCryptoStorage.getItem('authInfo');
-      // console.log("getAuthStatus",loginiinfo);
       if (loginiinfo != null) {
         return loginiinfo
       } else {
@@ -124,9 +123,8 @@ export class AuthService {
         this.PlanService.fetchPlanInfo().subscribe((res: any) => {
           secureCryptoStorage.setItem("planInfo", res);
           this.PlanService.plan.next(res)
-        })
+        }, (e: any) => pbLogger.warn('Plan info not loaded', e?.status))
         this.ApiParameterScript.getprofile({ "userid": `${profile_id}` }).subscribe((res: any) => {
-          // console.log(res);
           secureCryptoStorage.setItem("authProfile", res);
         })
       }
@@ -134,23 +132,19 @@ export class AuthService {
 
   }
   public autoSignIn() {
-    // console.log("AutoSignIn Time", moment().format());
     var authInfo = this.getAuthStatus();
     if (!authInfo) {
-      //console.log("APP IS LOST AUTH MODE PLEASE LOGIN AGAIN...");
       this.ngxRolesService.addRole(Roles.GUEST_USER, [])
       return;
     }
     const currentDate = Math.floor(new Date().getTime() / 1000);
     // Convert the current date and time to a Unix timestamp in seconds
     if (authInfo.expiration_date > currentDate) {
-      //console.log("AUTO LOGIN SUCCESSFULL");
       this.ngxRolesService.addRole(Roles.LOGIN_USER, [])
       // this.ngxRolesService.addRole(Roles.MEMBERSHIP_USER,[])
       this.authentication(authInfo.profile_id, authInfo.profile_name, authInfo.profile_email, true, authInfo.role, authInfo._refreshkey, authInfo.expiration_date)
     } else {
       this.ngxRolesService.addRole(Roles.GUEST_USER, [])
-      // console.log("YOUR TOKEN EXPIRA");
       this.authCredential.next(null)
       localStorage.clear()
     }
@@ -158,11 +152,8 @@ export class AuthService {
   }
   public autoLogout(expiration_date: number) {
     const currentDate = Math.floor(new Date().getTime() / 1000);
-    // console.log("activating Auto Logout", expiration_date);
     var delay = (expiration_date - currentDate) * 1000;
-    // console.log("delay", delay);
 
-    // console.log("expiration_date", moment(expiration_date * 1000).format('llll'));
     this.deactiveAutoLogout = setTimeout(() => {
       this.logout()
     }, delay);
@@ -173,7 +164,6 @@ export class AuthService {
     location.reload()
     localStorage.clear();
     if (this.deactiveAutoLogout) {
-      // console.log("deactivating Auto Logout");
       clearTimeout(this.deactiveAutoLogout)
     }
 
@@ -182,7 +172,6 @@ export class AuthService {
     this.authCredential.next(null);
     localStorage.clear();
     if (this.deactiveAutoLogout) {
-      // console.log("deactivating Auto Logout");
       clearTimeout(this.deactiveAutoLogout)
     }
 
@@ -196,7 +185,6 @@ export class AuthService {
 
 
   public setupPermissionForViewProfile() {
-    // console.log("Calling setupPermissionForViewProfile");
 
     const simpleObservable = new Observable((observer) => {
       try {
@@ -210,14 +198,12 @@ export class AuthService {
               if (plan_expire_in_days >= 1 && current_active_plan['active_status']) {
 
                 this.ngxRolesService.addRole(Roles.MEMBERSHIP_USER, [])
-                // console.log(LOGIN_INFO);
                 let param = {
                   "projection": ['*'],
                   "whereConditions": { "user_id": LOGIN_INFO.profile_id }
                 }
                 this.ApiParameterScript.fetchdata('edited_plan_details', param).subscribe((edited_plan_details: any) => {
 
-                  // console.log("chiku", edited_plan_details);
                   if (edited_plan_details.success && edited_plan_details['data'].length > 0) {
                     const edited_plan_detailsRes = edited_plan_details['data'][0];
                     this.permissionsService.addPermission([Permission.PROFILE_PHOTO], (): boolean => {
@@ -267,7 +253,6 @@ export class AuthService {
 
 
       } catch (error) {
-        console.log({ "methodName": "AuthServices.setupPermissionForViewProfile", "error": error });
         observer.next(false);
         observer.complete();
       }
@@ -279,7 +264,6 @@ export class AuthService {
 
 
   public setupPermissionBaseOnUserProfile(user_id: string) {
-    // console.log("Calling setupPermissionBaseOnUserProfile For =>>>",user_id);
     const simpleObservable = new Observable((observer) => {
       try {
         var LOGIN_INFO = this.getAuthStatus();
@@ -288,7 +272,6 @@ export class AuthService {
           "whereConditions": { "profile_view_by_profile_id": LOGIN_INFO.profile_id, "viewed_profile_id": user_id }
         }
         this.ApiParameterScript.fetchdata('user_activities_for_view_profile', param).subscribe((res: any) => {
-          // console.log("user_activities_for_view_profile", res);
           // var grantPermission=false
           if (res.success && res['data'].length > 0) {
             //  this.permissionsService.
@@ -311,7 +294,6 @@ export class AuthService {
 
         })
       } catch (error) {
-        //  console.log({ "methodName": "setupPermissionBaseOnUserProfile", "error": error });
         observer.next(false);
         observer.complete();
       }

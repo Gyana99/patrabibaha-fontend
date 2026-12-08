@@ -15,6 +15,7 @@ export class UploadHoroscopeComponent {
     title: 'Upload Horoscope',
     lead: 'Share a clear photo of your horoscope (kundali) so families can review it. Our team checks every upload.',
     icon: 'fa-solid fa-moon',
+    next: { route: '/v1/upload_payment_slip', label: 'Next: Income Proof' },
     tips: [
       'Upload a photo or scan of the full horoscope page.',
       'Make sure the writing is sharp and the whole page is visible.',

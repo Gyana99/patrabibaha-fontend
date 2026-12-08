@@ -59,7 +59,7 @@ export class BannerComponent implements OnInit {
       }
     })
 
-    if(this.AppService['appConfig']['bannerImageList'] && this.AppService['appConfig']['bannerImageList'].length>0){
+    if(this.AppService['appConfig']?.['bannerImageList']?.length>0){
       this.AppService['appConfig']['bannerImageList'].forEach((e: any) => {
         this.bannerSlider.push({ "image_url": this.imageURL + "storage/banner/" + e.image })
       })
@@ -72,7 +72,6 @@ export class BannerComponent implements OnInit {
 
   // bulletSlider(index: any) {
 
-  //   console.log("index", index);
 
   //   const nextEl = document.querySelector("#next");
   //   const previousEl = document.querySelector("#previous");
@@ -81,7 +80,6 @@ export class BannerComponent implements OnInit {
   //   const totalImgs = sliderImgs?.length;
   //   var imgWidth: any;
   //   imgWidth = sliderEl.offsetWidth;
-  //   // console.log(sliderEl);
 
 
   //   const bullets = document.querySelectorAll(".bullet");
@@ -132,7 +130,6 @@ export class BannerComponent implements OnInit {
   //   const totalImgs = sliderImgs?.length;
   //   var imgWidth: any;
   //   imgWidth = sliderEl.offsetWidth;
-  //   // console.log(sliderEl);
   //   sliderEl.scrollLeft += imgWidth;
   //   //return to beginning
   //   const sliderFullWidth = sliderEl.scrollWidth;
@@ -156,7 +153,6 @@ export class BannerComponent implements OnInit {
   //   const totalImgs = sliderImgs?.length;
   //   var imgWidth: any;
   //   imgWidth = sliderEl.offsetWidth;
-  //   // console.log(sliderEl);
   //   // const imgWidth = sliderEl.offsetWidth;
   //   sliderEl.scrollLeft -= imgWidth;
 

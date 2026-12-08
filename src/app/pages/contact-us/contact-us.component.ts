@@ -48,13 +48,10 @@ export class ContactUsComponent implements OnInit {
     });
     this.ApiParameter.unsecuredFatchquary('contactus', { projection: ['*'] }).subscribe(
       (res: any) => {
-        // console.log(res['data'][0]);
 
         if (res.success) {
-          this.contactUsData = res['data'][0].contact_us_content;
-          console.log(this.contactUsData);
+          this.contactUsData = res['data']?.[0]?.contact_us_content;
 
-          // console.log(this.privacypalicy.patchValue(res['data'][0]));
         }
       }
     );

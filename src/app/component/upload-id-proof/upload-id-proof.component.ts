@@ -16,6 +16,7 @@ export class UploadIdProofComponent {
     lead: 'Upload a government-issued photo ID. It is only used by our team to verify your profile.',
     icon: 'fa-solid fa-shield-halved',
     sensitive: true,
+    next: { route: '/v1/upload-horoscope', label: 'Next: Horoscope' },
     tips: [
       'Use a valid government photo ID with your name clearly visible.',
       'You may cover all but the last 4 digits of your ID number.',

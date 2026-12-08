@@ -53,19 +53,13 @@ export class FooterComponent implements OnInit {
       whereConditions: { id: 1 },
     };
     this.ApiParameterScript.unsecuredFatchquary('social_media_links',fetchData,true,5 * 60 * 60 * 1000).subscribe((res:any)=>{
-      //console.log(res['data'][0].twitter_link);
 
       if(res.status){
-        this.Facebook  = res['data'][0].facebook_link;
-       // console.log(this.Facebook);
-        this.Twitter = res['data'][0].twitter_link;
-        //console.log(this.Twitter);
-        this.YouTube = res['data'][0].youtub_link;
-        //console.log(this.YouTube);
-        this.Instagram = res['data'][0].insta_id ;
-        //console.log(this.Instagram);
-        this.whatsappthis = res['data'][0].whatsapp_no;
-       // console.log(this.whatsappthis);
+        this.Facebook  = res['data']?.[0]?.facebook_link;
+        this.Twitter = res['data']?.[0]?.twitter_link;
+        this.YouTube = res['data']?.[0]?.youtub_link;
+        this.Instagram = res['data']?.[0]?.insta_id ;
+        this.whatsappthis = res['data']?.[0]?.whatsapp_no;
 
       }
 

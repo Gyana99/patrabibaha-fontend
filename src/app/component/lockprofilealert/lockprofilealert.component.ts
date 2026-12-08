@@ -28,7 +28,6 @@ export class LockprofilealertComponent implements OnInit {
       if (res.status && res['data'].length > 0 ) {
         this.admindata = res['data'][0];
       }
-      console.log(this.admindata);
 
     });
   }

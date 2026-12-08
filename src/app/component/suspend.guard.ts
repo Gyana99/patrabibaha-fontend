@@ -29,7 +29,6 @@ export class SuspendGuard implements CanActivate {
     private ApiService: ApiService,
     private ApiParameterScript: ApiParameterScript,
   ) {
-    //console.log("AuthGaurd Activated");
   }
   canActivate(
     route: ActivatedRouteSnapshot,
@@ -46,10 +45,8 @@ export class SuspendGuard implements CanActivate {
         let query = {
           id: userid,
         };
-        console.log(query);
         this.ApiService.suspended(query).subscribe((res: any) => {
           if (res.success) {
-            console.log(res.data.deleted);
             if (res.data.deleted == 0) {
               this._router.navigate(['v1/my-profile']);
               Swal.fire({

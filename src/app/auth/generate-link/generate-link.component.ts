@@ -41,16 +41,13 @@ export class GenerateLinkComponent implements OnInit {
   ngOnInit(): void {
 
     this.router.params.subscribe((url: any) => {
-      console.log(url);
 
       if (url.token && url.token != '') {
         this.url_token = url.token
         this.auth.validateResetlink(url.token).subscribe((validateRes: any) => {
-          console.log(validateRes);
 
           if (validateRes.success) {
             this.autorizationData = validateRes.encryptedAccessData
-            console.log(validateRes.encryptedAccessData);
             this.renderCaptcha()
           }
 
@@ -87,10 +84,8 @@ export class GenerateLinkComponent implements OnInit {
 
 
         if (this.changePasswordForm.value.password == this.changePasswordForm.value.confrim_password) {
-          console.log("this.", this.changePasswordForm);
           this.blockUI.start("Please Wait..")
           this.auth.resetPassword(this.changePasswordForm.value, this.url_token).subscribe((res: any) => {
-            console.log(res);
             this.blockUI.stop()
             if (res.success) {
               Swal.fire('Success', res.message, 'success').then((i: any) => {
@@ -106,7 +101,6 @@ export class GenerateLinkComponent implements OnInit {
             }
 
           }, (error: any) => {
-            console.log(error);
             
             this.blockUI.stop()
             this.alert.error( error['error'].message, 'Error')

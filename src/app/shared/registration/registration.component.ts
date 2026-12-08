@@ -86,7 +86,6 @@ export class RegistrationComponent implements OnInit {
 
     ]
 
-    console.log("get",getactiveForm);
     
     activeFormArrayList.forEach((e1: any) => {
       if (e1.active && e1.name !== 'form1') {
@@ -108,7 +107,6 @@ export class RegistrationComponent implements OnInit {
 
   continue() {
 
-    console.log("Form 1", this.form1.value);
     var form1 = document.querySelector('.form1');
     form1?.classList.remove('active-step')
     this.activeFormTab('form2')
@@ -133,7 +131,6 @@ export class RegistrationComponent implements OnInit {
 
 
     }
-    console.log("Formdata", apiData);
 
     this.registerServices.setupuserAuthAccount(apiData).subscribe(
       (res: any) => {
@@ -178,12 +175,10 @@ export class RegistrationComponent implements OnInit {
 
 
         }
-        console.log(res);
 
       }, (err: any) => {
         this.blockUI.stop()
         this.alert.error(err.message, 'OPS!')
-        console.log(err);
 
       })
 
@@ -191,13 +186,11 @@ export class RegistrationComponent implements OnInit {
 
   setProfile() {
 
-    // console.log("Form 1", this.form1.value);
     // var form1 = document.querySelector('.form2');
     // form1?.classList.remove('active-step')
     // this.activeFormTab('form3')
 
     var dob = `${this.form2.value.year}-${this.form2.value.month}-${this.form2.value.day}`
-    console.log(dob);
 
 
     const inputDate = new Date(dob);

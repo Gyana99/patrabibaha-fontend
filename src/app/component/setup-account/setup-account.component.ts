@@ -24,6 +24,7 @@ import { Router } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ImageCroperComponent } from 'src/app/shared/image-croper/image-croper.component';
+import { ImageCropService } from 'src/app/shared/image-crop/image-crop.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ImageCroppedEvent, ImageTransform, LoadedImage } from 'ngx-image-cropper';
 import { Subscription, timeout } from 'rxjs';
@@ -34,6 +35,7 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 import { MatStep, MatStepper } from '@angular/material/stepper';
 import { ValidationAlertComponent } from 'src/app/shared/validation-alert/validation-alert.component';
 import { ToastrService } from 'ngx-toastr';
+import { pbLogger } from 'src/app/services/logger';
 @Component({
   selector: 'app-setup-account',
   templateUrl: './setup-account.component.html',
@@ -542,7 +544,8 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     private modalService: NgbModal,
     private http: HttpClient,
     private sanitizer: DomSanitizer,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private imageCrop: ImageCropService
   ) {
     // this.loadingStaticDropDownData();
 
@@ -698,7 +701,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         userid: this.appservices.authStatus.profile_id,
       }).subscribe((userInfo: any) => {
         if (userInfo.success) {
-          console.log('%c =====USER INFO FOUND=====', 'color: green');
           // this.stepper.selectedIndex = 1
           const {
             user_profile_status,
@@ -727,7 +729,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
                   userInfo['user_profile_images'].length > 0))
                 ? true
                 : false;
-            console.log('Hii');
 
             if (!activeProcess && !i['isCompleted']) {
               this.$activeProcess.next(this.all_process_step[index]);
@@ -737,8 +738,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
 
             // if(i.isCompleted)this.stepper.steps()
           });
-          console.log('pro', activeProcess);
-          console.log(this.all_process_step);
 
           this.userAllData = userInfo;
           this.syncVerifyScreenClass();
@@ -750,7 +749,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
           // this.getSubcaste(user_religion.user_caste);
           this.setValue(userInfo);
         } else {
-          console.log('%c NO USER INFO FOUND', 'color: red');
         }
       });
 
@@ -761,8 +759,8 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
       this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
         (res: any) => {
           if (res.status) {
-            this.phonenumber = res['data'][0].phone_no;
-            this.whatsappnumber = res['data'][0].whatsapp_no;
+            this.phonenumber = res['data']?.[0]?.phone_no;
+            this.whatsappnumber = res['data']?.[0]?.whatsapp_no;
           }
         }
       );
@@ -775,9 +773,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     }
     this.skipStepProcess = setInterval(() => {
       if (this.stepper) {
-        // console.log('%c ===SKIP THE COMPLETED STEP===', 'color:red');
-        // console.log(this.stepper);
-        // console.log(stepIndex);
         const currentIndex = this.stepper.selectedIndex;
         const stepsToSkip = stepIndex - currentIndex;
 
@@ -796,7 +791,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
       left: 0,
       behavior: 'smooth',
     });
-    console.log('====ONSTEPCHANGE===', event);
     this.active_taitel =
       this.all_process_step[event.selectedIndex]['active_title'];
 
@@ -1134,8 +1128,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   mapAndSort(data: any[], key: string, additionalKey?: string) {
-    // console.log("Key", key);
-    // console.log("Data", data);
     return data
       .filter((obj) => obj.status == 1)
       .map((obj) =>
@@ -1241,7 +1233,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   getSubcaste(caste: any) {
-    console.log('get Subcaste', caste);
 
     this.ApiParameterScript.fetchdata('sub_cast', {
       projection: ['*'],
@@ -1262,7 +1253,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   getstatefilter(country_name: any) {
-    console.log('getstatefilter', country_name);
     if (_.isArray(country_name)) {
       this.blockUI.start('State is Loading...s');
       let query = `SELECT * FROM state WHERE status=1 AND country_name IN (${
@@ -1300,7 +1290,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         true,
         5 * 60 * 60 * 1000
       ).subscribe((res: any) => {
-        console.log(res);
 
         if (res.success && res['data'].length > 0) {
           this.blockUI.stop();
@@ -1311,7 +1300,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
             a.name.localeCompare(b.name)
           );
 
-          //console.log(this.stateOption);
         } else {
           this.blockUI.stop();
           this.stateOption = [];
@@ -1354,7 +1342,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         true,
         5 * 60 * 60 * 1000
       ).subscribe((res: any) => {
-        // console.log(res);
 
         if (res.success && res['data'].length > 0) {
           this.stateOption1 = res['data'].map((obj: any) => {
@@ -1364,7 +1351,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
             a.name.localeCompare(b.name)
           );
 
-          //console.log(this.stateOption);
         } else {
           this.stateOption1 = [];
           // this.partnerPreferenceForm.controls.user_state.reset();
@@ -1551,16 +1537,26 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         return;
       }
 
-      // If both type and size are valid
+      // If both type and size are valid: crop in the Crop & Save popup (cancel keeps the current choice)
       this.photoError = '';
-      this.resetCrop();
-      this.cropReady = false;
-      this.croppedImage = '';
-      this.crop_imgae = '';
-      console.log(event);
-      this.imageChangedEvent = event;
-      this.fileSelected = true;
+      event.target.value = ''; // picking the same photo again still works
+      this.cropPhoto(file);
     }
+  }
+
+  /** The photo as picked, so "Crop & Scroll" re-crops from full quality. */
+  private photoSource: File | null = null;
+
+  /** Opens the crop popup; the cropped JPEG becomes the photo that Save & Next uploads. */
+  async cropPhoto(file: File | null = this.photoSource) {
+    if (!file) return;
+    const result = await this.imageCrop.open(file, { slot: 'Profile photo' });
+    if (!result) return;
+    this.photoSource = file;
+    this.croppedImage = result.dataUrl;
+    this.crop_imgae = result.file;
+    this.cropReady = true;
+    this.fileSelected = true;
   }
 
   remove() {
@@ -1570,7 +1566,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     this.croppedImage = this.sanitizer.bypassSecurityTrustUrl(
       event.objectUrl ? event.objectUrl : ''
     );
-    console.log(event.blob);
     this.crop_imgae = event.blob;
     // event.blob can be used to upload the cropped image
   }
@@ -1623,7 +1618,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   goToPrevioudStep() {
-    //console.log('Active State', this.stepper.selectedIndex);
     try {
       this.active_taitel =
         this.all_process_step[this.stepper.selectedIndex - 1]['active_title'];
@@ -1641,7 +1635,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
       }, 200);
       // window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      console.log('%c ===ERROR IN goToPrevioudStep ===', 'color:red', error);
     }
   }
 
@@ -1736,14 +1729,12 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   saving = false;
 
   saveAndNext() {
-    // console.log('===CLICK SAVE AND NEXT BUTTON===');
     if (this.saving) return;
     const index = this.stepper.selectedIndex;
     const currentstep: any = this.stepper.selected;
     const currentForm: FormGroup = currentstep['stepControl'];
     const currentProcess = this.all_process_step[this.stepper.selectedIndex];
     if (!['user_profile_images'].includes(currentProcess.id)) {
-      //console.log("currect",currentstep);
       if (currentForm.valid) {
         let mode =
           currentstep &&
@@ -1787,11 +1778,8 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   handelerServices(process: any, currentForm: FormGroup, MODE: string) {
-    console.log('hi', this.MODE);
 
-    console.log('%c===MODE===', MODE);
 
-    console.log('%c===handelerServices===', 'color:red', process);
     const simpleObservable = new Observable((observer) => {
       var db = process && process.id ? process.id : '';
       var finalData: any = {
@@ -1809,7 +1797,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         whereConditions = { user_id: this.appservices.authStatus.profile_id };
         db = process.db;
       }
-      console.log('FinalData', finalData);
       var apiName: 'savedata' | 'updatedata' =
         MODE == 'SAVE' ? 'savedata' : 'updatedata';
 
@@ -1820,7 +1807,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
 
       if (db != '') {
         this.ApiParameterScript[apiName](db, apiData).subscribe((res: any) => {
-          console.log(res);
 
           if (res.success || res['message'] == 'No Data Updated') {
             this.blockUI.stop();
@@ -1905,7 +1891,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         (error: any) => {
           this.blockUI.stop();
           Swal.fire('Error occurred during file upload', '', 'error');
-          console.error('Error occurred during file upload:', error);
+          pbLogger.error('Profile photo upload failed', error);
         }
       );
     } else {

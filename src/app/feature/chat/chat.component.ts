@@ -31,7 +31,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   loading = true;
   loadError = false;
   activeId: string | null = null;
-  summaries: Record<string, ChatSummary> = {};
+  summaries: Partial<Record<string, ChatSummary>> = {};
   readonly storageUrl = 'https://choicemarriage.com/storage/'; // same base the list always used
 
   private subs = new Subscription();
@@ -156,7 +156,7 @@ INNER JOIN (
   }
 
   get totalUnread(): number {
-    return Object.values(this.summaries).reduce((n, s) => n + (s.unread || 0), 0);
+    return Object.values(this.summaries).reduce((n, s) => n + (s?.unread || 0), 0);
   }
 
   /** "14:05" today, "Yesterday", weekday within a week, else "3 Nov". */
@@ -186,7 +186,7 @@ INNER JOIN (
     const m = url.split('?')[0].match(/^\/chat\/([^/]+)/);
     this.activeId = m ? decodeURIComponent(m[1]) : null;
     if (this.activeId && this.summaries[this.activeId]) {
-      this.summaries = { ...this.summaries, [this.activeId]: { ...this.summaries[this.activeId], unread: 0 } };
+      this.summaries = { ...this.summaries, [this.activeId]: { ...(this.summaries[this.activeId] as ChatSummary), unread: 0 } };
     }
     setTimeout(() => this.measureOffset());
   }

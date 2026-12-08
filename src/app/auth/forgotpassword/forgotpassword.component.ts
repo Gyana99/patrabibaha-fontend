@@ -32,7 +32,7 @@ export class ForgotpasswordComponent implements OnInit {
   submitForm() {
     // Logic to generate reset link using the provided email
     const resetLink = `https://yourwebsite.com/reset-password?email=${this.email}`;
-    console.log(resetLink); // Just for demonstration, you'll redirect user to this link
+ // Just for demonstration, you'll redirect user to this link
     // Redirect user to resetLink
   }
   renderCaptcha(): void {
@@ -57,10 +57,8 @@ export class ForgotpasswordComponent implements OnInit {
     if (this.generateResetLinkForm.valid) {
       if (this.generateResetLinkForm.value.capcha == this.capcha) {
 
-        console.log("this.",this.generateResetLinkForm);
         this.blockUI.start("Please Wait..")
         this.auth.generateResetlink(this.generateResetLinkForm.value).subscribe((res:any)=>{
-          console.log(res);
           this.blockUI.stop()
           if(res.success){
             Swal.fire('Success',res.message,'success').then((i:any)=>{

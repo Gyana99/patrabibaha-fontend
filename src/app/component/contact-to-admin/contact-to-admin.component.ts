@@ -73,7 +73,6 @@ export class ContactToAdminComponent implements OnInit {
         }
       );
     }
-    // console.log('Query submitted:', this.query);
   }
 
   fatchData(){
@@ -90,7 +89,7 @@ export class ContactToAdminComponent implements OnInit {
       projection: ['admin_message'],whereConditions: { id: data },
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        alert(res['data'][0].admin_message);
+        Swal.fire({ title: 'Message from Patarabibaha', text: String(res['data'][0].admin_message ?? ''), icon: 'info' });
       }
     })
 

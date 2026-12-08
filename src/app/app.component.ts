@@ -29,12 +29,10 @@ export class AppComponent {
     // this._auth.autoSignIn();
 
     // this._auth.authCredential.subscribe((authInfo: any) => {
-    //   // console.log(authInfo);
      
     //   if (authInfo) {
        
     //     // this.ApiParameterScript.getprofile({"userid":authInfo.profile_id}).subscribe((profile_info:any)=>{
-    //     //   // console.log(profile_info);
 
     //     //   if(profile_info.user_profile_status=='Not Completed'){
     //     //     // const modalRef= this._modalService.open(CustomAlertComponent)

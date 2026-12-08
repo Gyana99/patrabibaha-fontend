@@ -12,14 +12,11 @@ export class PrivacyPolicyComponent implements OnInit {
 
   ngOnInit(): void {
     this.ApiParameter.unsecuredFatchquary('privacy_policy', { "projection": ["*"] }).subscribe((res: any) => {
-      // console.log(res['data'][0]);
 
        if (res.success) {
 
-         this.privacy_policy_context = res['data'][0].privacy_policy_content;
-         //console.log(this.privacypalicy);
+         this.privacy_policy_context = res['data']?.[0]?.privacy_policy_content;
 
-        // console.log(this.privacypalicy.patchValue(res['data'][0]));
 
        }
      })
