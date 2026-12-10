@@ -1810,11 +1810,14 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
 
           if (res.success || res['message'] == 'No Data Updated') {
             this.blockUI.stop();
+            // Nothing changed: no popup, just continue to the next step.
+            if (res['message'] == 'No Data Updated') {
+              observer.next(true);
+              observer.complete();
+              return;
+            }
             var message =
               '<h2>Congratulation</h2><div class="pyro"><div class="before"></div><div class="after"></div></div>';
-            if (res['message'] == 'No Data Updated') {
-              message = "<h2>It'S Ok </h2>";
-            }
 
             Swal.fire({
               title: `<strong style='color:#5c54a0; font-size:30px;'>${res.message}</strong>`,
