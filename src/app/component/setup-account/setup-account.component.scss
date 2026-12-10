@@ -593,6 +593,77 @@ app-setup-account {
   .small-radio { display: flex !important; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 16px; }
   .mat-radio-button ~ .mat-radio-button { margin-left: 0; }
   .mat-radio-label { min-height: 40px; }
+
+  // ---- Horoscope / Mangalik: one row, Yes/No as water-drop pills ----
+  .pb-drop-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(12px, 3vw, 28px);
+    margin-bottom: 8px;
+  }
+  .pb-drop-field { min-width: 0; }
+  // small phones: one field per line, Yes/No stay side by side
+  @media (max-width: 479.98px) {
+    .pb-drop-row { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .pb-drop-radio {
+    flex-wrap: nowrap;
+    gap: 10px;
+
+    .mat-radio-button { flex: 1 1 0; min-width: 0; max-width: 130px; }
+    .mat-radio-label {
+      position: relative;
+      justify-content: center;
+      gap: 8px;
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius-pill);
+      // glossy drop: white highlight top-left over a soft blush body
+      background:
+        radial-gradient(circle at 26% 22%, #fff 0 10%, rgba(255, 255, 255, 0) 34%),
+        linear-gradient(145deg, rgba(251, 238, 240, 0.95), rgba(247, 210, 217, 0.7));
+      box-shadow: inset 0 -2px 5px rgba(189, 38, 60, 0.1), 0 3px 8px rgba(189, 38, 60, 0.1);
+      color: var(--primary-dark);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s, background 0.18s, color 0.18s;
+    }
+    .mat-radio-label-content { padding: 0 !important; }
+    // the small circle becomes a tiny drop inside the pill
+    .mat-radio-container { width: 16px; height: 16px; }
+    .mat-radio-outer-circle,
+    .mat-radio-inner-circle { width: 16px; height: 16px; }
+    .mat-radio-outer-circle { border-width: 2px; border-color: rgba(189, 38, 60, 0.45); background: rgba(255, 255, 255, 0.7); }
+    .mat-radio-ripple { display: none; }
+
+    .mat-radio-button:not(.mat-radio-checked) .mat-radio-label:hover {
+      transform: translateY(-1px);
+      box-shadow: inset 0 -2px 5px rgba(189, 38, 60, 0.12), 0 6px 14px rgba(189, 38, 60, 0.14);
+    }
+
+    .mat-radio-checked .mat-radio-label {
+      border-color: rgba(255, 255, 255, 0.35);
+      background:
+        radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.55) 0 9%, rgba(255, 255, 255, 0) 30%),
+        var(--primary-gradient);
+      box-shadow: inset 0 -3px 8px rgba(120, 20, 35, 0.22), 0 8px 18px rgba(189, 38, 60, 0.25);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .mat-radio-checked .mat-radio-outer-circle { border-color: #fff !important; background: rgba(255, 255, 255, 0.2); }
+    .mat-radio-checked .mat-radio-inner-circle { background-color: #fff !important; }
+
+    .mat-radio-button.cdk-keyboard-focused .mat-radio-label { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pb-drop-radio .mat-radio-label { transition: none; transform: none !important; }
+  }
 }
 
 // Grouped Country / State / City pickers
