@@ -835,14 +835,8 @@ body.pb-verify-screen {
     radial-gradient(700px 480px at -10% 40%, rgba(214, 56, 75, 0.07), transparent 70%),
     linear-gradient(180deg, #f8f6f6, #f1f0f0) fixed;
 
-  // Phones/tablets: the sidebar (normally hidden < 1024px) appears BELOW the verification card.
-  // My Activity is desktop-only (.pb-desktop-only), so only the membership card shows here,
-  // full width and without the gap it normally keeps below My Activity.
-  @media (max-width: 1023.98px) {
-    .pb-dash .pb-dash__main { order: 1; }
-    .pb-dash .pb-dash__side { display: block; order: 2; position: static; }
-    .pb-dash .pb-dash__side .pb-pack.pb-card { margin-top: 0; }
-  }
+  // Phones/tablets: My Activity and My Membership are both desktop-only (.pb-desktop-only),
+  // so the sidebar stays hidden below 1024px, as on every other page.
 
   // ---- Shared glass surface for both sidebar cards ----
   .pb-dash .pb-side.pb-card,
