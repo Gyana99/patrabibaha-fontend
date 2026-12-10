@@ -160,7 +160,18 @@
   </div>
 
   <div *ngIf="!searching && !searchError && total" class="pb-as__list">
-    <pb-member-card *ngFor="let r of results; trackBy: trackById" [memberId]="r.user_id" [summary]="r"></pb-member-card>
+    <pb-member-card *ngFor="let r of results; trackBy: trackById" [memberId]="r.user_id" [summary]="r">
+      <ng-container pbCardActions>
+        <button type="button" class="pb-btn pb-btn--secondary" (click)="chat(r.user_id)"
+          [attr.aria-label]="'Chat with ' + r.user_id">
+          <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Chat
+        </button>
+        <a class="pb-btn pb-btn--primary" [routerLink]="'/v1/member-profile/' + r.user_id"
+          [attr.aria-label]="'View profile ' + r.user_id">
+          <i class="fa-regular fa-eye" aria-hidden="true"></i> View
+        </a>
+      </ng-container>
+    </pb-member-card>
   </div>
 
   <nav *ngIf="!searching && !searchError && pages > 1" class="pb-as__pager" aria-label="Search result pages">
