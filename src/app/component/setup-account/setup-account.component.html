@@ -356,33 +356,44 @@
             <div>
               <!-- <h2>Horoscope</h2> -->
 
-              <!-- Horoscope + Mangalik on one line, Yes/No as water-drop pills -->
+              <!-- Horoscope + Mangalik: native radios (same form controls, values 'Yes' / 'No')
+                   drawn as glass checkbox-style options (one choice per field). Side by side from 576px, stacked on phones. -->
               <div class="pb-drop-row">
-              <div class="pb-drop-field">
-                <span class="form-label fs-12 fw-medium d-block" id="lbl-horoscope">Horoscope</span>
-                <mat-radio-group aria-labelledby="lbl-horoscope" formControlName="user_horoscope"
-                  class="small-radio pb-drop-radio d-block">
-                  <mat-radio-button checked value="Yes">Yes</mat-radio-button>
-                  <mat-radio-button value="No">No</mat-radio-button>
-                </mat-radio-group>
-                <div class="pb-error" role="alert"
-                  *ngIf="horoscopeForm.controls['user_horoscope']?.invalid && horoscopeForm.controls['user_horoscope']?.touched">
-                  Please choose Yes or No.
-                </div>
+                <fieldset class="pb-drop-field"
+                  [class.is-invalid]="horoscopeForm.controls['user_horoscope'].invalid && horoscopeForm.controls['user_horoscope'].touched">
+                  <legend class="form-label fs-12 fw-medium">Horoscope</legend>
+                  <div class="pb-drop-opts">
+                    <label class="pb-drop" *ngFor="let opt of ['Yes', 'No']">
+                      <input type="radio" class="pb-drop__input" formControlName="user_horoscope" [value]="opt" />
+                      <span class="pb-drop__box" aria-hidden="true">
+                        <svg class="pb-drop__check" viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-6.5" /></svg>
+                      </span>
+                      <span class="pb-drop__text">{{ opt }}</span>
+                    </label>
+                  </div>
+                  <div class="pb-error" role="alert"
+                    *ngIf="horoscopeForm.controls['user_horoscope']?.invalid && horoscopeForm.controls['user_horoscope']?.touched">
+                    Please choose Yes or No.
+                  </div>
+                </fieldset>
 
-              </div>
-              <div class="pb-drop-field">
-                <span class="form-label fs-12 fw-medium d-block" id="lbl-mangalik">Mangalik</span>
-                <mat-radio-group aria-labelledby="lbl-mangalik" formControlName="user_mangalik"
-                  class="small-radio pb-drop-radio d-block">
-                  <mat-radio-button value="Yes">Yes</mat-radio-button>
-                  <mat-radio-button checked value="No">No</mat-radio-button>
-                </mat-radio-group>
-                <div class="pb-error" role="alert"
-                  *ngIf="horoscopeForm.controls['user_mangalik']?.invalid && horoscopeForm.controls['user_mangalik']?.touched">
-                  Please choose Yes or No.
-                </div>
-              </div>
+                <fieldset class="pb-drop-field"
+                  [class.is-invalid]="horoscopeForm.controls['user_mangalik'].invalid && horoscopeForm.controls['user_mangalik'].touched">
+                  <legend class="form-label fs-12 fw-medium">Mangalik</legend>
+                  <div class="pb-drop-opts">
+                    <label class="pb-drop" *ngFor="let opt of ['Yes', 'No']">
+                      <input type="radio" class="pb-drop__input" formControlName="user_mangalik" [value]="opt" />
+                      <span class="pb-drop__box" aria-hidden="true">
+                        <svg class="pb-drop__check" viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-6.5" /></svg>
+                      </span>
+                      <span class="pb-drop__text">{{ opt }}</span>
+                    </label>
+                  </div>
+                  <div class="pb-error" role="alert"
+                    *ngIf="horoscopeForm.controls['user_mangalik']?.invalid && horoscopeForm.controls['user_mangalik']?.touched">
+                    Please choose Yes or No.
+                  </div>
+                </fieldset>
               </div>
               <div class="row">
                 <div class="col-12 col-md-12 mb-3">
