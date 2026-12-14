@@ -25,7 +25,9 @@
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
   // no padding transition: animating the sticky header's padding re-laid out the page on every frame while scrolling
 
-  &.is-scrolled { padding-top: 6px; padding-bottom: 6px; }
+  // compact header, but the 8px it loses is given back as margin: the page below must not move,
+  // or the scroll position shifts back over the threshold and the header shakes while scrolling up
+  &.is-scrolled { padding-top: 6px; padding-bottom: 6px; margin-bottom: 8px; }
   &.is-scrolled .pb-header__inner { box-shadow: 0 10px 26px rgba(66, 71, 71, 0.1), -4px -4px 10px #fff; }
 
   // phones in landscape (short screens): the header scrolls away with the page, so content is not

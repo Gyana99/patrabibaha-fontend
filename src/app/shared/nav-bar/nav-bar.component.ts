@@ -66,7 +66,9 @@ export class NavBarComponent implements OnInit, OnDestroy {
       let frame = 0;
       const check = () => {
         frame = 0;
-        const scrolled = window.scrollY > 8;
+        // dead zone (on past 16px, off below 4px) so small scroll jitter near the top can't flip it
+        const y = window.scrollY;
+        const scrolled = this.isScrolled ? y > 4 : y > 16;
         if (scrolled !== this.isScrolled) this.zone.run(() => (this.isScrolled = scrolled));
       };
       const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };

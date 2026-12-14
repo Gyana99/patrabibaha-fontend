@@ -18,7 +18,8 @@ export class AuthViewComponent implements OnInit, OnDestroy {
   showTabs = true;
   isRegister = false;
   private subs = new Subscription();
-  private redirecting = false;
+  /** true from sign-in until the member area opens: the page shows only a loader */
+  redirecting = false;
 
   constructor(
     private router: Router,

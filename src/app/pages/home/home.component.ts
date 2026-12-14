@@ -45,6 +45,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   @BlockUI() blockUI: NgBlockUI;
 
   isLogin: boolean = false;
+  /** true from sign-in until the member area opens: the page shows only a loader */
+  redirecting = false;
   authInfo: any;
   applik: any;
   homepagecontent: any;
@@ -258,10 +260,13 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         this.authInfo = this.auth.getAuthStatus()
           ? this.auth.getAuthStatus()
           : res;
-        if (this.isLogin) {
+        if (this.isLogin && !this.redirecting) {
+          // Show only the full-screen loader from now until the member area opens.
+          this.redirecting = true;
           // wait for the stored profile, otherwise the member-area guard
           // wrongly sends every member to /v1/setup/profile
-          waitForAuthProfile(this.app).then(() => this.router.navigateByUrl('/v1/search_match'));
+          const target = this.redirectUrl && this.redirectUrl !== '/' ? this.redirectUrl : '/v1/search_match';
+          waitForAuthProfile(this.app).then(() => this.router.navigateByUrl(target));
         }
       }
     });

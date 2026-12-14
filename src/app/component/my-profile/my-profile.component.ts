@@ -16,6 +16,7 @@ import { computeProfileCompletion, completionColor, CompletionItem } from 'src/a
 import Swal from 'sweetalert2';
 import { ImageCropService } from 'src/app/shared/image-crop/image-crop.service';
 import { ProfilePhotoUploadService } from 'src/app/shared/image-crop/profile-photo-upload.service';
+import { PHOTO_LIMIT } from '../upload-photo/upload-photo.component';
 
 @Component({
   selector: 'app-my-profile',
@@ -2171,6 +2172,20 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   /** Camera icon / "Upload Photo": open the device's file picker. */
   openPhotoUpload() {
     if (this.photoBusy) return;
+    // same 7-photo limit as Manage Photos: tell the member instead of opening the picker
+    if (Math.max(this.photoCount, this.selecteduploadedFiles.length) >= PHOTO_LIMIT) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Photo limit reached',
+        text: `You can have up to ${PHOTO_LIMIT} photos. Delete a photo to add a new one.`,
+        showCancelButton: true,
+        confirmButtonText: 'Manage Photos',
+        cancelButtonText: 'OK',
+      }).then((r) => {
+        if (r.isConfirmed) this.router.navigateByUrl('/v1/upload_photo');
+      });
+      return;
+    }
     this.photoPicker?.nativeElement.click();
   }
 
