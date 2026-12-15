@@ -16,7 +16,7 @@ export class AppInitializationServiceService {
   getAppConfiguration() {
     this.blockUI.start('Please Wait This App Is Getting Ready For You...');
     const simpleObservable = new Observable((observer) => {
-      this.api.dynamicGetApi('setting',{cacheEnable:true,cacheTTL:10 * 60 *60* 1000}).subscribe(
+      this.api.dynamicGetApi('setting',{cacheEnable:true,cacheTTL: 60 * 1000}).subscribe(
       // this.http.get(this.app.getApipath() + 'setting').subscribe(
         (config: any) => {
           this.blockUI.stop();

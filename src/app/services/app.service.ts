@@ -50,6 +50,21 @@ export class AppService {
     return environment.filePath;
   }
 
+  /** Bundled brand mark, shown when no logo is published or its file cannot be loaded. */
+  readonly fallbackLogo = 'assets/img/brand/patarabibaha-logo.png';
+
+  /** Logo published in the admin panel (Logo page), or the bundled brand mark. */
+  getLogoUrl(): string {
+    const image = this.appConfig?.logoList?.image;
+    return image ? this.getFilePath() + 'logo_image/' + image : this.fallbackLogo;
+  }
+
+  /** (error) handler for logo images. */
+  useFallbackLogo(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (!img.src.endsWith(this.fallbackLogo)) img.src = this.fallbackLogo;
+  }
+
 
   set setAuthorizationTokenKey(token: string) {
     this._authorizationTokenKey = token

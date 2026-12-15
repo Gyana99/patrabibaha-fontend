@@ -2,7 +2,7 @@
   <div class="pb-footer__inner">
     <div class="pb-footer__brand">
       <a class="pb-footer__logo" routerLink="/" aria-label="Patarabibaha home">
-        <span><img src="assets/img/brand/patarabibaha-logo.png" alt="" width="44" height="44" loading="lazy" /></span>
+        <span><img [src]="logoSrc" (error)="onLogoError($event)" alt="" width="44" height="44" loading="lazy" /></span>
         <strong>Patarabibaha</strong>
       </a>
       <p>

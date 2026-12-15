@@ -626,6 +626,7 @@
             <label class="form-label" for="mp-like">Hobbies &amp; interests <span class="pb-req">*</span></label>
             <select id="mp-like" class="form-control" formControlName="user_like">
               <option value="" hidden>Select</option>
+              <option *ngIf="unlistedLike" [value]="unlistedLike">{{ unlistedLike }}</option>
               <ng-container *ngFor="let o of likeOption"><option *ngIf="o" [value]="o.name">{{ o.name }}</option></ng-container>
             </select>
             <div class="pb-error" role="alert" *ngIf="err(habitHobbiesForm, 'user_like')">Hobbies &amp; interests are required.</div>

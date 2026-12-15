@@ -90,7 +90,7 @@ export class PbNativeSelectDirective implements OnInit, DoCheck, OnDestroy {
     // *ngFor-rendered options and interpolated labels arrive/changes after init.
     this.zone.runOutsideAngular(() => {
       this.observer = new MutationObserver(() => this.zone.run(() => { this.syncOptions(); this.syncState(true); }));
-      this.observer.observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'label'] });
+      this.observer.observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'label', 'placeholder'] });
     });
   }
 

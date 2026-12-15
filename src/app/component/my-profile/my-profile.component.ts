@@ -656,6 +656,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
         this.permanetadress = this.locationDetailsForm.value.user_Permanent_Address;
         this.userFamilyDetailsForm.patchValue(res['user_family']);
         this.habitHobbiesForm.patchValue(res['user_diet_hobbies']);
+        this.savedLike = res['user_diet_hobbies']?.user_like || '';
         this.physicalDeatilsForm.patchValue(res['user_physical_details']);
         this.horoscopeForm.patchValue(res['user_horoscope_deatils']);
 
@@ -1259,6 +1260,12 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     } else {
       Swal.fire('Warning', 'Please Fill All Input Fields', 'warning');
     }
+  }
+
+  private savedLike = '';
+  /** Saved hobby text that is not in the admin list (older free-text profiles), so the dropdown can still show it. */
+  get unlistedLike(): string {
+    return this.savedLike && !this.likeOption.some((o: any) => o?.name === this.savedLike) ? this.savedLike : '';
   }
 
   diethobbiesForm() {

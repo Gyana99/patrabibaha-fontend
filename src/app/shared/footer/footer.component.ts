@@ -26,6 +26,7 @@ export class FooterComponent implements OnInit {
   sidebarVisible: boolean = false
   test: Date = new Date();
   socialMediaLink: any;
+  logoSrc = '';
   constructor(
     private router: Router,
     private auth: AuthService,
@@ -33,7 +34,12 @@ export class FooterComponent implements OnInit {
     private ApiParameterScript: ApiParameterScript
   ) { }
 
+  onLogoError(event: Event) {
+    this.app.useFallbackLogo(event);
+  }
+
   ngOnInit() {
+    this.logoSrc = this.app.getLogoUrl();
     this.socialMediaLink = this.app['appConfig'] ? this.app['appConfig']['socialMediaList'] : {}
     this.screenWidth = window.innerWidth;
     this.auth.authCredential.subscribe((res: any) => {

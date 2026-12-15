@@ -126,11 +126,33 @@ export class AuthService {
         }, (e: any) => pbLogger.warn('Plan info not loaded', e?.status))
         this.ApiParameterScript.getprofile({ "userid": `${profile_id}` }).subscribe((res: any) => {
           secureCryptoStorage.setItem("authProfile", res);
-        })
+        }, (e: any) => pbLogger.warn('Profile not loaded', e?.status))
       }
     })
 
   }
+  /**
+   * Stores a freshly read profile. CheckProfileStatusGuard decides from this copy, so without it a
+   * member approved while signed in stayed locked out of the member pages until a page refresh.
+   */
+  public updateStoredProfile(profile: any) {
+    if (!profile?.success) return;
+    const approved = (p: any) => p?.user_profile_status === 'Completed' && p?.user_info?.user_status === 'Approved';
+    const justApproved = approved(profile) && !approved(this.app.authProfile);
+    secureCryptoStorage.setItem('authProfile', profile);
+    if (justApproved) {
+      // Approval also activates the member's plan: drop the cached plan and re-read it.
+      this.PlanService.refreshPlanInfo().subscribe({
+        next: (plan: any) => {
+          secureCryptoStorage.setItem('planInfo', plan);
+          this.PlanService.plan.next(plan);
+          this.setupPermissionForViewProfile().subscribe();
+        },
+        error: (e: any) => pbLogger.warn('Plan info not loaded', e?.status),
+      });
+    }
+  }
+
   public autoSignIn() {
     var authInfo = this.getAuthStatus();
     if (!authInfo) {

@@ -23,8 +23,6 @@ import * as moment from 'moment';
 import { ApiService } from 'src/app/services/api.service';
 import Swal from 'sweetalert2';
 import { AppInitializationServiceService } from 'src/app/services/app-initialization-service.service';
-import { environment } from 'src/environments/environment';
-import { pbLogger } from 'src/app/services/logger';
 import { CompletionUploads, completionColor, computeProfileCompletion } from 'src/app/shared/profile-completion.util';
 
 @Component({
@@ -49,8 +47,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
   perfectshoe: boolean = false;
   applicationlinkios: any;
   applicationlinkand: any;
-  image: any;
-  url: any = environment.filePath + '/logo_image/';
   @HostListener('window:resize', ['$event'])
   onResizes(event: any) {
     this.screenWidth = window.innerWidth;
@@ -185,7 +181,8 @@ export class NavBarComponent implements OnInit, OnDestroy {
   menuOpen = false;
   isScrolled = false;
   openGroup: string | null = null;
-  fallbackLogo = 'assets/img/brand/patarabibaha-logo.png';
+  /** Logo published in the admin panel; falls back to the bundled brand mark. */
+  logoSrc = '';
 
   readonly guestLinks = [
     { label: 'Home', link: '/', exact: true },
@@ -272,16 +269,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
     ];
   }
 
-  /**
-   * Header always shows the Patarabibaha brand mark. The admin-uploaded logo
-   * (appConfig.logoList, still loaded into `image`) currently holds a different
-   * brand's artwork, so it is not used here. To switch back to the admin logo:
-   * return this.image ? this.url + this.image : this.fallbackLogo;
-   */
-  get logoSrc(): string {
-    return this.fallbackLogo;
-  }
-
   get profileImageUrl(): string {
     return this.profile_image ? this.app.getFilePath() + this.profile_image : 'assets/img/border-male.gif';
   }
@@ -322,15 +309,13 @@ export class NavBarComponent implements OnInit, OnDestroy {
   }
 
   onLogoError(event: Event) {
-    const img = event.target as HTMLImageElement;
-    if (!img.src.endsWith(this.fallbackLogo)) img.src = this.fallbackLogo;
+    this.app.useFallbackLogo(event);
   }
   /** Profile completion for the drawer — same calculation and colour as My Profile. */
   persentage: number = 0;
   private completionProfile: any = null;
   private completionUploads: CompletionUploads = { photos: false, horoscope: false, idProof: false, paymentSlip: false };
   activeServiceDropDown: boolean = false;
-  logoUrl: any = '';
   user_privacy: any;
   notificationCount: any = 0;
   elem: any;
@@ -390,13 +375,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.watchScroll();
     this.getSocialMedia();
-    this.getLogo();
-    // appConfig is null when the settings request failed; without a guard this
-    // threw and skipped the rest of ngOnInit (including the login-state subscription).
-    const logoImage = this.app.appConfig?.['logoList']?.image;
-    if (logoImage) {
-      this.logoUrl = this.app.getFilePath() + 'logo_image/' + logoImage;
-    }
+    this.logoSrc = this.app.getLogoUrl();
     this.elem = document.documentElement;
     this.auth.authCredential.subscribe((res: any) => {
       if (res) {
@@ -607,19 +586,6 @@ export class NavBarComponent implements OnInit, OnDestroy {
         this.applicationlinkand = res['data']?.[0]?.application_link_and;
       }
     });
-  }
-  getLogo() {
-    const appConfigString = localStorage.getItem('AppConfig');
-    if (appConfigString) {
-      try {
-        const appConfig = JSON.parse(appConfigString);
-        this.image = appConfig.logoList.image;
-      } catch (error) {
-        pbLogger.error('AppConfig could not be read', error);
-      }
-    } else {
-      pbLogger.warn('AppConfig is not in localStorage yet');
-    }
   }
   /** Refreshes the drawer's "Profile completed" bar (same weights and tables as My Profile). */
   borgerclicked() {

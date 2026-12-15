@@ -27,15 +27,22 @@ import { ImageCroperComponent } from 'src/app/shared/image-croper/image-croper.c
 import { ImageCropService } from 'src/app/shared/image-crop/image-crop.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ImageCroppedEvent, ImageTransform, LoadedImage } from 'ngx-image-cropper';
-import { Subscription, timeout } from 'rxjs';
+import { Subscription, timeout, of } from 'rxjs';
 import { VerificationState } from './verification-status/verification-status.component';
 import { DomSanitizer } from '@angular/platform-browser';
 import { forkJoin, Observable, Subject } from 'rxjs';
-import { distinctUntilChanged, map } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { MatStep, MatStepper } from '@angular/material/stepper';
 import { ValidationAlertComponent } from 'src/app/shared/validation-alert/validation-alert.component';
 import { ToastrService } from 'ngx-toastr';
 import { pbLogger } from 'src/app/services/logger';
+import { AuthService } from 'src/app/auth/auth.service';
+import { DependentList } from './dependent-list';
+/** Dropdown lists are managed in the admin panel: keep them cached only briefly so admin changes show up. */
+const LOOKUP_TTL = 60 * 1000;
+/** A request that takes longer than this counts as failed, so the page never waits forever. */
+const REQUEST_TIMEOUT = 30 * 1000;
+
 @Component({
   selector: 'app-setup-account',
   templateUrl: './setup-account.component.html',
@@ -158,10 +165,14 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
 
   countryOption: any = [{ name: 'India' }];
 
-  stateOption: any = [];
-  cityOption: any = [];
-  stateOption1: any = [];
-  cityOption1: any = [];
+  countryFailed = false;
+  private readonly destroy$ = new Subject<void>();
+  /** "Living in" (also used by the job-location and place-of-birth pickers). */
+  readonly liveStates = new DependentList((country, fresh) => this.fetchStates(country, fresh), 'name');
+  readonly liveCities = new DependentList((state, fresh) => this.fetchCities(state, fresh), 'city_name');
+  /** Permanent address. */
+  readonly permanentStates = new DependentList((country, fresh) => this.fetchStates(country, fresh), 'name');
+  readonly permanentCities = new DependentList((state, fresh) => this.fetchCities(state, fresh), 'city_name');
 
   dietOptions: any = [{ name: 'Vegetarian' }, { name: 'Non-Vegetarian' }];
   smokingOptions: any = [
@@ -545,7 +556,8 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     private http: HttpClient,
     private sanitizer: DomSanitizer,
     private fb: FormBuilder,
-    private imageCrop: ImageCropService
+    private imageCrop: ImageCropService,
+    private auth: AuthService
   ) {
     // this.loadingStaticDropDownData();
 
@@ -672,99 +684,133 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   previousValues: any = {};
   MODE: string = 'SAVE';
   ngOnInit(): void {
-    this.blockUI.start('Please Wait....');
-    forkJoin(this.generateRequest()).subscribe((results) => {
-      this.countryCodes = results.countryCodes;
-      this.countryOption = results.countryOption;
-      this.anualIncomeOptions = results.anualIncomeOptions;
-      this.aducationalOptions2 = results.aducationalOptions2;
-      this.motherTounghOptions = results.motherTounghOptions;
-      this.aducationalOptions1 = results.aducationalOptions1;
-      this.employeeInOptions = results.employeeInOptions;
-      this.degOptions = results.degOptions;
-      this.ocupationOptions = results.ocupationOptions;
-      this.religionOptions = results.religionOptions;
-      this.religionCasteOptions = results.religionCasteOptions;
-      this.gotraOption = results.gotraOption;
-      this.likedata = results.likedata;
-      this.nakhyatraOption = results.nakhyatraOption;
-      this.zodiacsOptions = results.zodiacsOptions;
+    this.loadPage();
 
-      this.actualUploadedFiles = [];
-      this.selecteduploadedFiles = [];
-
-      this.uploadURL = `${this.appservices.getApipath()}upload?q=${
-        this.appservices.authStatus.profile_id
-      }`;
-      this.profile = this.appservices.authStatus;
-      this.ApiParameterScript.getprofile({
-        userid: this.appservices.authStatus.profile_id,
-      }).subscribe((userInfo: any) => {
-        if (userInfo.success) {
-          // this.stepper.selectedIndex = 1
-          const {
-            user_profile_status,
-            user_info,
-            user_locations,
-            user_religion,
-          } = userInfo;
-
-          if (
-            user_profile_status === 'Completed' &&
-            user_info.user_status === 'Approved'
-          ) {
-            this.setupElements();
-            this.renderConfetti();
-            this.router.navigate(['/v1/search_match']);
-          } else {
-            this.blockUI.stop();
-          }
-          var activeProcess = false;
-          this.all_process_step.map((i: any, index) => {
-            i['isCompleted'] =
-              userInfo[i.id] &&
-              (userInfo[i.id]['completed'] == '1' ||
-                userInfo[i.id]['completed'] == 1 ||
-                ('user_profile_images' == i.id &&
-                  userInfo['user_profile_images'].length > 0))
-                ? true
-                : false;
-
-            if (!activeProcess && !i['isCompleted']) {
-              this.$activeProcess.next(this.all_process_step[index]);
-              activeProcess = true;
-              this.waitForStepperAndSkip(index);
-            }
-
-            // if(i.isCompleted)this.stepper.steps()
-          });
-
-          this.userAllData = userInfo;
-          this.syncVerifyScreenClass();
-
-          this.getstatefilter(user_locations.user_country);
-          this.getcityfilter(user_locations.user_state);
-          this.getstatefilter1(user_locations.user_Permanent_country);
-          this.getcityfilter1(user_locations.user_Permanent_state);
-          // this.getSubcaste(user_religion.user_caste);
-          this.setValue(userInfo);
-        } else {
+    this.ApiParameterScript.fetchDataFormQuery('SELECT * FROM social_media_links WHERE id = 1')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((res: any) => {
+        if (res?.status) {
+          this.phonenumber = res['data']?.[0]?.phone_no;
+          this.whatsappnumber = res['data']?.[0]?.whatsapp_no;
         }
       });
+  }
 
-      var query = `
-      SELECT *
-      FROM social_media_links
-      WHERE id = 1`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.status) {
-            this.phonenumber = res['data']?.[0]?.phone_no;
-            this.whatsappnumber = res['data']?.[0]?.whatsapp_no;
-          }
-        }
+  /** Master lists first, then the member's profile, then the lists that depend on the saved address. */
+  private loadPage(): void {
+    const userid = this.appservices.authStatus.profile_id;
+    this.profile = this.appservices.authStatus;
+    this.uploadURL = `${this.appservices.getApipath()}upload?q=${userid}`;
+    this.actualUploadedFiles = [];
+    this.selecteduploadedFiles = [];
+
+    this.blockUI.start('Please Wait....');
+    forkJoin(this.generateRequest())
+      .pipe(
+        tap((results) => this.setMasterLists(results)),
+        switchMap(() => this.ApiParameterScript.getprofile({ userid }).pipe(timeout(REQUEST_TIMEOUT))),
+        // Runs on success, failure and when the member leaves the page.
+        finalize(() => this.blockUI.stop()),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: (userInfo: any) => (userInfo?.success ? this.showProfile(userInfo) : this.offerReload()),
+        error: (e: any) => {
+          pbLogger.error('Profile setup could not be loaded', e);
+          this.offerReload();
+        },
+      });
+  }
+
+  private setMasterLists(results: any): void {
+    this.countryCodes = results.countryCodes;
+    this.countryOption = results.countryOption;
+    this.anualIncomeOptions = results.anualIncomeOptions;
+    this.aducationalOptions2 = results.aducationalOptions2;
+    this.motherTounghOptions = results.motherTounghOptions;
+    this.aducationalOptions1 = results.aducationalOptions1;
+    this.employeeInOptions = results.employeeInOptions;
+    this.degOptions = results.degOptions;
+    this.ocupationOptions = results.ocupationOptions;
+    this.religionOptions = results.religionOptions;
+    this.religionCasteOptions = results.religionCasteOptions;
+    this.gotraOption = results.gotraOption;
+    this.likedata = results.likedata;
+    this.nakhyatraOption = results.nakhyatraOption;
+    this.zodiacsOptions = results.zodiacsOptions;
+  }
+
+  private showProfile(userInfo: any): void {
+    this.auth.updateStoredProfile(userInfo);
+    this.userAllData = userInfo;
+    this.syncVerifyScreenClass();
+
+    if (userInfo.user_profile_status === 'Completed') {
+      // Nothing left to fill in: matches when approved, otherwise the verification screen.
+      if (userInfo.user_info?.user_status === 'Approved') {
+        this.setupElements();
+        this.renderConfetti();
+        this.openMatches();
+      }
+      return;
+    }
+
+    let activeProcess = false;
+    this.all_process_step.forEach((step: any, index) => {
+      const saved = userInfo[step.id];
+      step['isCompleted'] = !!(
+        saved && (saved['completed'] == 1 || (step.id === 'user_profile_images' && saved.length > 0))
       );
+      if (!activeProcess && !step['isCompleted']) {
+        this.$activeProcess.next(step);
+        activeProcess = true;
+        this.waitForStepperAndSkip(index);
+      }
     });
+
+    this.setValue(userInfo);
+    this.loadSavedLocations();
+  }
+
+  /** Fills the State/City lists for the saved address (or for the only country on offer). */
+  private loadSavedLocations(): void {
+    const form = this.locationDetailsForm;
+    if (this.countryOption.length === 1) {
+      const onlyCountry = this.countryOption[0].name;
+      if (!form.value.user_country) form.patchValue({ user_country: onlyCountry });
+      if (!form.value.user_Permanent_country) form.patchValue({ user_Permanent_country: onlyCountry });
+    }
+    const loc = form.value;
+    this.liveStates.load(loc.user_country);
+    this.liveCities.load(loc.user_state);
+    this.permanentStates.load(loc.user_Permanent_country);
+    this.permanentCities.load(loc.user_Permanent_state);
+  }
+
+  private openMatches(): void {
+    this.router.navigate(['/v1/search_match']);
+  }
+
+  private offerReload(): void {
+    Swal.fire({
+      icon: 'error',
+      title: 'Could not load your profile',
+      text: 'Please check your internet connection and try again.',
+      confirmButtonText: 'Retry',
+      showCancelButton: true,
+    }).then((answer) => {
+      if (answer.isConfirmed) this.loadPage();
+    });
+  }
+
+  retryCountries(): void {
+    this.blockUI.start('Please Wait....');
+    this.fetchCountries(true)
+      .pipe(finalize(() => this.blockUI.stop()), takeUntil(this.destroy$))
+      .subscribe((countries: any[]) => {
+        this.countryOption = countries;
+        if (countries.length) this.loadSavedLocations();
+      });
   }
 
   private waitForStepperAndSkip(stepIndex: number): void {
@@ -794,13 +840,13 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     this.active_taitel =
       this.all_process_step[event.selectedIndex]['active_title'];
 
-    // The job-location / place-of-birth pickers share stateOption/cityOption with the
+    // The job-location / place-of-birth pickers share liveStates/liveCities with the
     // "living in" fields. Reload the lists for the saved address when the Location step
     // opens, so its State/City dropdowns never show another country's options.
     if (this.all_process_step[event.selectedIndex]?.id === 'user_locations') {
       const loc = this.locationDetailsForm.value;
-      if (loc.user_country) this.getstatefilter(loc.user_country);
-      if (loc.user_state) this.getcityfilter(loc.user_state);
+      this.liveStates.load(loc.user_country);
+      this.liveCities.load(loc.user_state);
     }
   }
 
@@ -810,40 +856,43 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   /** Job location / place of birth: country picked → load states, clear state + city. */
   onPlaceCountryChange(country: string, form: FormGroup, cityControl: string, stateSelect?: HTMLSelectElement) {
     if (stateSelect) stateSelect.value = '';
-    this.cityOption = [];
+    this.liveCities.clear();
     form.controls[cityControl]?.setValue('');
-    if (country) this.getstatefilter(country);
+    this.liveStates.load(country);
   }
 
   /** Job location / place of birth: state picked → load cities, clear city. */
   onPlaceStateChange(state: string, form: FormGroup, cityControl: string) {
-    this.cityOption = [];
     form.controls[cityControl]?.setValue('');
-    if (state) this.getcityfilter(state);
+    this.liveCities.load(state);
   }
 
   onLiveCountryChange(country: string) {
-    this.cityOption = [];
     this.locationDetailsForm.patchValue({ user_state: '', user_city: '' });
-    if (country) this.getstatefilter(country);
+    this.liveCities.clear();
+    this.liveStates.load(country);
   }
 
   onLiveStateChange(state: string) {
-    this.cityOption = [];
     this.locationDetailsForm.patchValue({ user_city: '' });
-    if (state) this.getcityfilter(state);
+    this.liveCities.load(state);
   }
 
   onPermanentCountryChange(country: string) {
-    this.cityOption1 = [];
     this.locationDetailsForm.patchValue({ user_Permanent_state: '', user_Permanent_city: '' });
-    if (country) this.getstatefilter1(country);
+    this.permanentCities.clear();
+    this.permanentStates.load(country);
   }
 
   onPermanentStateChange(state: string) {
-    this.cityOption1 = [];
     this.locationDetailsForm.patchValue({ user_Permanent_city: '' });
-    if (state) this.getcityfilter1(state);
+    this.permanentCities.load(state);
+  }
+
+  /** Saved "You Like" text that is not in the admin list (older free-text profiles), so the dropdown can still show it. */
+  get unlistedLike(): string {
+    const saved = this.userAllData?.['user_diet_hobbies']?.user_like;
+    return saved && !this.likedata.some((o: any) => o.name === saved) ? saved : '';
   }
 
   setValue(userInfo: any) {
@@ -869,12 +918,12 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   generateRequest() {
-    const requests = {
+    const requests: Record<string, Observable<any>> = {
       countryCodes: this.ApiParameterScript.unsecuredFatchquary(
         'country',
         { projection: ['*'] },
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -885,21 +934,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
             : []
         )
       ),
-      countryOption: this.ApiParameterScript.fetchdata(
-        'country',
-        { projection: ['*'], whereConditions: { status: 1 } },
-        0,
-        1000,
-        '',
-        true,
-        5 * 60 * 60 * 1000
-      ).pipe(
-        map((res: any) =>
-          res.success && res['data'].length > 0
-            ? this.mapAndSort(res['data'], 'name')
-            : []
-        )
-      ),
+      countryOption: this.fetchCountries(),
       anualIncomeOptions: this.ApiParameterScript.fetchdata(
         'annual_income',
         { projection: ['*'], whereConditions: { status: 1 } },
@@ -907,7 +942,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -922,7 +957,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -937,7 +972,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -952,7 +987,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -967,7 +1002,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -982,7 +1017,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -997,7 +1032,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1012,7 +1047,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1027,7 +1062,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1042,7 +1077,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1057,7 +1092,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1072,7 +1107,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1087,7 +1122,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         1000,
         '',
         true,
-        5 * 60 * 60 * 1000
+        LOOKUP_TTL
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
@@ -1106,25 +1141,47 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
             : []
         )
       ),
-      educationOccupationDetails: this.ApiParameterScript.fetchdata(
-        'user_education_occupations',
-        {
-          projection: ['*'],
-          whereConditions: { user_ID: this.appservices.authStatus.profile_id },
-        },
-        0,
-        1000,
-        '',
-        true,
-        5 * 60 * 60 * 1000
-      ).pipe(
-        map((res: any) =>
-          res.success && res['data'].length > 0 ? res['data'][0] : {}
-        )
-      ),
     };
-    // this.blockUI.start("Please Wait...")
+    // One slow or failed list must not hold up the whole page.
+    Object.keys(requests).forEach((key) => {
+      requests[key] = requests[key].pipe(timeout(REQUEST_TIMEOUT), catchError(() => of([])));
+    });
     return requests;
+  }
+
+  private fetchCountries(fresh = false): Observable<any[]> {
+    return this.ApiParameterScript.fetchdata(
+      'country',
+      { projection: ['*'], whereConditions: { status: 1 } },
+      0,
+      1000,
+      '',
+      !fresh,
+      LOOKUP_TTL
+    ).pipe(
+      timeout(REQUEST_TIMEOUT),
+      map((res: any) => {
+        if (!res?.success || res.erroe) throw new Error('Countries not loaded');
+        this.countryFailed = false;
+        return this.mapAndSort(res['data'], 'name');
+      }),
+      catchError(() => {
+        this.countryFailed = true;
+        return of([]);
+      })
+    );
+  }
+
+  private fetchStates(country_name: string, fresh: boolean): Observable<any> {
+    return this.ApiParameterScript.fetchdata(
+      'state', { projection: ['*'], whereConditions: { country_name, status: 1 } }, 0, 1000, '', !fresh, LOOKUP_TTL
+    );
+  }
+
+  private fetchCities(state_name: string, fresh: boolean): Observable<any> {
+    return this.ApiParameterScript.fetchdata(
+      'city', { projection: ['*'], whereConditions: { state_name, status: 1 } }, 0, 10000, '', !fresh, LOOKUP_TTL
+    );
   }
 
   mapAndSort(data: any[], key: string, additionalKey?: string) {
@@ -1139,27 +1196,22 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   onchangeAddress() {
-    this.blockUI.start('Please Wait...');
     if (this.locationDetailsForm.value.user_Address == '') {
-      this.blockUI.stop();
       this.locationDetailsForm.controls[
         'user_current_and_permanent_address_same'
       ].setValue('No');
       this.alert.error('Enter Current Address');
     } else if (this.locationDetailsForm.value.user_country == '') {
-      this.blockUI.stop();
       this.locationDetailsForm.controls[
         'user_current_and_permanent_address_same'
       ].setValue('No');
       this.alert.error('Select Country Living in');
     } else if (this.locationDetailsForm.value.user_state == '') {
-      this.blockUI.stop();
       this.locationDetailsForm.controls[
         'user_current_and_permanent_address_same'
       ].setValue('No');
       this.alert.error('Select State Living in');
     } else if (this.locationDetailsForm.value.user_city == '') {
-      this.blockUI.stop();
       this.locationDetailsForm.controls[
         'user_current_and_permanent_address_same'
       ].setValue('No');
@@ -1169,8 +1221,8 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
         this.locationDetailsForm.value
           .user_current_and_permanent_address_same == 'Yes'
       ) {
-        this.getstatefilter1(this.locationDetailsForm.value['user_country']);
-        this.getcityfilter1(this.locationDetailsForm.value['user_state']);
+        this.permanentStates.load(this.locationDetailsForm.value['user_country']);
+        this.permanentCities.load(this.locationDetailsForm.value['user_state']);
         this.locationDetailsForm.controls['user_Permanent_city'].setValue(
           this.locationDetailsForm.value['user_city'] || null
         );
@@ -1195,10 +1247,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
           ''
         );
       }
-      setTimeout(() => {
-        this.blockUI.stop();
-        this.locationDetailsForm.patchValue(this.locationDetailsForm.value);
-      }, 2000);
     }
   }
 
@@ -1252,113 +1300,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     });
   }
 
-  getstatefilter(country_name: any) {
-    if (_.isArray(country_name)) {
-      this.blockUI.start('State is Loading...s');
-      let query = `SELECT * FROM state WHERE status=1 AND country_name IN (${
-        "'" + country_name.join("', '") + "'"
-      })`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          this.blockUI.stop();
-          if (res.success && res['data'].length > 0) {
-            this.stateOption = res['data'].map((obj: any) => {
-              return { name: obj.name };
-            });
-            this.stateOption.sort((a: any, b: any) =>
-              a.name.localeCompare(b.name)
-            );
-          } else {
-            this.blockUI.stop();
-            this.stateOption = [];
-
-            // this.partnerPreferenceForm.controls.user_state.reset();
-          }
-        }
-      );
-    } else {
-      this.blockUI.start('State is Loading...');
-      this.ApiParameterScript.fetchdata(
-        'state',
-        {
-          projection: ['*'],
-          whereConditions: { country_name: country_name, status: 1 },
-        },
-        0,
-        1000,
-        '',
-        true,
-        5 * 60 * 60 * 1000
-      ).subscribe((res: any) => {
-
-        if (res.success && res['data'].length > 0) {
-          this.blockUI.stop();
-          this.stateOption = res['data'].map((obj: any) => {
-            return { name: obj.name };
-          });
-          this.stateOption.sort((a: any, b: any) =>
-            a.name.localeCompare(b.name)
-          );
-
-        } else {
-          this.blockUI.stop();
-          this.stateOption = [];
-          // this.partnerPreferenceForm.controls.user_state.reset();
-        }
-      });
-    }
-  }
-
-  getstatefilter1(country_name: any) {
-    if (_.isArray(country_name)) {
-      let query = `SELECT * FROM state WHERE status=1 AND country_name IN (${
-        "'" + country_name.join("', '") + "'"
-      })`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.stateOption1 = res['data'].map((obj: any) => {
-              return { name: obj.name };
-            });
-            this.stateOption1.sort((a: any, b: any) =>
-              a.name.localeCompare(b.name)
-            );
-          } else {
-            this.stateOption1 = [];
-            // this.partnerPreferenceForm.controls.user_state.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata(
-        'state',
-        {
-          projection: ['*'],
-          whereConditions: { country_name: country_name, status: 1 },
-        },
-        0,
-        10000000,
-        '',
-        true,
-        5 * 60 * 60 * 1000
-      ).subscribe((res: any) => {
-
-        if (res.success && res['data'].length > 0) {
-          this.stateOption1 = res['data'].map((obj: any) => {
-            return { name: obj.name };
-          });
-          this.stateOption1.sort((a: any, b: any) =>
-            a.name.localeCompare(b.name)
-          );
-
-        } else {
-          this.stateOption1 = [];
-          // this.partnerPreferenceForm.controls.user_state.reset();
-        }
-      });
-    }
-  }
-
   generateAboutUs(): void {
     // Generate the content for the "About Me" textarea (replace this with your actual content generation logic)
     let aboutMeContent =
@@ -1366,103 +1307,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     this.userAboutDetailsForm.patchValue({
       user_about: aboutMeContent,
     });
-  }
-
-  getcityfilter(state_name: any) {
-    if (_.isArray(state_name)) {
-      let query = `SELECT * FROM city WHERE state_name IN (${
-        "'" + state_name.join("', '") + "'"
-      })`;
-
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.cityOption = res['data'].map((obj: any) => {
-              return { name: obj.city_name };
-            });
-            this.cityOption.sort((a: any, b: any) =>
-              a.name.localeCompare(b.name)
-            );
-          } else {
-            this.cityOption = [];
-            // this.partnerPreferenceForm.controls.user_city.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata(
-        'city',
-        {
-          projection: ['*'],
-          whereConditions: { state_name: state_name, status: 1 },
-        },
-        0,
-        1000,
-        '',
-        true,
-        5 * 60 * 60 * 1000
-      ).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.cityOption = res['data'].map((obj: any) => {
-            return { name: obj.city_name };
-          });
-          this.cityOption.sort((a: any, b: any) =>
-            a.name.localeCompare(b.name)
-          );
-        } else {
-          this.cityOption = [];
-          // this.partnerPreferenceForm.controls.user_city.reset();
-        }
-      });
-    }
-  }
-  getcityfilter1(state_name: any) {
-    if (_.isArray(state_name)) {
-      let query = `SELECT * FROM city WHERE state_name IN (${
-        "'" + state_name.join("', '") + "'"
-      })`;
-
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.cityOption1 = res['data'].map((obj: any) => {
-              return { name: obj.city_name };
-            });
-            this.cityOption1.sort((a: any, b: any) =>
-              a.name.localeCompare(b.name)
-            );
-          } else {
-            this.cityOption1 = [];
-            // this.partnerPreferenceForm.controls.user_city.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata(
-        'city',
-        {
-          projection: ['*'],
-          whereConditions: { state_name: state_name, status: 1 },
-        },
-        0,
-        100000000000,
-        '',
-        true,
-        5 * 60 * 60 * 1000
-      ).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.cityOption1 = res['data'].map((obj: any) => {
-            return { name: obj.city_name };
-          });
-          this.cityOption1.sort((a: any, b: any) =>
-            a.name.localeCompare(b.name)
-          );
-        } else {
-          this.cityOption1 = [];
-          // this.partnerPreferenceForm.controls.user_city.reset();
-        }
-      });
-    }
   }
 
   private setupElements(): void {
@@ -1510,6 +1354,9 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    [this.liveStates, this.liveCities, this.permanentStates, this.permanentCities].forEach((list) => list.destroy());
     document.body.classList.remove('pb-verify-screen');
     this.statusCheckSub?.unsubscribe();
     clearInterval(this.confettiInterval);
@@ -1673,12 +1520,12 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
             this.statusCheckError = 'We could not check your status right now. Please try again in a moment.';
             return;
           }
+          this.auth.updateStoredProfile(info);
           this.userAllData = { ...this.userAllData, user_profile_status: info.user_profile_status, user_info: info.user_info };
           this.syncVerifyScreenClass();
           if (info.user_profile_status === 'Completed' && info.user_info?.user_status === 'Approved') {
             this.statusCheckMessage = 'Great news — your profile is approved! Opening your matches…';
-            // Same as before: reload so the stored profile refreshes, then the page redirects to matches.
-            setTimeout(() => location.reload(), 1200);
+            this.openMatches();
           } else {
             const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             this.statusCheckMessage = `Checked at ${at}: your profile is still being reviewed.`;
@@ -1696,7 +1543,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   }
 
   goFoeMatch() {
-    location.reload();
+    this.openMatches();
   }
 
   /** Inline photo-step error (type/size/missing), shown under the upload control. */
@@ -1856,10 +1703,6 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     const labelOffset = 300;
     return controlE1.getBoundingClientRect().top + window.scrollY - labelOffset;
   }
-  relode() {
-    location.reload();
-  }
-
   uploadFile() {
     if (this.crop_imgae) {
       const uploadData = new FormData();

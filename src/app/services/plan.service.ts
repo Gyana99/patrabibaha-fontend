@@ -80,6 +80,12 @@ export class PlanService {
 
   }
 
+  /** Same as fetchPlanInfo, but always asks the server (and renews the cached copy). */
+  refreshPlanInfo(): Observable<any> {
+    const url = `getUserPlan?userId=${this.AppService.authStatus?.profile_id ?? ''}`;
+    return this.api.dynamicGetApi(url, { cacheEnable: true, cacheTTL: 0 });
+  }
+
   get getPlanInfo() {
     try {
       var planInfo = secureCryptoStorage.getItem('planInfo');

@@ -176,30 +176,33 @@
                         <option value="" hidden>select</option>
                         <option *ngFor="let value of countryOption" value="{{value.name}}">{{value.name}}</option>
                       </select>
+                      <ng-container *ngTemplateOutlet="listError; context: { label: 'Countries', failed: countryFailed }"></ng-container>
                     </div>
                   </div>
 
                   <div class="col-12 col-md-4">
                     <div>
                       <label for="job-state" class="form-label fs-12 fw-medium">State</label>
-                      <select placeholder="Select State" id="job-state" name="lState"
+                      <select [attr.placeholder]="liveStates.loading ? 'Loading…' : 'Select State'" id="job-state" name="lState"
                         class="chosen-select form-control w-100" tabindex="-1" width="100px" multiselect-search="true"
                         (change)="onPlaceStateChange(StateData1.value, education_occupationDetailsForm, 'user_occupation_location')" #StateData1 multiselect-hide-x="true">
                         <option value="" hidden>select</option>
-                        <option *ngFor="let value of stateOption" value="{{value.name}}">{{value.name}}</option>
+                        <option *ngFor="let value of liveStates.options" value="{{value.name}}">{{value.name}}</option>
                       </select>
+                      <ng-container *ngTemplateOutlet="listError; context: { label: 'States', list: liveStates }"></ng-container>
                     </div>
                   </div>
 
                   <div class="col-12 col-md-4">
                     <div>
                       <label for="job-city" class="form-label fs-12 fw-medium">City</label>
-                      <select placeholder="Select City" formControlName="user_occupation_location" id="job-city"
+                      <select [attr.placeholder]="liveCities.loading ? 'Loading…' : 'Select City'" formControlName="user_occupation_location" id="job-city"
                         name="lcity" class="chosen-select form-control w-100" tabindex="-1" width="100px"
                         multiselect-search="true" multiselect-hide-x="true">
                         <option value="" hidden>select</option>
-                        <option *ngFor="let value of cityOption" value="{{value.name}}">{{value.name}}</option>
+                        <option *ngFor="let value of liveCities.options" value="{{value.name}}">{{value.name}}</option>
                       </select>
+                      <ng-container *ngTemplateOutlet="listError; context: { label: 'Cities', list: liveCities }"></ng-container>
                       <div class="pb-error" role="alert"
                         *ngIf="education_occupationDetailsForm.controls['user_occupation_location']?.invalid && education_occupationDetailsForm.controls['user_occupation_location']?.touched">
                         City is required.
@@ -495,30 +498,33 @@
                       <option value="" hidden>select</option>
                       <option *ngFor="let value of countryOption" value="{{value.name}}">{{value.name}}</option>
                     </select>
+                    <ng-container *ngTemplateOutlet="listError; context: { label: 'Countries', failed: countryFailed }"></ng-container>
                   </div>
                 </div>
 
                 <div class="col-12 col-md-4">
                   <div>
                     <label for="birth-state" class="form-label fs-12 fw-medium">State</label>
-                    <select placeholder="Select State" id="birth-state" name="lState"
+                    <select [attr.placeholder]="liveStates.loading ? 'Loading…' : 'Select State'" id="birth-state" name="lState"
                       class="chosen-select form-control w-100" tabindex="-1" width="100px" multiselect-search="true"
                       (change)="onPlaceStateChange(StateData2.value, horoscopeForm, 'user_dateofplace')" #StateData2 multiselect-hide-x="true">
                       <option value="" hidden>select</option>
-                      <option *ngFor="let value of stateOption" value="{{value.name}}">{{value.name}}</option>
+                      <option *ngFor="let value of liveStates.options" value="{{value.name}}">{{value.name}}</option>
                     </select>
+                    <ng-container *ngTemplateOutlet="listError; context: { label: 'States', list: liveStates }"></ng-container>
                   </div>
                 </div>
 
                 <div class="col-12 col-md-4">
                   <div>
                     <label for="birth-city" class="form-label fs-12 fw-medium">City</label>
-                    <select placeholder="Select City" formControlName="user_dateofplace" id="birth-city" name="lcity"
+                    <select [attr.placeholder]="liveCities.loading ? 'Loading…' : 'Select City'" formControlName="user_dateofplace" id="birth-city" name="lcity"
                       class="chosen-select form-control w-100" tabindex="-1" width="100px" multiselect-search="true"
                       multiselect-hide-x="true">
                       <option value="" hidden>select</option>
-                      <option *ngFor="let value of cityOption" value="{{value.name}}">{{value.name}}</option>
+                      <option *ngFor="let value of liveCities.options" value="{{value.name}}">{{value.name}}</option>
                     </select>
+                    <ng-container *ngTemplateOutlet="listError; context: { label: 'Cities', list: liveCities }"></ng-container>
                     <div class="pb-error" role="alert"
                       *ngIf="horoscopeForm.controls['user_dateofplace']?.invalid && horoscopeForm.controls['user_dateofplace']?.touched">
                       Place of Birth is required.
@@ -800,6 +806,7 @@
                       <option value="" hidden>Select</option>
                       <option *ngFor="let country of countryOption" [value]="country.name">{{ country.name }}</option>
                     </select>
+                    <ng-container *ngTemplateOutlet="listError; context: { label: 'Countries', failed: countryFailed }"></ng-container>
                     <div class="pb-error" role="alert"
                       *ngIf="locationDetailsForm.controls['user_country']?.invalid && locationDetailsForm.controls['user_country']?.touched">
                       Country Living In is required.
@@ -807,11 +814,12 @@
                   </div>
                   <div class="col-12 col-md-4">
                     <label for="live-state" class="form-label fs-12 fw-medium">State Living In</label>
-                    <select id="live-state" #locationStateData1 placeholder="Select State" formControlName="user_state"
+                    <select id="live-state" #locationStateData1 [attr.placeholder]="liveStates.loading ? 'Loading…' : 'Select State'" formControlName="user_state"
                       class="form-control w-100" (change)="onLiveStateChange(locationStateData1.value)">
                       <option value="" hidden>Select</option>
-                      <option *ngFor="let value of stateOption" [value]="value.name">{{ value.name }}</option>
+                      <option *ngFor="let value of liveStates.options" [value]="value.name">{{ value.name }}</option>
                     </select>
+                    <ng-container *ngTemplateOutlet="listError; context: { label: 'States', list: liveStates }"></ng-container>
                     <div class="pb-error" role="alert"
                       *ngIf="locationDetailsForm.controls['user_state']?.invalid && locationDetailsForm.controls['user_state']?.touched">
                       State Living In is required.
@@ -819,10 +827,11 @@
                   </div>
                   <div class="col-12 col-md-4">
                     <label for="live-city" class="form-label fs-12 fw-medium">City Living In</label>
-                    <select id="live-city" placeholder="Select City" formControlName="user_city" class="form-control w-100">
+                    <select id="live-city" [attr.placeholder]="liveCities.loading ? 'Loading…' : 'Select City'" formControlName="user_city" class="form-control w-100">
                       <option value="" hidden>Select</option>
-                      <option *ngFor="let value of cityOption" [value]="value.name">{{ value.name }}</option>
+                      <option *ngFor="let value of liveCities.options" [value]="value.name">{{ value.name }}</option>
                     </select>
+                    <ng-container *ngTemplateOutlet="listError; context: { label: 'Cities', list: liveCities }"></ng-container>
                     <div class="pb-error" role="alert"
                       *ngIf="locationDetailsForm.controls['user_city']?.invalid && locationDetailsForm.controls['user_city']?.touched">
                       City Living In is required.
@@ -876,6 +885,7 @@
                         <option value="" hidden>Select</option>
                         <option *ngFor="let value of countryOption" [value]="value.name">{{ value.name }}</option>
                       </select>
+                      <ng-container *ngTemplateOutlet="listError; context: { label: 'Countries', failed: countryFailed }"></ng-container>
                       <div class="pb-error" role="alert"
                         *ngIf="locationDetailsForm.controls['user_Permanent_country']?.invalid && locationDetailsForm.controls['user_Permanent_country']?.touched">
                         Permanent Country is required.
@@ -883,12 +893,13 @@
                     </div>
                     <div class="col-12 col-md-4">
                       <label for="perm-state" class="form-label fs-12 fw-medium">Permanent State</label>
-                      <select id="perm-state" #StateData placeholder="Select State" formControlName="user_Permanent_state"
+                      <select id="perm-state" #StateData [attr.placeholder]="permanentStates.loading ? 'Loading…' : 'Select State'" formControlName="user_Permanent_state"
                         class="form-control w-100" (change)="onPermanentStateChange(StateData.value)"
                         [attr.disabled]="locationDetailsForm.value.user_current_and_permanent_address_same=='Yes' ? '' : null">
                         <option value="" hidden>Select</option>
-                        <option *ngFor="let value of stateOption1" [value]="value.name">{{ value.name }}</option>
+                        <option *ngFor="let value of permanentStates.options" [value]="value.name">{{ value.name }}</option>
                       </select>
+                      <ng-container *ngTemplateOutlet="listError; context: { label: 'States', list: permanentStates }"></ng-container>
                       <div class="pb-error" role="alert"
                         *ngIf="locationDetailsForm.controls['user_Permanent_state']?.invalid && locationDetailsForm.controls['user_Permanent_state']?.touched">
                         Permanent State is required.
@@ -896,11 +907,12 @@
                     </div>
                     <div class="col-12 col-md-4">
                       <label for="perm-city" class="form-label fs-12 fw-medium">Permanent City</label>
-                      <select id="perm-city" placeholder="Select City" formControlName="user_Permanent_city" class="form-control w-100"
+                      <select id="perm-city" [attr.placeholder]="permanentCities.loading ? 'Loading…' : 'Select City'" formControlName="user_Permanent_city" class="form-control w-100"
                         [attr.disabled]="locationDetailsForm.value.user_current_and_permanent_address_same=='Yes' ? '' : null">
                         <option value="" hidden>Select</option>
-                        <option *ngFor="let value of cityOption1" [value]="value.name">{{ value.name }}</option>
+                        <option *ngFor="let value of permanentCities.options" [value]="value.name">{{ value.name }}</option>
                       </select>
+                      <ng-container *ngTemplateOutlet="listError; context: { label: 'Cities', list: permanentCities }"></ng-container>
                       <div class="pb-error" role="alert"
                         *ngIf="locationDetailsForm.controls['user_Permanent_city']?.invalid && locationDetailsForm.controls['user_Permanent_city']?.touched">
                         Permanent City is required.
@@ -988,6 +1000,7 @@
                       class="chosen-select form-control" tabindex="-1" width="100px" multiselect-search="true"
                       multiselect-hide-x="true">
                       <option value="" hidden>Select </option>
+                      <option *ngIf="unlistedLike" [value]="unlistedLike">{{ unlistedLike }}</option>
                       <option *ngFor="let val of likedata" [value]="val.name">{{ val.name }}</option>
                     </select>
                     <div class="pb-error" role="alert"
@@ -1129,6 +1142,14 @@
 
 
 
+
+<!-- A location list could not be loaded: same inline error style as the validation messages -->
+<ng-template #listError let-label="label" let-list="list" let-failed="failed">
+  <div class="pb-error" role="alert" *ngIf="list ? list.failed : failed">
+    {{ label }} could not be loaded.
+    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="list ? list.retry() : retryCountries()">Retry</button>
+  </div>
+</ng-template>
 
 <ng-template #showSkeltonLoader>
 

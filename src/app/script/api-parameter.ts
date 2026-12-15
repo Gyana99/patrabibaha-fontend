@@ -75,7 +75,8 @@ export class ApiParameterScript {
           cacheEnable: useCache,
           cache_id: `${db}_${JSON.stringify(apiData)}_${offset}_${limit}_${order_by}_${useCache}`,
           cacheTTL: cacheTTL ?? (master ? MASTER_TTL : 10 * 60 * 1000),
-          staleWhileRevalidate: master ? MASTER_SWR : 0
+          // a caller that sets its own TTL wants data no older than that
+          staleWhileRevalidate: master && cacheTTL === undefined ? MASTER_SWR : 0
         }
         // apiData['cacheEnable']=cacheEnable
         apiData['table'] = db;
@@ -426,9 +427,13 @@ export class ApiParameterScript {
   public getprofile(apidata: any) {
     const simpleObservable = new Observable((observer) => {
       try {
-        this.apiservices.getprofile(apidata).subscribe((res: any) => {
-          observer.next(res);
-          observer.complete();
+        this.apiservices.getprofile(apidata).subscribe({
+          next: (res: any) => {
+            observer.next(res);
+            observer.complete();
+          },
+          // Without this a failed request never ended and callers kept their loader on.
+          error: (err: any) => observer.error(err),
         });
       } catch (error) {
         //   methodName: 'ApiParameterScript.fetchdata',

@@ -13,7 +13,7 @@ export const environment = {
   baseApiURL:'http://localhost:3000/',
   
   // filePath:"https://choicemarriage.com/storage/",
-  filePath:"http://localhost:7001/patrabibaha/storage/",
+  filePath:"http://localhost:3000/storage/",
   
   application_url:"http://localhost:64590/"
 
