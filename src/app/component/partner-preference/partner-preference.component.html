@@ -22,7 +22,7 @@
                 filterBy="name" [showClear]="true" placeholder="From" appendTo="body" styleClass="pp-ctl" [style]="{ width: '100%' }"
                 ariaLabel="Minimum age"></p-dropdown>
               <span class="pp__to" aria-hidden="true">to</span>
-              <p-dropdown [options]="ageOptions" formControlName="to_user_age" optionLabel="name" optionValue="name" [filter]="true"
+              <p-dropdown [options]="toAgeOptions" formControlName="to_user_age" optionLabel="name" optionValue="name" [filter]="true"
                 filterBy="name" [showClear]="true" placeholder="To" appendTo="body" styleClass="pp-ctl" [style]="{ width: '100%' }"
                 ariaLabel="Maximum age"></p-dropdown>
             </div>
@@ -36,7 +36,7 @@
                 filterBy="name" [showClear]="true" placeholder="Min" appendTo="body" styleClass="pp-ctl" [style]="{ width: '100%' }"
                 ariaLabel="Minimum height"></p-dropdown>
               <span class="pp__to" aria-hidden="true">to</span>
-              <p-dropdown [options]="heightOptions" formControlName="user_max_height" optionLabel="name" optionValue="value" [filter]="true"
+              <p-dropdown [options]="maxHeightOptions" formControlName="user_max_height" optionLabel="name" optionValue="value" [filter]="true"
                 filterBy="name" [showClear]="true" placeholder="Max" appendTo="body" styleClass="pp-ctl" [style]="{ width: '100%' }"
                 ariaLabel="Maximum height"></p-dropdown>
             </div>
@@ -274,7 +274,7 @@
           </div>
           <div class="form-group col-md-6">
             <label class="mb-1">To Age</label>
-            <p-dropdown [options]="ageOptions" optionLabel="name" [filter]="true" filterBy="name" [showClear]="true"
+            <p-dropdown [options]="toAgeOptions" optionLabel="name" [filter]="true" filterBy="name" [showClear]="true"
               placeholder="Select" [style]="{ width: '100%' }" formControlName="to_user_age" optionValue="name">
               <ng-template pTemplate="selectedItem">
                 <div class="country-item country-item-value">
@@ -355,7 +355,7 @@
           </div>
           <div class="form-group col-md-6">
             <label class="mb-1">Max Height</label>
-            <p-dropdown [options]="heightOptions" optionLabel="name" [filter]="true" filterBy="name" [showClear]="true"
+            <p-dropdown [options]="maxHeightOptions" optionLabel="name" [filter]="true" filterBy="name" [showClear]="true"
               placeholder="Select" [style]="{ width: '100%' }" formControlName="user_max_height" optionValue="value">
               <ng-template pTemplate="selectedItem">
                 <div class="country-item country-item-value">

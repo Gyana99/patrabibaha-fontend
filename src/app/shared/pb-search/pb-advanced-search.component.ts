@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AppService } from 'src/app/services/app.service';
+import { CommonService } from 'src/app/services/common.service';
 import { PbMemberSummary } from '../pb-activity/member-summary.service';
 import {
   AdvancedSearchFilters, AdvancedSearchMasters, AdvancedSearchService, AGE_RANGE, HEIGHT_RANGE, PbOpt,
@@ -89,6 +90,7 @@ export class PbAdvancedSearchComponent implements OnInit, OnDestroy {
     private svc: AdvancedSearchService,
     private loc: LocationService,
     private app: AppService,
+    private common: CommonService,
     private cdr: ChangeDetectorRef,
     private zone: NgZone,
   ) {}
@@ -356,6 +358,12 @@ export class PbAdvancedSearchComponent implements OnInit, OnDestroy {
     this.restoredPage = null;
     try { sessionStorage.removeItem(this.storeKey); } catch {}
     this.cdr.markForCheck();
+  }
+
+  /** Open (or create) the chat with this member, same as the other candidate lists. */
+  chat(id: string): void {
+    // initiateChatConnection reads both fields; both must be the other member
+    this.common.initiateChatConnection({ user_id: id, viewed_profile_id: id });
   }
 
   trackById = (_: number, r: PbMemberSummary) => r.user_id;

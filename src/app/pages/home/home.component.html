@@ -1,3 +1,9 @@
+<!-- After sign-in: only a loader until the member area opens -->
+<div *ngIf="redirecting" class="pb-route-loader" role="status" aria-live="polite">
+  <span class="pb-spinner" aria-hidden="true"></span>
+  <span>Signing you in…</span>
+</div>
+
 <!-- ================= HERO ================= -->
 <section class="pb-hero" aria-labelledby="hero-title">
   <!-- Background photo slider: only these images cross-fade; all hero content below stays in place -->

@@ -62,6 +62,10 @@ export class PartnerPreferenceComponent implements OnInit, OnDestroy {
   private stateReq?: Subscription;
   private cityReq?: Subscription;
   private prefReq?: Subscription;
+  private rangeSubs = new Subscription();
+  /** Options for "To Age" / "Max Height": only values above the chosen lower bound (see watchRanges). */
+  toAgeOptions: any[] = [];
+  maxHeightOptions: any[] = [];
   countryOption: any = [{ name: 'India' }];
   heightOptions: any = [
     { name: 'Below 4ft 6in - 137cm', value: 137 },
@@ -406,6 +410,33 @@ export class PartnerPreferenceComponent implements OnInit, OnDestroy {
     this.stateReq?.unsubscribe();
     this.cityReq?.unsubscribe();
     this.prefReq?.unsubscribe();
+    this.rangeSubs.unsubscribe();
+  }
+
+  /**
+   * "To Age" lists only ages above "From Age", and "Max Height" only heights above "Min Height".
+   * When the member picks a new lower value that makes the upper one invalid, the upper one is
+   * cleared so they choose again. Saved values loaded from the API are never cleared.
+   */
+  private watchRanges(): void {
+    const f = this.partnerPreferenceForm.controls;
+    const sync = (lowKey: 'from_user_age' | 'user_min_height', highKey: 'to_user_age' | 'user_max_height',
+      all: any[], valueOf: (o: any) => any, set: (list: any[]) => void) => {
+      const low = f[lowKey].value;
+      const list = filled(low) ? all.filter((o) => Number(valueOf(o)) > Number(low)) : all;
+      set(list);
+      const high = f[highKey].value;
+      if (f[lowKey].dirty && filled(high) && filled(low) && Number(high) <= Number(low)) {
+        f[highKey].setValue('');
+        f[highKey].markAsTouched();
+      }
+    };
+    const age = () => sync('from_user_age', 'to_user_age', this.ageOptions, (o) => o.name, (l) => (this.toAgeOptions = l));
+    const height = () => sync('user_min_height', 'user_max_height', this.heightOptions, (o) => o.value, (l) => (this.maxHeightOptions = l));
+    age();
+    height();
+    this.rangeSubs.add(f.from_user_age.valueChanges.subscribe(age));
+    this.rangeSubs.add(f.user_min_height.valueChanges.subscribe(height));
   }
 
   /** Reads the member's saved preferences into the form, then loads the matching state / city lists. */
@@ -436,6 +467,7 @@ export class PartnerPreferenceComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.watchRanges();
     this.loadPreference();
 
     this.ApiParameterScript.fetchdata('occupation', {
