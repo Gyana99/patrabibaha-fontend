@@ -10,6 +10,7 @@ import { Notification } from '../appInterface/notification';
 import { Router } from '@angular/router';
 import { Permission } from '../auth/permissions.enum';
 import { ToastrService } from 'ngx-toastr';
+import { MembershipService } from './membership.service';
 
 @Injectable({
   providedIn: 'root',
@@ -22,226 +23,13 @@ export class CommonService {
     private ngxRolesService: NgxRolesService,
     private permissionsService: NgxPermissionsService,
     private router: Router,
-    private alert: ToastrService
+    private alert: ToastrService,
+    private membership: MembershipService
   ) { }
 
-  public createLogHistoryForViewProfile(viewProfile: any) {
-    try {
-      var LOGIN_INFO = this.AppService.authStatus;
-      if (viewProfile && viewProfile.user_ID != '') {
-        var apiData = {
-          projection: ['*'],
-          whereConditions: {
-            profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-            viewed_profile_id: `${viewProfile.user_ID}`,
-          },
-        };
-        this.ApiParameterScript.fetchdata(
-          'user_activities_for_view_profile',
-          apiData
-        ).subscribe((res: any) => {
-          if (res.success && res['data'].length > 0) {
-            var updatedata = {
-              data: {
-                profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-                profile_view_by_name: `${this.AppService.authStatus.profile_name}`,
-                viewed_profile_id: `${viewProfile.user_ID}`,
-                viewed_profile_name: `${viewProfile.user_fname} ${viewProfile.user_lname}`,
-                created_At: moment().toISOString(),
-                profile_view_by_profile_picture: `${this.AppService.authProfile.user_info.user_profile_image}`,
-                viewed_profile_picture: `${viewProfile.user_profile_image}`,
-              },
-              whereConditions: { id: res['data'][0]['id'] },
-            };
-            this.ApiParameterScript.updatedata(
-              'user_activities_for_view_profile',
-              updatedata
-            ).subscribe((res: any) => { });
-          } else {
-            this.permissionsService
-              .hasPermission(Permission.PROFILE_DETAILS)
-              .then((grantPermission) => {
-                if (grantPermission) {
-                  var savedata = {
-                    data: {
-                      profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-                      profile_view_by_name: `${this.AppService.authStatus.profile_name}`,
-                      viewed_profile_id: `${viewProfile.user_ID}`,
-                      viewed_profile_name: `${viewProfile.user_fname} ${viewProfile.user_lname}`,
-                      created_At: moment().toISOString(),
-                      profile_view_by_profile_picture: `${this.AppService.authProfile.user_info.user_profile_image}`,
-                      viewed_profile_picture: `${viewProfile.user_profile_image}`,
-                    },
-                    whereConditions: {},
-                  };
-                  this.ApiParameterScript.savedata(
-                    'user_activities_for_view_profile',
-                    savedata
-                  ).subscribe(() => { });
-                } else {
-                }
-              });
-          }
-          this.createNotification(
-            viewProfile,
-            'PROFILE_VIEW_NOTIFICATION_OPERATION',
-            'Viewed your profile'
-          );
-        });
-      }
-    } catch (error) {
-      //   'Error In CommonService.createLogHistoryForViewProfile',
-      //   error
-      // );
-    }
-  }
-
-  public createLogHistoryForContact(viewProfile: any) {
-
-    try {
-      if (viewProfile && viewProfile.auth_ID != '') {
-        var apiData = {
-          projection: ['*'],
-          whereConditions: {
-            profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-            viewed_profile_id: `${viewProfile.user_ID}`,
-          },
-        };
-        this.ApiParameterScript.fetchdata(
-          'user_activities_for_contact_details',
-          apiData
-        ).subscribe((res: any) => {
-          if (res.success && res['data'].length > 0) {
-            var updatedata = {
-              data: {
-                profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-                profile_view_by_name: `${this.AppService.authStatus.profile_name}`,
-                viewed_profile_id: `${viewProfile.auth_ID}`,
-                viewed_profile_name: `${viewProfile.user_fname} ${viewProfile.user_lname}`,
-                created_At: moment().toISOString(),
-                viewed_contact: Number(viewProfile.contact_view_states),
-                contact_view_reason: `${viewProfile.contact_view_reason}`,
-                profile_view_by_profile_picture: `${this.AppService.authProfile.user_info.user_profile_image}`,
-                // "viewed_profile_picture": `${viewProfile.user_profile_image}`
-              },
-              whereConditions: { id: res['data'][0]['id'] },
-            };
-            this.ApiParameterScript.updatedata(
-              'user_activities_for_contact_details',
-              updatedata
-            ).subscribe((res: any) => {
-            });
-          } else {
-            var savedata = {
-              data: {
-                profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-                profile_view_by_name: `${this.AppService.authStatus.profile_name}`,
-                viewed_profile_id: `${viewProfile.auth_ID}`,
-                viewed_profile_name: `${viewProfile.user_fname} ${viewProfile.user_lname}`,
-                viewed_contact: Number(viewProfile.contact_view_states),
-                contact_view_reason: `${viewProfile.contact_view_reason}`,
-                created_At: moment().toISOString(),
-                profile_view_by_profile_picture: `${this.AppService.authProfile.user_info.user_profile_image}`,
-                // "viewed_profile_picture": `${viewProfile.user_profile_image}`
-              },
-              whereConditions: {},
-            };
-            this.ApiParameterScript.savedata(
-              'user_activities_for_contact_details',
-              savedata
-            ).subscribe((res: any) => {
-            });
-          }
-          if (viewProfile.contact_view_states == 1) {
-            this.createNotification(
-              viewProfile,
-              'CONTACT_VIEW_NOTIFICATION_OPERATION',
-              'Viewed your CONTACT'
-            );
-          }
-        });
-      }
-    } catch (error) {
-      //   'Error In CommonService.createLogHistoryForViewProfile',
-      //   error
-      // );
-    }
-  }
-
-
-  public createLogHistoryForHororscope(viewProfile: any) {
-
-
-    try {
-      if (viewProfile && viewProfile.auth_ID != '') {
-        var apiData = {
-          projection: ['*'],
-          whereConditions: {
-            profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-            viewed_profile_id: `${viewProfile.user_ID}`,
-          },
-        };
-        this.ApiParameterScript.fetchdata(
-          'user_activities_for_horoscope_details',
-          apiData
-        ).subscribe((res: any) => {
-
-          if (res.success && res['data'].length > 0) {
-            var updatedata = {
-              data: {
-                profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-                profile_view_by_name: `${this.AppService.authStatus.profile_name}`,
-                viewed_profile_id: `${viewProfile.auth_ID}`,
-                viewed_profile_name: `${viewProfile.user_fname} ${viewProfile.user_lname}`,
-                created_At: moment().toISOString(),
-                viewed_horoscope: viewProfile.viewed_horoscope,
-                viewed_horoscope_reason: `${viewProfile.viewed_horoscope_reason}`,
-                profile_view_by_profile_picture: `${this.AppService.authProfile.user_info.user_profile_image}`,
-                // "viewed_profile_picture": `${viewProfile.user_profile_image}`
-              },
-              whereConditions: { id: res['data'][0]['id'] },
-            };
-            this.ApiParameterScript.updatedata(
-              'user_activities_for_horoscope_details',
-              updatedata
-            ).subscribe((res: any) => {
-            });
-          } else {
-            var savedata = {
-              data: {
-                profile_view_by_profile_id: `${this.AppService.authStatus.profile_id}`,
-                profile_view_by_name: `${this.AppService.authStatus.profile_name}`,
-                viewed_profile_id: `${viewProfile.auth_ID}`,
-                viewed_profile_name: `${viewProfile.user_fname} ${viewProfile.user_lname}`,
-                viewed_horoscope: viewProfile.viewed_horoscope,
-                viewed_horoscope_reason: `${viewProfile.viewed_horoscope_reason}`,
-                created_At: moment().toISOString(),
-                profile_view_by_profile_picture: `${this.AppService.authProfile.user_info.user_profile_image}`,
-                // "viewed_profile_picture": `${viewProfile.user_profile_image}`
-              },
-              whereConditions: {},
-            };
-            this.ApiParameterScript.savedata(
-              'user_activities_for_horoscope_details',
-              savedata
-            ).subscribe((res: any) => {
-            });
-          }
-          // if (viewProfile.contact_view_states == 1) {
-          //   this.createNotification(
-          //     viewProfile,
-          //     'CONTACT_VIEW_NOTIFICATION_OPERATION',
-          //     'Viewed your CONTACT'
-          //   );
-          // }
-        });
-      }
-    } catch (error) {
-      //   'Error In CommonService.createLogHistoryForViewProfile',
-      //   error
-      // );
-    }
-  }
+  // Profile, contact and horoscope views are recorded by the server together with the plan
+  // deduction (/membership/profileView, /viewMemberContact, /membership/horoscopeView); members can
+  // no longer write those activity tables directly.
 
   public likeDislikeProfile(data: any) {
     try {
@@ -457,42 +245,25 @@ export class CommonService {
     );
   }
 
+  /**
+   * Open the chat with a member (lists, notifications, likes...): the server checks the plan and
+   * counts one chat per new member; reopening an existing chat is free. Plan problems show the
+   * upgrade prompt and leave the page as it is.
+   */
   initiateChatConnection(profile: any) {
-
-    let fetchdata = {
-      projection: ['*'],
-      whereConditions: {
-        requested_by: this.AppService.authStatus.profile_id,
-        requested_to: profile.user_id,
+    const id = profile?.viewed_profile_id || profile?.user_id;
+    if (!id) return;
+    this.membership.startChat(id).subscribe({
+      next: (res: any) => {
+        if (res?.status && res.connection_id) {
+          this.router.navigate(['/chat/' + res.connection_id]);
+        } else if (this.membership.isBlocked(res)) {
+          this.membership.showUpgradePrompt(res);
+        } else {
+          this.alert.warning(res?.message || 'Could not open the chat. Please try again.');
+        }
       },
-    };
-    var query = `SELECT *
-    FROM chat_connection_details
-    WHERE chat_connection_details.requested_to = '${this.AppService.authStatus.profile_id}' AND chat_connection_details.requested_by = '${profile.viewed_profile_id}'
-    UNION
-    SELECT *
-    FROM chat_connection_details
-    WHERE chat_connection_details.requested_by = '${this.AppService.authStatus.profile_id}' AND chat_connection_details.requested_to = '${profile.viewed_profile_id}'`;
-
-    this.ApiParameterScript.fetchDataFormQuery(query).subscribe((res: any) => {
-      if (res.success && res['data'].length == 0) {
-        let apiData = {
-          data: {
-            connection_id: this.generateUniqueString(),
-            requested_by: this.AppService.authStatus.profile_id,
-            requested_to: profile.user_id,
-            created_At: moment().toISOString(),
-          },
-        };
-        this.ApiParameterScript.savedata(
-          'chat_connection_details',
-          apiData
-        ).subscribe((res: any) => {
-          this.router.navigate(['/chat']);
-        });
-      } else {
-        this.router.navigate(['/chat/' + res['data'][0].connection_id]);
-      }
+      error: () => this.alert.error('Could not open the chat. Please try again.'),
     });
   }
 

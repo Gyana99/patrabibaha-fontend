@@ -18,6 +18,7 @@ import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { environment } from 'src/environments/environment';
 import { formatBytes } from './pb-file-drop.component';
 import { ImageCropService } from '../image-crop/image-crop.service';
+import { MemberRequestsService, RequestItem } from 'src/app/services/member-requests.service';
 
 export interface PbDocUploadConfig {
   /** Table holding the user's record(s) (ID_image, status). */
@@ -48,10 +49,10 @@ export const DOC_FRAMES = 3;
 export const DOC_SERVER_SLOTS = 1;
 
 /** The backend's existing rules for these three endpoints (unchanged). */
-const ACCEPT = ['image/jpeg', 'image/png', 'image/gif'];
+const ACCEPT = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
 const MAX_BYTES = 3 * 1024 * 1024;
 
-type DocState = 'pending' | 'verified';
+type DocState = 'pending' | 'verified' | 'rejected';
 interface DocFile {
   file: string;
   url: string;
@@ -106,8 +107,26 @@ export class PbDocUploadComponent implements OnInit, OnDestroy {
     private app: AppService,
     private apiParams: ApiParameterScript,
     private imageCrop: ImageCropService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private requestsApi: MemberRequestsService
   ) {}
+
+  /** Review of the stored document (POST /member/requests): rejected ones carry the admin's reason. */
+  review: RequestItem | null = null;
+  private loadReview() {
+    const key = ({ use_id_upload: 'idProof', use_horoscope_upload: 'horoscope', use_payment_slip_upload: 'paymentSlip' } as const)[this.config.table];
+    this.subs.add(
+      this.requestsApi.requests().subscribe({
+        next: (res) => {
+          this.review = res?.success ? res.documents?.[key] || null : null;
+          if (this.review?.state === 'rejected') this.files = this.files.map((f) => (f.status === 'verified' ? f : { ...f, status: 'rejected' }));
+          this.buildFrames();
+          this.cdr.markForCheck();
+        },
+        error: () => {},
+      })
+    );
+  }
 
   /** Crop popup title, e.g. "Crop & Scroll — ID proof". */
   get cropSlot(): string {
@@ -129,7 +148,8 @@ export class PbDocUploadComponent implements OnInit, OnDestroy {
   /** Overall state for the header pill: verified only when every stored file is verified. */
   get overall(): 'none' | DocState {
     if (!this.files.length) return 'none';
-    return this.files.every((f) => f.status === 'verified') ? 'verified' : 'pending';
+    if (this.files.every((f) => f.status === 'verified')) return 'verified';
+    return this.files.some((f) => f.status === 'rejected') ? 'rejected' : 'pending';
   }
 
   /** Can another file be stored without replacing one? */
@@ -168,6 +188,7 @@ export class PbDocUploadComponent implements OnInit, OnDestroy {
           this.loading = false;
           this.buildFrames();
           this.cdr.markForCheck();
+          if (this.files.length) this.loadReview();
         },
         error: () => {
           this.loading = false;
@@ -237,10 +258,15 @@ export class PbDocUploadComponent implements OnInit, OnDestroy {
   async onFileChosen(file: File) {
     if (this.busy || this.cropping) return;
     if (!ACCEPT.includes(file.type)) {
-      Swal.fire({ icon: 'warning', title: 'File not supported', text: 'Please choose a JPG, PNG or GIF image.' });
+      Swal.fire({ icon: 'warning', title: 'File not supported', text: 'Please choose a JPG, PNG or GIF image, or a PDF file.' });
       return;
     }
     if (!(await this.confirmReplace())) return;
+    // a PDF is uploaded as it is (the crop popup is for images)
+    if (file.type === 'application/pdf') {
+      this.checkAndUpload(file);
+      return;
+    }
     const cropped = await this.crop(file, file.name);
     if (cropped) this.checkAndUpload(cropped);
   }
@@ -283,7 +309,7 @@ export class PbDocUploadComponent implements OnInit, OnDestroy {
 
   private checkAndUpload(file: File) {
     if (file.size >= MAX_BYTES) {
-      Swal.fire({ icon: 'warning', title: 'File too large', text: `Please choose an image smaller than ${this.sizeLabel}.` });
+      Swal.fire({ icon: 'warning', title: 'File too large', text: `Please choose a file smaller than ${this.sizeLabel}.` });
       return;
     }
     this.upload(file);
@@ -293,7 +319,7 @@ export class PbDocUploadComponent implements OnInit, OnDestroy {
     this.busy = true;
     this.progress = null;
     this.revokePreview();
-    this.previewUrl = URL.createObjectURL(file);
+    this.previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
     this.previewName = file.name;
     this.cdr.markForCheck();
 

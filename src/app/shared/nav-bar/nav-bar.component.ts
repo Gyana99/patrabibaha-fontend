@@ -17,6 +17,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { LoginComponent } from 'src/app/auth/login/login.component';
 import { AuthService } from 'src/app/auth/auth.service';
 import { AppService } from 'src/app/services/app.service';
+import { BrandingService } from 'src/app/services/branding.service';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import * as moment from 'moment';
@@ -183,6 +184,8 @@ export class NavBarComponent implements OnInit, OnDestroy {
   openGroup: string | null = null;
   /** Logo published in the admin panel; falls back to the bundled brand mark. */
   logoSrc = '';
+  mobileLogoSrc = '';
+  brandTag = 'Trusted Matrimony';
 
   readonly guestLinks = [
     { label: 'Home', link: '/', exact: true },
@@ -309,7 +312,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   }
 
   onLogoError(event: Event) {
-    this.app.useFallbackLogo(event);
+    this.branding.useFallbackLogo(event);
   }
   /** Profile completion for the drawer — same calculation and colour as My Profile. */
   persentage: number = 0;
@@ -328,6 +331,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
     private modalService: NgbModal,
     private auth: AuthService,
     private app: AppService,
+    private branding: BrandingService,
     private ApiParameterScript: ApiParameterScript,
     private ApiService: ApiService,
     private AppInitializationServiceService: AppInitializationServiceService,
@@ -375,7 +379,12 @@ export class NavBarComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.watchScroll();
     this.getSocialMedia();
-    this.logoSrc = this.app.getLogoUrl();
+    // Desktop / mobile logo and the short line under the name, from Website Branding.
+    this.branding.branding$.subscribe((b) => {
+      this.logoSrc = this.branding.logo('main');
+      this.mobileLogoSrc = this.branding.logo('mobile');
+      this.brandTag = b.general.shortName && b.general.shortName !== b.general.websiteName ? b.general.shortName : 'Trusted Matrimony';
+    });
     this.elem = document.documentElement;
     this.auth.authCredential.subscribe((res: any) => {
       if (res) {

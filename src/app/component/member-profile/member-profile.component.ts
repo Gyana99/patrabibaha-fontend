@@ -1,3 +1,4 @@
+import { BrandingService } from 'src/app/services/branding.service';
 import { HttpClient } from '@angular/common/http';
 import {
   AfterContentInit,
@@ -23,12 +24,22 @@ import { PlanService } from 'src/app/services/plan.service';
 import Swal from 'sweetalert2';
 import { MatDialog } from '@angular/material/dialog';
 import { ShowkundaliComponent } from '../showkundali/showkundali.component';
-import { ShowmeaagaeforhoroscpeComponent } from '../showmeaagaeforhoroscpe/showmeaagaeforhoroscpe.component';
 import { LockprofilealertComponent } from '../lockprofilealert/lockprofilealert.component';
 import { ApiService } from 'src/app/services/api.service';
 import { NgxPermissionsService } from 'ngx-permissions';
 import { Subscription } from 'rxjs';
 import { Permission } from 'src/app/auth/permissions.enum';
+import { MembershipResult, MembershipService } from 'src/app/services/membership.service';
+
+/** Contact fields returned by /viewMemberContact ('' when the member did not add one). */
+interface ContactDetails {
+  name: string;
+  mobile: string;
+  whatsapp: string;
+  email: string;
+  address: string;
+  permanentAddress: string;
+}
 
 @Component({
   selector: 'app-member-profile',
@@ -47,7 +58,6 @@ export class MemberProfileComponent
   selecteduploadedFiles: any[] = [];
   displayBasic: boolean = false;
   valueforshowhide: boolean = false;
-  Requestkundali: string = 'View Kundali';
   responsiveOptions: any[] = [
     {
       breakpoint: '1024px',
@@ -75,12 +85,24 @@ export class MemberProfileComponent
   profileviewcount: number = 0;
   viewadminbtn:boolean = false;
 
+  // ---- Membership (server answers of /membership/profileView) ----
+  /** Profile details may be shown (profile view counted or already paid for this member). */
+  canSeeDetails = false;
+  /** Photos may be shown (photo view counted, already paid, or nothing to show). */
+  canSeePhotos = false;
+  /** Photo answer (code / usage) for the locked-photo panel. */
+  photoAccess: any = null;
+  /** Set when the plan blocks this profile (limit reached, expired, no plan). */
+  planBlocked: MembershipResult | null = null;
+
   // ---- Redesign: page state ----
   loading = true;
   notFound = false;
+  /** The profile could not be loaded (server or network error): show Retry, not "unavailable". */
+  loadError = false;
   activePhoto = 0;
   private paramSub?: Subscription;
-  private permissionSub?: Subscription;
+  private viewSub?: Subscription;
   constructor(
     private ApiParameterScript: ApiParameterScript,
     private AppService: AppService,
@@ -93,18 +115,14 @@ export class MemberProfileComponent
     private dialog: MatDialog,
     private ApiService: ApiService,
     private permissions: NgxPermissionsService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private membership: MembershipService,
+    private branding: BrandingService
   ) {}
 
   ngOnInit(): void {
-    this.permissionSub = this.AuthService.setupPermissionForViewProfile().subscribe(
-      (permission: any) => {
-        // loadMember() subscribes to the route params; never do that twice
-        if (permission && !this.paramSub) {
-          this.loadMember();
-        }
-      }
-    );
+    // The plan is checked on the server for every member opened (MembershipProfileGuard + profileView).
+    this.loadMember();
   }
   contactAdmin(){
     this.dialog.open(LockprofilealertComponent, {
@@ -118,6 +136,8 @@ export class MemberProfileComponent
     if (contactPanel) {
       contactPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    // not unlocked yet: run the same server check as the card's "View contact" button
+    if (!this.contactDetails) this.showContactDetails();
   }
 
   viewContactHoroscop(): void {
@@ -131,7 +151,8 @@ export class MemberProfileComponent
 
   ngOnDestroy() {
     this.paramSub?.unsubscribe();
-    this.permissionSub?.unsubscribe();
+    this.viewSub?.unsubscribe();
+    this.accessSub?.unsubscribe();
     clearTimeout(this.leaveTimer);
   }
 
@@ -148,68 +169,102 @@ export class MemberProfileComponent
         this.roter.navigate(['v1/my-profile']);
         return;
       }
-      this.resetForMember();
-      this.profileView(this.preferenceuserid);
-      this.profileLike(this.preferenceuserid);
-      let user_id = res.user_id;
-      this.AuthService.setupPermissionBaseOnUserProfile(user_id).subscribe(
-        () => {
-          if (user_id !== this.preferenceuserid) return; // a newer profile was opened
-          this.permissions.hasPermission(Permission.PROFILE_PHOTO).then((canSee) => {
-            if (canSee && user_id === this.preferenceuserid) this.profileImageSlider(user_id);
-          });
-          var query = `SELECT viewed_contact
-            FROM user_activities_for_contact_details
-            WHERE viewed_profile_id = '${this.preferenceuserid}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
-          // c-start
-          this.ApiParameterScript.fetchDataFormQuery(query,true,5*60*1000).subscribe(
-            (res: any) => {
-              if (res.success && res['data'].length > 0) {
-                if (res['data'][0].viewed_contact == 1) {
-                  this.viewadminbtn = true;
-                  this.contactbtn = false;
-                  this.contactcontent = true;
-                } else if(res['data'][0].viewed_contact == 0) {
-                  this.contactbtn = false;
-                  this.contactcontent = false;
-                  this.viewadminbtn = true;
-                }else{
-                  this.contactbtn = true;
-                  this.contactcontent = false;
-                  this.viewadminbtn = false;
-                }
-              }
-            }
-          );
-          // c-start
-          //h-start
+      this.openMember(res.user_id);
+    });
 
-          var query = `SELECT viewed_horoscope
-          FROM user_activities_for_horoscope_details
-          WHERE viewed_profile_id = '${this.preferenceuserid}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
-          this.ApiParameterScript.fetchDataFormQuery(query,true,5*60*1000).subscribe(
-            (responce: any) => {
-              if (responce.success && responce['data'].length > 0) {
-                if (responce['data'][0].viewed_horoscope == 0) {
-                  this.hororsopebtn = true;
-                  this.hororsopecon = false;
-                } else {
-                  this.hororsopebtn = false;
-                  this.hororsopecon = true;
-                }
-              }
-            }
-          );
+  }
 
-          //h-end
-          this.CommonService.checkForUserAcceptanceSatus(user_id).subscribe(
-            (satus: any) => {
-              if (satus) {
-                // Explicit columns, same table order as before (identical merge of same-named
-                // columns) but without auth_user.* — the login record (incl. password hash)
-                // must never reach the browser. Only auth_ID and auth_phone_no are used.
-                let query = `SELECT user_info.*, user_religion.*, auth_user.auth_ID, auth_user.auth_phone_no,
-        user_locations.*, user_family.*, user_physical_details.*, user_about.*, user_diet_hobbies.*,
+  /** Retry button of the load-error state (same member, nothing else changes). */
+  retryLoad() {
+    if (this.preferenceuserid) this.openMember(this.preferenceuserid);
+  }
+
+  private openMember(user_id: string) {
+    this.resetForMember();
+    this.profileView(user_id);
+    this.profileLike(user_id);
+    // The server checks the plan, counts the profile view (and photo view) once per member and
+    // records it; the page shows what the answer allows. See membershipService.js.
+    this.viewSub?.unsubscribe();
+    this.viewSub = this.membership.profileView(user_id).subscribe({
+      next: (view: MembershipResult) => {
+        if (user_id !== this.preferenceuserid) return; // a newer profile was opened
+        if (view?.code === 'PRIVATE_PROFILE') {
+          this.roter.navigate(['v1/request/' + user_id]);
+          return;
+        }
+        if (!view?.status) {
+          this.loading = false;
+          if (this.membership.isBlocked(view)) {
+            this.planBlocked = view;
+            this.membership.showUpgradePrompt(view);
+          } else {
+            this.showFailure(view);
+          }
+          return;
+        }
+        this.canSeeDetails = true;
+        this.photoAccess = view['photos'] || null;
+        this.canSeePhotos = !!view['photos']?.allowed;
+        if (this.canSeePhotos) this.profileImageSlider(user_id);
+        this.afterProfileUnlocked(user_id);
+      },
+      error: (err: any) => {
+        if (user_id !== this.preferenceuserid) return;
+        this.loading = false;
+        // HTTP errors (500, network, expired session) carry the server's answer in err.error
+        this.showFailure(err?.error);
+      },
+    });
+  }
+
+  /**
+   * "This profile isn't available" only when the server says so (member missing, not approved,
+   * blocked, or a bad link). Server / network errors get a retry instead, so a temporary failure
+   * is never shown as a removed profile.
+   */
+  private showFailure(res: any) {
+    if (res?.code === 'NOT_FOUND' || res?.code === 'INVALID') {
+      this.notFound = true;
+    } else {
+      this.loadError = true;
+    }
+  }
+
+  /** Contact / Kundali state, horoscope state and the profile data, once the view is allowed. */
+  private afterProfileUnlocked(user_id: string) {
+    // Contact + Kundali request state come from the server (contact details only once unlocked).
+    this.loadAccess(user_id);
+    const query = `SELECT viewed_horoscope
+    FROM user_activities_for_horoscope_details
+    WHERE viewed_profile_id = '${user_id}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
+    this.ApiParameterScript.fetchDataFormQuery(query).subscribe((responce: any) => {
+      if (user_id !== this.preferenceuserid) return;
+      const seen = responce?.success && responce['data'].length > 0 && responce['data'][0].viewed_horoscope == 1;
+      this.hororsopebtn = !seen;
+      this.hororsopecon = seen;
+    });
+    this.CommonService.checkForUserAcceptanceSatus(user_id).subscribe((satus: any) => {
+      if (!satus) {
+        this.roter.navigate(['v1/request/' + user_id]);
+        return;
+      }
+      // Explicit columns, same table order as before (identical merge of same-named
+      // columns) but without auth_user.* — the login record (incl. password hash)
+      // must never reach the browser. Contact columns (e-mail, phone, WhatsApp, addresses)
+      // are left out too: they come only from /viewMemberContact once the plan allows it.
+      const query = `SELECT user_info.Id, user_info.user_profileType, user_info.user_id, user_info.user_fname,
+        user_info.user_lname, user_info.user_full_name, user_info.deleted, user_info.status, user_info.user_creation_date_time,
+        user_info.updateon, user_info.user_has_complete_profile, user_info.user_dob, user_info.user_age, user_info.user_gender,
+        user_info.user_profile_image, user_info.user_mother_toungh, user_info.user_marital_status,
+        user_info.user_membership_plan_active, user_info.user_membership_plan_type, user_info.user_ready_for_active_account,
+        user_info.user_status, user_info.online_status, user_info.spotlight, user_info.marriage_status, user_info.user_privacy,
+        user_info.user_mail_varification, user_info.user_phone_varification,
+        user_religion.*, auth_user.auth_ID,
+        user_locations.user_ID, user_locations.user_country, user_locations.user_state, user_locations.user_city,
+        user_locations.completed, user_locations.user_Permanent_city, user_locations.user_Permanent_state,
+        user_locations.user_Permanent_country, user_locations.user_current_and_permanent_address_same,
+        user_family.*, user_physical_details.*, user_about.*, user_diet_hobbies.*,
         user_education_occupations.*, user_horoscope.*
         FROM user_info
         LEFT JOIN user_religion ON user_info.user_id = user_religion.user_ID
@@ -222,43 +277,23 @@ export class MemberProfileComponent
         LEFT JOIN user_education_occupations ON user_info.user_id = user_education_occupations.user_ID
         LEFT JOIN user_horoscope ON user_info.user_id = user_horoscope.user_ID
         WHERE (user_info.user_status = 'Approved' AND user_info.user_id='${user_id}')`;
-                this.ApiParameterScript.fetchDataFormQuery(query,true,5*60*1000).subscribe(
-                  (res: any) => {
-                    this.blockUI.stop();
-                    if (user_id !== this.preferenceuserid) return; // stale response
-                    this.loading = false;
-                    if (res.success && res['data'].length > 0) {
-                      this.member_profile_Data = res['data'][0];
-                      this.CommonService.createLogHistoryForViewProfile(
-                        res['data'][0]
-                      );
-                      this.plan.managementProfileViewPlanCount(user_id);
-                    } else {
-                      this.notFound = true;
-                    }
-                  }
-                );
-              } else {
-                this.roter.navigate(['v1/request/' + user_id]);
-              }
-            }
-          );
+      // Not cached: the cache keeps whatever came back, so a failed request would keep showing
+      // the error for minutes after the server recovered.
+      this.ApiParameterScript.fetchDataFormQuery(query, false).subscribe((res: any) => {
+        this.blockUI.stop();
+        if (user_id !== this.preferenceuserid) return; // stale response
+        this.loading = false;
+        if (res?.success && Array.isArray(res['data']) && res['data'].length > 0) {
+          this.member_profile_Data = res['data'][0];
+        } else if (res?.success && Array.isArray(res['data'])) {
+          this.notFound = true; // the query ran: the member is not (or no longer) approved
+        } else {
+          this.loadError = true; // request failed or was refused
         }
-      );
-    });
-
-
-    this.ApiParameterScript.fetchdata('use_horoscope_upload', {
-      projection: ['*'],
-      whereConditions: { user_id: this.preferenceuserid },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.Requestkundali = 'View Kundali';
-      } else {
-        this.Requestkundali = 'Request for Kundali';
-      }
+      });
     });
   }
+
   /** Blocking hides this member from you; ask first (it was a one-tap action). */
   confirmBlock(userid: any) {
     if (!userid) return;
@@ -488,45 +523,25 @@ export class MemberProfileComponent
                     </p>`;
   }
 
+  /** Open the chat with this member: the server counts one chat per new member (reopening is free). */
+  chatLoading = false;
   initiateChatConnection(profile: any) {
-    let fetchdata = {
-      projection: ['*'],
-      whereConditions: {
-        requested_by: this.AppService.authStatus.profile_id,
-        requested_to: profile.user_id,
+    const id = profile?.user_id || this.preferenceuserid;
+    if (!id || this.chatLoading) return;
+    this.chatLoading = true;
+    this.membership.startChat(id).subscribe({
+      next: (res: MembershipResult) => {
+        this.chatLoading = false;
+        if (res?.status && res['connection_id']) {
+          this.roter.navigate(['/chat/' + res['connection_id']]);
+          return;
+        }
+        this.showAccessMessage(res, 'Send Message');
       },
-    };
-    var query = `SELECT *
-    FROM chat_connection_details
-    WHERE chat_connection_details.requested_to = '${this.AppService.authStatus.profile_id}' AND chat_connection_details.requested_by = '${this.preferenceuserid}'
-    UNION
-    SELECT *
-    FROM chat_connection_details
-    WHERE chat_connection_details.requested_by = '${this.AppService.authStatus.profile_id}' AND chat_connection_details.requested_to = '${this.preferenceuserid}'`;
-
-    this.blockUI.start('Please wait, the connection is stabilizing.');
-    this.ApiParameterScript.fetchDataFormQuery(query).subscribe((res: any) => {
-
-      if (res.success && res['data'].length == 0) {
-        let apiData = {
-          data: {
-            connection_id: this.generateUniqueString(),
-            requested_by: this.AppService.authStatus.profile_id,
-            requested_to: profile.user_id,
-            created_At: moment().toISOString(),
-          },
-        };
-        this.ApiParameterScript.savedata(
-          'chat_connection_details',
-          apiData
-        ).subscribe((res: any) => {
-          this.blockUI.stop();
-          this.roter.navigate(['/chat/' + apiData['data'].connection_id]);
-        });
-      } else {
-        this.blockUI.stop();
-        this.roter.navigate(['/chat/' + res['data'][0].connection_id]);
-      }
+      error: (err: any) => {
+        this.chatLoading = false;
+        this.showAccessMessage(err?.error, 'Send Message');
+      },
     });
   }
 
@@ -555,269 +570,172 @@ export class MemberProfileComponent
     });
   }
 
+  /**
+   * View the member's approved Kundali: the server checks the plan and counts one horoscope view
+   * per member (a member already viewed is free), then the Kundali opens.
+   */
+  horoscopeLoading = false;
   showHoroscopeDetails() {
-    var query = `SELECT viewed_horoscope
-    FROM user_activities_for_horoscope_details
-    WHERE viewed_profile_id = '${this.preferenceuserid}' AND profile_view_by_profile_id = '${this.AppService.authStatus.profile_id}'`;
-    this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-      (responce: any) => {
-        if (responce.success && responce['data'].length > 0) {
-          //data present in user_activities_for_horoscope_details
-          if (responce['data'][0].viewed_horoscope == 0) {
-            //data present in user_activities_for_horoscope_details but not view happen
-            let param = {
-              userid: this.AppService.authStatus.profile_id,
-            };
-            this.plan.horscopeCalculation(param).subscribe((res: any) => {
-              if (res.status) {
-                this.member_profile_Data.viewed_horoscope = '1';
-                this.member_profile_Data.viewed_horoscope_reason = res.message;
-                this.CommonService.createLogHistoryForHororscope(
-                  this.member_profile_Data
-                );
-                this.openModal();
-                this.hororsopebtn = false;
-                this.hororsopecon = true;
-              } else {
-                this.member_profile_Data.viewed_horoscope = '0';
-                this.member_profile_Data.viewed_horoscope_reason = res.message;
-                this.CommonService.createLogHistoryForHororscope(
-                  this.member_profile_Data
-                );
-
-                this.hororsopebtn = true;
-                this.hororsopecon = false;
-                let data = {
-                  horoscope: true,
-                  contact: false,
-                };
-                this.dialog.open(ShowmeaagaeforhoroscpeComponent, {
-                  width: '400px', // Adjust width as needed
-                  data,
-                });
-              }
-            });
-          } else {
-            this.member_profile_Data.viewed_horoscope = '1';
-            this.member_profile_Data.viewed_horoscope_reason = 'Done';
-            this.CommonService.createLogHistoryForHororscope(
-              this.member_profile_Data
-            );
-            this.openModal();
-            this.hororsopebtn = false;
-            this.hororsopecon = true;
-          }
-        } else {
-          //data not present in user_activities_for_horoscope_details
-          let param = {
-            userid: this.AppService.authStatus.profile_id,
-          };
-          this.plan.horscopeCalculation(param).subscribe((res: any) => {
-            if (res.status) {
-              this.member_profile_Data.viewed_horoscope = '1';
-              this.member_profile_Data.viewed_horoscope_reason = res.message;
-              this.CommonService.createLogHistoryForHororscope(
-                this.member_profile_Data
-              );
-              this.hororsopebtn = false;
-              this.hororsopecon = true;
-            } else {
-              if (res.message == 'Not Done database issue') {
-              } else if (res.message == 'Plan End') {
-                this.member_profile_Data.viewed_horoscope = '0';
-                this.member_profile_Data.viewed_horoscope_reason = res.message;
-                this.CommonService.createLogHistoryForHororscope(
-                  this.member_profile_Data
-                );
-                this.hororsopebtn = true;
-                this.hororsopecon = false;
-                let data = {
-                  horoscope: true,
-                  contact: false,
-                };
-                this.dialog.open(ShowmeaagaeforhoroscpeComponent, {
-                  width: '300px', // Adjust width as needed
-                  data,
-                });
-              }
-            }
-          });
+    if (this.horoscopeLoading || !this.preferenceuserid) return;
+    const userId = this.preferenceuserid;
+    this.horoscopeLoading = true;
+    this.membership.horoscopeView(userId).subscribe({
+      next: (res: MembershipResult) => {
+        this.horoscopeLoading = false;
+        if (userId !== this.preferenceuserid) return;
+        if (res?.status) {
+          this.hororsopebtn = false;
+          this.hororsopecon = true;
+          this.openModal();
+          return;
         }
-      }
-    );
-  }
-  showContactDetails() {
-    // let parm = {
-    //   viewid: this.preferenceuserid, // view id
-    //   loginid: this.AppService.authStatus.profile_id, //login id
-    // };
-
-    // this.ApiService.contactViewOveralCalculation(parm).subscribe(
-    //   (res: any) => {
-
-    //   }
-    // );
-
-    // alert('entry');
-    this.preferenceuserid; // view id
-    this.AppService.authStatus.profile_id; //login id
-    //get edited_plan_details contact_view for login user
-    let apidata = {
-      projection: ['contact_view'],
-      whereConditions: {
-        user_id: this.AppService.authStatus.profile_id,
+        if (res?.code === 'KUNDALI_NOT_AVAILABLE') {
+          this.kundaliAvailable = false;
+          Swal.fire({ icon: 'info', title: 'Kundali not available', text: res.message });
+          return;
+        }
+        this.showAccessMessage(res, 'View Kundali');
       },
-    };
-    this.ApiParameterScript.fetchdata('edited_plan_details', apidata).subscribe(
-      (res: any) => {
-        if (res.success && res['data'].length > 0) {
-          let plan = res['data'][0].contact_view;
-          if (plan <= 0) {
-            // alert('contact_view end');
-            // if contact_view end
-            let data = {
-              horoscope: false,
-              contact: true,
-            };
-
-            this.dialog.open(ShowmeaagaeforhoroscpeComponent, {
-              width: '400px', // Adjust width as needed
-              data,
-            });
-            this.member_profile_Data.contact_view_states = 0;
-            this.member_profile_Data.contact_view_reason = 'Contact View End';
-            this.CommonService.createLogHistoryForContact(
-              this.member_profile_Data
-            );
-          } else {
-            // alert('contact_view not end');
-            // if contact_view present
-            //get edited_plan_details contact_view_other for view user
-            let apidata = {
-              projection: ['contact_view_other'],
-              whereConditions: {
-                user_id: this.preferenceuserid,
-              },
-            };
-            this.ApiParameterScript.fetchdata(
-              'edited_plan_details',
-              apidata
-            ).subscribe((res: any) => {
-              if (res.success && res['data'].length > 0) {
-                let contactviewother = res['data'][0].contact_view_other;
-                if (contactviewother <= 0) {
-                  //alert('contact_view_other end');
-                  // if contact_view_other end
-                  this.dialog.open(LockprofilealertComponent, {
-                    width: '400px', // Adjust width as needed
-                  });
-                  this.member_profile_Data.contact_view_states = 0;
-                  this.member_profile_Data.contact_view_reason =
-                    'Contact View Other End';
-                  this.CommonService.createLogHistoryForContact(
-                    this.member_profile_Data
-                  );
-                } else {
-                  //alert('contact_view_other not end');
-                  // check all data available
-                  let plantype =
-                    this.AppService.authProfile.user_plan_deatils.filter(
-                      (ele: any) => {
-                        if (ele.active_status == 1) {
-                          return ele.user_plan_type;
-                        }
-                      }
-                    );
-                  //login id is free or not
-                  var query = `
-                    SELECT user_plan_type
-                    FROM user_plan_deatils
-                    WHERE user_id = '${this.preferenceuserid}' AND active_status = 1`;
-                  this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-                    (reponce: any) => {
-                      if (reponce.status) {
-                        if (
-                          plantype.user_plan_type != 'Free' &&
-                          reponce['data']?.[0]?.user_plan_type == 'Free'
-                        ) {
-                          // if free
-                          // alert('free');
-                          let param = {
-                            userid: this.AppService.authStatus.profile_id,
-                          };
-                          this.plan
-                            .contactViewCalculation(param)
-                            .subscribe((resforcontact: any) => {
-                              if (resforcontact.status) {
-                                let para = {
-                                  userid: this.preferenceuserid,
-                                };
-                                this.plan
-                                  .contactViewOtherCalculation(para)
-                                  .subscribe((resforcontactViewOther: any) => {
-                                    if (resforcontactViewOther.status) {
-                                      this.member_profile_Data.contact_view_states = 0;
-                                      this.member_profile_Data.contact_view_reason =
-                                        'free member';
-                                      this.CommonService.createLogHistoryForContact(
-                                        this.member_profile_Data
-                                      );
-                                      this.dialog.open(
-                                        LockprofilealertComponent,
-                                        {
-                                          width: '400px', // Adjust width as needed
-                                        }
-                                      );
-                                    }
-                                  });
-                              }
-                            });
-                        } else {
-                          // alert('not free');
-                          let param = {
-                            userid: this.AppService.authStatus.profile_id,
-                          };
-                          this.plan
-                            .contactViewCalculation(param)
-                            .subscribe((resforcontact: any) => {
-                              if (resforcontact.status) {
-                                let para = {
-                                  userid: this.preferenceuserid,
-                                };
-                                this.plan
-                                  .contactViewOtherCalculation(para)
-                                  .subscribe((resforcontactViewOther: any) => {
-                                    if (resforcontactViewOther.status) {
-                                      this.member_profile_Data.contact_view_states = 1;
-                                      this.member_profile_Data.contact_view_reason =
-                                        'done';
-                                      this.CommonService.createLogHistoryForContact(
-                                        this.member_profile_Data
-                                      );
-                                      this.contactbtn = false;
-                                      this.contactcontent = true;
-                                    }
-                                  });
-                              }
-                            });
-                        }
-                      }
-                    }
-                  );
-                }
-              }
-            });
-          }
-        }
-      }
-    );
+      error: (err: any) => {
+        this.horoscopeLoading = false;
+        this.showAccessMessage(err?.error, 'View Kundali');
+      },
+    });
   }
+  // =====================================================================
+  // View Contact / Request for Kundali
+  // Every plan check, deduction and record is done by the server (/viewMemberContact,
+  // /requestKundali); the page only shows the result. See memberAccessController.js.
+  // =====================================================================
+  /** Contact details of this member, only after the server unlocked them. */
+  contactDetails: ContactDetails | null = null;
+  contactLoading = false;
+  kundaliAvailable = false;
+  kundaliRequested = false;
+  kundaliLoading = false;
+  private accessSub?: Subscription;
+
+  /** Label of the Kundali button: View (uploaded), Requested (sent) or Request. */
+  get kundaliLabel(): string {
+    if (this.kundaliAvailable) return 'View Kundali';
+    return this.kundaliRequested ? 'Requested' : 'Request for Kundali';
+  }
+
+  /** Button state when the page opens: saved on the server, so it survives refresh and re-login. */
+  loadAccess(userId: string) {
+    this.accessSub?.unsubscribe();
+    this.accessSub = this.plan.memberProfileAccess(userId).subscribe({
+      next: (res: any) => {
+        if (userId !== this.preferenceuserid || !res?.success) return;
+        this.applyContactState(res.contact?.state, res.contact?.details);
+        this.kundaliAvailable = !!res.kundali?.available;
+        this.kundaliRequested = !!res.kundali?.requested;
+      },
+      error: () => {}, // buttons keep their default state; a click shows any error
+    });
+  }
+
+  private applyContactState(state: string, details: ContactDetails | null) {
+    this.contactDetails = state === 'unlocked' && details ? details : null;
+    this.contactcontent = !!this.contactDetails;
+    this.contactbtn = !this.contactDetails;
+    this.viewadminbtn = state === 'admin' || !!this.contactDetails;
+  }
+
+  showContactDetails() {
+    if (this.contactLoading || !this.preferenceuserid) return;
+    const userId = this.preferenceuserid;
+    this.contactLoading = true;
+    this.plan.viewMemberContact(userId).subscribe({
+      next: (res: any) => {
+        this.contactLoading = false;
+        if (userId !== this.preferenceuserid) return;
+        if (res?.success && res.details) {
+          this.applyContactState('unlocked', res.details);
+          setTimeout(() => this.scrollToSection('contactPanel'));
+          if (res.code === 'UNLOCKED') {
+            this.membership.refresh();
+            const left = typeof res.remaining === 'number' ? ` You have ${res.remaining} contact view${res.remaining === 1 ? '' : 's'} left.` : '';
+            Swal.fire({ icon: 'success', title: 'Contact unlocked', text: `${res.message}${left}`, timer: 2600, showConfirmButton: false });
+          }
+          return;
+        }
+        if (res?.contactAdmin) {
+          this.applyContactState('admin', null);
+          this.dialog.open(LockprofilealertComponent, { width: '400px' });
+          return;
+        }
+        this.showAccessMessage(res, 'View contact');
+      },
+      error: (err: any) => {
+        this.contactLoading = false;
+        this.showAccessMessage(err?.error, 'View contact');
+      },
+    });
+  }
+
+  /** Request for Kundali, or open it when the member has uploaded one. */
+  onKundaliClick() {
+    if (this.kundaliAvailable) {
+      this.showHoroscopeDetails();
+      return;
+    }
+    if (this.kundaliRequested || this.kundaliLoading || !this.preferenceuserid) return;
+    const userId = this.preferenceuserid;
+    this.kundaliLoading = true;
+    this.plan.requestKundali(userId).subscribe({
+      next: (res: any) => {
+        this.kundaliLoading = false;
+        if (userId !== this.preferenceuserid) return;
+        if (res?.code === 'KUNDALI_REQUESTED' || res?.code === 'ALREADY_REQUESTED') {
+          this.kundaliRequested = true;
+          Swal.fire({ icon: 'success', title: 'Requested', text: res.message, timer: 2600, showConfirmButton: false });
+          return;
+        }
+        if (res?.code === 'KUNDALI_AVAILABLE') {
+          this.kundaliAvailable = true;
+          this.showHoroscopeDetails();
+          return;
+        }
+        this.showAccessMessage(res, 'Request for Kundali');
+      },
+      error: (err: any) => {
+        this.kundaliLoading = false; // the button stays "Request for Kundali"
+        this.showAccessMessage(err?.error, 'Request for Kundali');
+      },
+    });
+  }
+
+  /** Refused or failed action: plan problems show the shared upgrade prompt, anything else a short message. */
+  private showAccessMessage(res: any, title: string) {
+    if (this.membership.isBlocked(res)) {
+      this.membership.showUpgradePrompt(res);
+      return;
+    }
+    const text = res?.message && res.code ? res.message : 'Something went wrong. Please try again.';
+    Swal.fire({ icon: res?.code ? 'info' : 'error', title, text });
+  }
+
+  /** Locked photos: show the same upgrade prompt the server answered with. */
+  unlockPhotos() {
+    if (this.photoAccess && this.membership.isBlocked(this.photoAccess)) {
+      this.membership.showUpgradePrompt({ ...this.photoAccess, activity: 'photo_view' });
+    } else {
+      this.roter.navigateByUrl('/subscription/plan');
+    }
+  }
+
   hight(data: number) {
     let flore = data * 0.0328084;
     let inc = ((data * 0.0328084) % 1) * 12;
     return Math.floor(flore) + ' ft ' + Math.ceil(inc) + ' in';
   }
   getWotermark() {
+    // With the server-side watermark on, every photo already carries it: no second overlay.
+    if (this.branding.snapshot.watermark.enabled) {
+      this.watermarkimg = '';
+      return;
+    }
     var query = `
     SELECT image FROM watermark WHERE status = 1`;
     this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
@@ -914,6 +832,7 @@ export class MemberProfileComponent
   private resetForMember() {
     this.loading = true;
     this.notFound = false;
+    this.loadError = false;
     this.member_profile_Data = {};
     this.filteredArray = [];
     this.activePhoto = 0;
@@ -926,6 +845,17 @@ export class MemberProfileComponent
     this.viewadminbtn = false;
     this.hororsopebtn = true;
     this.hororsopecon = false;
+    this.contactDetails = null;
+    this.contactLoading = false;
+    this.kundaliAvailable = false;
+    this.kundaliRequested = false;
+    this.kundaliLoading = false;
+    this.canSeeDetails = false;
+    this.canSeePhotos = false;
+    this.photoAccess = null;
+    this.planBlocked = null;
+    this.horoscopeLoading = false;
+    this.chatLoading = false;
   }
 
   get fullName(): string {
@@ -948,6 +878,7 @@ export class MemberProfileComponent
   /** Annual income is stored in lakhs (the old page multiplied by 100000). */
   income(v: any): string {
     const n = Number(v);
+    if (this.val(v) && n === 0) return '₹0 (No income)'; // 0 is a real income, not "not given"
     if (!this.val(v) || isNaN(n) || n <= 0) return this.val(v);
     return '₹' + (n * 100000).toLocaleString('en-IN');
   }

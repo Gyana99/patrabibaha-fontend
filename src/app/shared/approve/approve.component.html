@@ -1,72 +1,70 @@
-<div class="modal-content">
+<div class="modal-content pb-cr">
   <div class="modal-header">
-    <h5 class="modal-title" *ngIf="mobile">Mobile number change request</h5>
-    <h5 class="modal-title" *ngIf="gender">Gender change request</h5>
-    <h5 class="modal-title" *ngIf="gamil">Email id change request</h5>
-    <h5 class="modal-title" *ngIf="whatsap">Whatsapp number change request</h5>
-    <button type="button" class="close" (click)="closeModal()">
-      <span>&times;</span>
-    </button>
+    <h5 class="modal-title">{{ title }}</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()" [disabled]="busy"></button>
   </div>
-  <div *ngIf="mobile" class="modal-body">
-    <p>Your Mobile No is <strong class="backs">{{ value }}</strong></p>
 
-    <form>
-      <label for="newMobile">New Mobile No:</label>
-      <div class="form-row">
-        <div class="col">
-          <select class="form-control" [(ngModel)]="seletcountry" name="seletcountry">
-            <option *ngFor="let data of countryid" [value]="data.phonecode">{{ data.name }}</option>
-          </select>
+  <div class="modal-body">
+    <div class="pb-cr__current">
+      <span>Current {{ label }}</span>
+      <strong>{{ value || 'Not set' }}</strong>
+    </div>
+
+    <div class="pb-cr__loading" *ngIf="loadingStatus"><span class="spinner-border spinner-border-sm"></span> Checking your requests…</div>
+
+    <!-- open request: one at a time -->
+    <div class="pb-cr__status is-pending" *ngIf="!loadingStatus && pending" role="status">
+      <i class="fa fa-hourglass-half" aria-hidden="true"></i>
+      <div>
+        <b>Pending approval</b>
+        <p>You asked to change it to <strong>{{ status?.code ? '+' + status?.code + ' ' : '' }}{{ status?.requested }}</strong>{{ status?.submittedAt ? ' on ' + (status?.submittedAt | date: 'd MMM y') : '' }}. You can send a new request after our team reviews this one.</p>
+      </div>
+    </div>
+    <div class="pb-cr__status is-rejected" *ngIf="!loadingStatus && status?.state === 'rejected'" role="status">
+      <i class="fa fa-times-circle" aria-hidden="true"></i>
+      <div>
+        <b>Your last request was not approved</b>
+        <p>{{ status?.note || 'No reason was given.' }} You can send a new request below.</p>
+      </div>
+    </div>
+
+    <form *ngIf="!loadingStatus && !pending" (ngSubmit)="submit()" novalidate>
+      <ng-container [ngSwitch]="kind">
+        <p *ngSwitchCase="'gender'" class="pb-cr__text">
+          Your gender will change from <strong>{{ value }}</strong> to <strong>{{ newGender }}</strong> after our team approves the request.
+        </p>
+
+        <div *ngSwitchCase="'email'" class="pb-f">
+          <label class="form-label" for="cr-email">New email ID</label>
+          <input id="cr-email" type="email" class="form-control" name="newValue" [(ngModel)]="newValue" maxlength="100" autocomplete="email"
+            [class.is-invalid]="errorField === 'value'" placeholder="name@example.com" required />
         </div>
-        <div class="col">
-          <input type="text" id="newMobile" name="newMobile" [(ngModel)]="newmobile"
-            placeholder="Enter New Mobile Number" class="form-control" required>
+
+        <div *ngSwitchDefault class="row g-2">
+          <div class="col-5 pb-f">
+            <label class="form-label" for="cr-code">Country code</label>
+            <select id="cr-code" class="form-select" name="code" [(ngModel)]="code" [class.is-invalid]="errorField === 'code'">
+              <option *ngFor="let c of countries" [value]="c.phonecode">+{{ c.phonecode }} {{ c.name }}</option>
+            </select>
+          </div>
+          <div class="col-7 pb-f">
+            <label class="form-label" for="cr-number">New {{ label }}</label>
+            <input id="cr-number" type="tel" inputmode="numeric" class="form-control" name="newValue" [(ngModel)]="newValue" maxlength="20"
+              [class.is-invalid]="errorField === 'value'" placeholder="Number" required />
+          </div>
         </div>
-      </div>
-      <div class="form-group">
-        <button type="submit" (click)="submitValue('Mobile')" class="btn btn-primary btn-bc">Change Mobile No</button>
-      </div>
-    </form>
-  </div>
+      </ng-container>
 
-  <div *ngIf="gender" class="modal-body">
-    <p>
-      Your Gender is <strong class="backs">{{ value }}</strong>. Press OK to change your Gender to <strong
-        class="backs">{{ valuereverse }}</strong>.
-    </p>
-    <p>
-      <button class="btn btn-secondary btn-bc" (click)="submitValue('Gender')">Change Gender</button>
-    </p>
-  </div>
+      <div class="pb-error" role="alert" *ngIf="error">{{ error }}</div>
+      <p class="pb-hint">Your {{ label }} changes only after our team approves the request.</p>
 
-  <div *ngIf="gamil" class="modal-body">
-    <p>Your Email Id <strong class="backs">{{ value }}</strong></p>
-    <form>
-      <div class="form-group">
-        <label for="newMobile">New Email Id:</label>
-        <input type="text" id="newEmail" name="newEmail" [(ngModel)]="newemail" placeholder="Enter New Email Id"
-          class="form-control" required>
+      <div class="pb-cr__actions">
+        <button type="button" class="pb-btn pb-btn--outline" (click)="closeModal()" [disabled]="busy">Cancel</button>
+        <button type="submit" class="pb-btn pb-btn--primary" [disabled]="busy">
+          <span class="spinner-border spinner-border-sm" *ngIf="busy"></span>
+          {{ busy ? 'Sending…' : kind === 'gender' ? 'Request gender change' : 'Send request' }}
+        </button>
       </div>
-      <button type="submit" class="btn btn-primary btn-bc" (click)="submitValue('Email')">Change Email Id</button>
     </form>
-  </div>
-  <div *ngIf="whatsap" class="modal-body">
-    <p>Your Whatsapp Number <strong class="backs">{{ value }}</strong></p>
-    <form>
-      <div class="form-group">
-        <label for="newMobile">New Whatsapp Number:</label>
-        <select class="form-control" [(ngModel)]="seletcountry" name="seletcountry" id="">
-          <option *ngFor="let data of countryid" [value]="data.phonecode">{{ data.name }}</option>
-        </select>
-        <input type="text" id="newMobile" name="newMobile" [(ngModel)]="newwhatsapp" placeholder="Enter New Mobile Number"
-          class="form-control" required>
-      </div>
-      <button type="submit" class="btn btn-primary btn-bc" (click)="submitValue('Whatsapp')">Change Whatsapp
-        Number</button>
-    </form>
-  </div>
-  <div class="modal-footer">
-    <button type="button" class="btn btn-secondary back" (click)="closeModal()">Close</button>
   </div>
 </div>

@@ -1,3 +1,4 @@
+import { BrandPipeModule } from '../customPipe/brand.pipe';
 import { ImgFallbackModule } from './img-fallback/img-fallback.module';
 import { PbSelectModule } from './pb-select/pb-select.module';
 import { NgModule } from '@angular/core';
@@ -45,6 +46,7 @@ import { PlanCardsComponent } from './plan-cards/plan-cards.component';
 
   ],
   imports: [
+    BrandPipeModule,
     ImgFallbackModule,
     PbSelectModule,
     RouterModule,

@@ -17,6 +17,7 @@ export const NOTIFICATION_THEMES: Record<string, NotificationTheme> = {
   PROFILE_INTEREST_ACCEPT_NOTIFICATION_OPERATION: { label: 'Interest accepted', icon: 'fa-solid fa-handshake', color: '#047857', soft: '#DFF7ED' },
   SEND_MESSAGE_NOTIFICATION_OPERATION: { label: 'New message', icon: 'fa-regular fa-comment-dots', color: '#4F46E5', soft: '#EEF0FF' },
   CONTACT_VIEW_NOTIFICATION_OPERATION: { label: 'Contact viewed', icon: 'fa-solid fa-phone', color: '#0F766E', soft: '#E0F5F2' },
+  KUNDALI_REQUEST_NOTIFICATION_OPERATION: { label: 'Kundali request', icon: 'fa-solid fa-scroll', color: '#B45309', soft: '#FEF3C7' },
 };
 
 export const FALLBACK_NOTIFICATION_THEME: NotificationTheme = {

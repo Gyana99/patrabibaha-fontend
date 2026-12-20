@@ -14,6 +14,7 @@ import { CommonService } from 'src/app/services/common.service';
 import { AuthService } from 'src/app/auth/auth.service';
 import { SharedDataService } from 'src/app/shared/shared-data-service.service';
 import { environment } from 'src/environments/environment';
+import { AD_POSITION, Advertisement, AdvertisementService } from 'src/app/services/advertisement.service';
 import { ApiService } from 'src/app/services/api.service';
 
 @Component({
@@ -24,7 +25,6 @@ import { ApiService } from 'src/app/services/api.service';
 export class FindmatchesComponent implements OnInit {
   @BlockUI() blockUI: NgBlockUI;
   link: any = '';
-  urladv: any = environment.filePath + 'Advertisement/banner/';
   sidebarVisible: boolean;
   loadingSkeltonLoader: boolean = true;
   customOptions: OwlOptions = {
@@ -97,20 +97,12 @@ export class FindmatchesComponent implements OnInit {
     { title: 'Premium Profiles', api: 'byCastpremimusMatches' },
     { title: 'Recently Joined Profiles', api: 'byCastRecentlyJoinedMatches' },
   ];
-  readonly otherCasteSections = [
-    { title: 'Recommended Matches', api: 'byOtherCastmatchesforindivisual' },
-    { title: 'Spotlight Profiles', api: 'byOtherCastgetSpotlightdata' },
-    { title: 'Online Profiles', api: 'byOtherCastgetOnlinedata' },
-    { title: 'Premium Profiles', api: 'byOtherCastpremimusMatches' },
-    { title: 'Recently Joined Profiles', api: 'byOtherCastRecentlyJoinedMatches' },
-  ];
+  /** The Other Caste tab is an external link (new tab), not an in-page tab. */
+  readonly otherCasteUrl = 'https://www.choicemarriage.com/';
   trackSection = (_i: number, s: { api: string }) => s.api;
   trackAdv = (i: number, a: any) => a?.id ?? a?.image ?? i;
   second: boolean = true;
-  third: boolean = false;
-  /** The Other Caste rails are created on first visit and then kept, so switching tabs back is instant. */
-  thirdVisited = false;
-  adv3: any;
+  adv3: Advertisement[] = [];
   latitude: number;
   longitude: number;
   city: any;
@@ -123,7 +115,8 @@ export class FindmatchesComponent implements OnInit {
     private commonService: CommonService,
     private AuthService: AuthService,
     private SharedDataService: SharedDataService,
-    private ApiService: ApiService
+    private ApiService: ApiService,
+    private advertisementService: AdvertisementService
   ) {}
 
   ngOnInit(): void {
@@ -172,36 +165,28 @@ export class FindmatchesComponent implements OnInit {
   }
 
   promptForLocation(): void {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          this.latitude = position.coords.latitude;
-          this.longitude = position.coords.longitude;
-          let param = {
-            latitude: this.latitude,
-            longitude: this.longitude,
-          };
-          this.ApiService.getcitynamefromlogitudeandlatitude(param).subscribe(
-            (res: any) => {
-              if (res.status) {
-                this.city = res?.city_name;
-                this.downAdv(this.city);
-              } else {
-                this.city = '';
-                this.downAdv(this.city);
-              }
-            }
-          );
-        },
-        (error) => {
-          this.city = '';
-          this.downAdv(this.city);
-        }
-      );
-    } else {
-      this.city = '';
-      this.downAdv(this.city);
-    }
+    this.city = '';
+    this.loadAds([]);
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        this.latitude = position.coords.latitude;
+        this.longitude = position.coords.longitude;
+        this.ApiService.getcitynamefromlogitudeandlatitude({
+          latitude: this.latitude,
+          longitude: this.longitude,
+        }).subscribe({
+          next: (res: any) => {
+            this.city = res?.status && Array.isArray(res.city_name) ? res.city_name : '';
+            const names = (Array.isArray(this.city) ? this.city : []).map((c: any) => c?.city_name).filter(Boolean);
+            if (names.length) this.loadAds(names);
+          },
+          error: () => {},
+        });
+      },
+      () => {},
+      { timeout: 10000, maximumAge: 30 * 60 * 1000 }
+    );
   }
 
   viewProfile(data: any) {
@@ -333,52 +318,55 @@ export class FindmatchesComponent implements OnInit {
 
     this.commonService.likeDislikeProfile(data);
   }
-  thirdTrueFu() {
-    this.second = false;
-    this.third = true;
-    this.thirdVisited = true;
-  }
   secondTrueFu() {
     this.second = true;
-    this.third = false;
   }
-  downAdv(data: any) {
-    // The location lookup may return 0–n cities (or none at all). Use only the
-    // cities actually returned — the old code read data[0..9] unconditionally
-    // and crashed with "Cannot read properties of undefined (reading 'city_name')".
-    const cities: string[] = (Array.isArray(data) ? data : [])
-      .map((c: any) => c?.city_name)
-      .filter((n: any) => typeof n === 'string' && n.trim() !== '')
-      .slice(0, 10);
-
-    if (!cities.length) {
-      this.ApiParameterScript.unsecuredFatchquary('advertisement', {
-        projection: ['*'],
-        whereConditions: { type: 2, status: 1, global: 1 },
-      }).subscribe({
-        next: (res: any) => {
-          if (res?.success && res['data']?.length > 0) this.adv3 = res['data'];
-        },
-        error: () => {},
-      });
-      return;
-    }
-
-    // Escape quotes/wildcards in city names before they go into the LIKE clause.
-    const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/[%_]/g, '\\$&');
-    const cityParts = cities.map(
-      (c) => `(SELECT * FROM advertisement WHERE type = 3 AND status = 1 AND global = 0 AND city LIKE '%${esc(c)}%')`
-    );
-    const query = [
-      `(SELECT * FROM advertisement WHERE type = 3 AND status = 1 AND global = 1)`,
-      ...cityParts,
-    ].join(' UNION ');
-
-    this.ApiService.dynaquayunsequary(query).subscribe({
-      next: (res: any) => {
-        if (res?.success && res['data']?.length > 0) this.adv3 = res['data'];
-      },
-      error: () => {},
+  /** Other Caste: open ChoiceMarriage in a new tab only. No tab state change, API call or routing here. */
+  openOtherCaste() {
+    window.open(this.otherCasteUrl, '_blank', 'noopener,noreferrer');
+  }
+  /**
+   * "After Login" banners (admin position 3): active, started, unexpired, global or matching
+   * the member's nearest cities. Global ads show at once; city-wise ads are added when known.
+   */
+  private adsRequest = 0;
+  loadAds(cities: string[]) {
+    const req = ++this.adsRequest;
+    this.advertisementService.getActive([AD_POSITION.AFTER_LOGIN], cities).subscribe((ads) => {
+      if (req !== this.adsRequest) return;
+      this.adv3 = ads[AD_POSITION.AFTER_LOGIN];
     });
+  }
+  openAd(event: MouseEvent, ad: Advertisement) {
+    this.advertisementService.openInternal(event, ad);
+  }
+  onAdError(ad: Advertisement) {
+    this.adv3 = (this.adv3 || []).filter((a) => a.id !== ad.id);
+  }
+  /** One banner per slide; loop, autoplay, drag and dots only when there are 2 or more. */
+  private adOpts?: { n: number; options: OwlOptions };
+  get afterLoginAdOptions(): OwlOptions {
+    const n = this.adv3?.length || 0;
+    if (!this.adOpts || this.adOpts.n !== n) {
+      const many = n > 1;
+      this.adOpts = {
+        n,
+        options: {
+          items: 1,
+          margin: 0,
+          loop: many,
+          autoplay: many,
+          autoplayTimeout: 4000,
+          autoplayHoverPause: true,
+          smartSpeed: 700,
+          mouseDrag: many,
+          touchDrag: many,
+          pullDrag: many,
+          dots: many,
+          nav: false,
+        },
+      };
+    }
+    return this.adOpts.options;
   }
 }

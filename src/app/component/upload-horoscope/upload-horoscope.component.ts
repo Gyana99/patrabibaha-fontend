@@ -19,7 +19,7 @@ export class UploadHoroscopeComponent {
     tips: [
       'Upload a photo or scan of the full horoscope page.',
       'Make sure the writing is sharp and the whole page is visible.',
-      'JPG, PNG or GIF images smaller than 3 MB are accepted.',
+      'JPG, PNG or GIF images, or PDF files, smaller than 3 MB are accepted.',
     ],
   };
 }

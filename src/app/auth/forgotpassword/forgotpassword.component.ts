@@ -62,7 +62,8 @@ export class ForgotpasswordComponent implements OnInit {
           this.blockUI.stop()
           if(res.success){
             Swal.fire('Success',res.message,'success').then((i:any)=>{
-              this.generateResetLinkForm.reset()
+              this.generateResetLinkForm.reset({ application_url: this.app.application_url })
+              this.renderCaptcha()
             })
           }else{
             Swal.fire('Error',res.message,'error').then((i:any)=>{

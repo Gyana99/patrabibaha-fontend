@@ -3,13 +3,13 @@
 <header class="pb-header" [class.is-scrolled]="isScrolled">
   <div class="pb-header__inner">
     <!-- Brand -->
-    <a class="pb-brand" routerLink="/" aria-label="Patarabibaha home">
+    <a class="pb-brand" routerLink="/" [attr.aria-label]="('{brand} home' | brand)">
       <span class="pb-brand__mark">
         <img [src]="logoSrc" (error)="onLogoError($event)" alt="" width="44" height="44" />
       </span>
       <span class="pb-brand__text">
-        <span class="pb-brand__name">Patarabibaha</span>
-        <span class="pb-brand__tag">Trusted Matrimony</span>
+        <span class="pb-brand__name">{{ '{brand}' | brand }}</span>
+        <span class="pb-brand__tag">{{ brandTag }}</span>
       </span>
     </a>
 
@@ -102,9 +102,9 @@
 <aside id="pb-drawer" class="pb-drawer" [class.is-open]="menuOpen" role="dialog" aria-modal="true"
   aria-label="Site menu" [attr.aria-hidden]="!menuOpen" [attr.inert]="menuOpen ? null : ''">
   <div class="pb-drawer__head">
-    <a class="pb-brand" routerLink="/" aria-label="Patarabibaha home">
-      <span class="pb-brand__mark"><img [src]="logoSrc" (error)="onLogoError($event)" alt="" width="40" height="40" /></span>
-      <span class="pb-brand__text"><span class="pb-brand__name">Patarabibaha</span></span>
+    <a class="pb-brand" routerLink="/" [attr.aria-label]="('{brand} home' | brand)">
+      <span class="pb-brand__mark"><img [src]="mobileLogoSrc" (error)="onLogoError($event)" alt="" width="40" height="40" /></span>
+      <span class="pb-brand__text"><span class="pb-brand__name">{{ '{brand}' | brand }}</span></span>
     </a>
     <button class="pb-icon-btn" type="button" (click)="closeMenu()" aria-label="Close menu">
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -180,7 +180,7 @@
 
   <!-- app badges sit directly under the menu (Logout for members) -->
   <div class="pb-drawer__apps" *ngIf="applicationlinkand || applicationlinkios">
-    <p>Get the Patarabibaha app</p>
+    <p>{{ 'Get the {brand} app' | brand }}</p>
     <div>
       <a *ngIf="applicationlinkand" class="pb-store" [href]="applicationlinkand" target="_blank" rel="noopener noreferrer">
         <i class="fa-brands fa-google-play" aria-hidden="true"></i><span><small>Get it on</small>Google Play</span>

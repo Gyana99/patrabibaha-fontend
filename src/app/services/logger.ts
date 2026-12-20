@@ -9,11 +9,11 @@ import { environment } from 'src/environments/environment';
  */
 export const pbLogger = {
   error(message: string, err?: unknown): void {
-    if (environment.production) console.error(`[Patarabibaha] ${message}`, summarize(err));
-    else console.error(`[Patarabibaha] ${message}`, err ?? '');
+    if (environment.production) console.error(`[site] ${message}`, summarize(err));
+    else console.error(`[site] ${message}`, err ?? '');
   },
   warn(message: string, detail?: unknown): void {
-    if (!environment.production) console.warn(`[Patarabibaha] ${message}`, detail ?? '');
+    if (!environment.production) console.warn(`[site] ${message}`, detail ?? '');
   },
 };
 

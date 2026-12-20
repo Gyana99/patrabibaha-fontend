@@ -12,6 +12,19 @@ const FALLBACKS: Record<string, string> = {
   image: 'assets/img/placeholders/image.svg',
 };
 
+/**
+ * Default male / female profile pictures chosen in Admin → Website Branding (BrandingService).
+ * Empty = the bundled avatars above.
+ */
+let customProfile: { male: string; female: string } = { male: '', female: '' };
+export function setProfileFallbacks(male: string, female: string): void {
+  customProfile = { male: male || '', female: female || '' };
+}
+/** Default profile picture for a gender (Website Branding image, else the bundled avatar). */
+export function defaultProfileImage(gender: 'male' | 'female'): string {
+  return customProfile[gender] || FALLBACKS[gender];
+}
+
 /** Images managed by a directive instance (clones made by carousels etc. are not in here). */
 const MANAGED = new WeakSet<HTMLImageElement>();
 
@@ -80,8 +93,8 @@ export class ImgFallbackDirective implements OnChanges, OnInit {
     const kind = this.pbFallback || 'image';
     if (kind !== 'profile') return FALLBACKS[kind] || FALLBACKS['image'];
     const g = String(this.pbGender || '').trim().toLowerCase();
-    if (g === 'male' || g === 'm' || g === 'groom') return FALLBACKS['male'];
-    if (g === 'female' || g === 'f' || g === 'bride') return FALLBACKS['female'];
+    if (g === 'male' || g === 'm' || g === 'groom') return customProfile.male || FALLBACKS['male'];
+    if (g === 'female' || g === 'f' || g === 'bride') return customProfile.female || FALLBACKS['female'];
     return FALLBACKS['neutral'];
   }
 

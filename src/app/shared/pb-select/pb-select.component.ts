@@ -4,6 +4,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ConnectedPosition } from '@angular/cdk/overlay';
+import { isTouchPointer, primaryInputIsTouch } from './input-modality';
 
 let nextId = 0;
 
@@ -17,6 +18,9 @@ let nextId = 0;
  * - Works with template-driven forms (`ngModel`, `required`, `[disabled]`) and always
  *   emits string values, exactly like a native <select>, so API payloads stay unchanged.
  * - Keyboard: ↑/↓/Home/End/PageUp/PageDown, Enter/Space, Esc, Tab, type-ahead.
+ * - Search box: focused on open with a mouse or the keyboard; opened by touch it is shown but not
+ *   focused, so phones do not pop up the on-screen keyboard (see input-modality.ts). Tapping
+ *   the search box focuses it as usual.
  */
 @Component({
   selector: 'pb-select',
@@ -79,6 +83,11 @@ export class PbSelectComponent implements ControlValueAccessor, OnChanges {
   /** Panel height cap, computed on open from the space around the field. */
   panelMaxHeight = 320;
   private openedAtWidth = 0;
+
+  /** The panel was opened by a finger / pen (search box not focused automatically). */
+  private openedByTouch = false;
+  /** pointerType of the press that is about to toggle the panel (null: no pointer event seen). */
+  private pressPointer: Event | null = null;
 
   private typeahead = '';
   private typeaheadTimer: any;
@@ -145,7 +154,19 @@ export class PbSelectComponent implements ControlValueAccessor, OnChanges {
 
   // ---------------- Open / close ----------------
   toggle(): void {
-    this.isOpen ? this.close() : this.open();
+    if (this.isOpen) {
+      this.close();
+      return;
+    }
+    // a click without a preceding pointerdown (old browsers, assistive tech) falls back to the device type
+    this.openedByTouch = this.pressPointer ? isTouchPointer(this.pressPointer) : primaryInputIsTouch();
+    this.pressPointer = null;
+    this.open();
+  }
+
+  /** Remembers how the trigger is pressed (runs before its click). */
+  onTriggerPointerDown(event: PointerEvent): void {
+    this.pressPointer = event;
   }
 
   open(): void {
@@ -178,13 +199,15 @@ export class PbSelectComponent implements ControlValueAccessor, OnChanges {
     this.onTouched();
     this.closed.emit();
     if (restoreFocus) this.trigger.nativeElement.focus({ preventScroll: true });
+    // closed by a tap outside: let go of the search box so the on-screen keyboard goes away
+    else if (this.search && document.activeElement === this.search.nativeElement) this.search.nativeElement.blur();
     this.cdr.markForCheck();
   }
 
-  /** Called once the overlay is attached: focus search, scroll the active option into view. */
+  /** Called once the overlay is attached: focus search (not when opened by touch), show the active option. */
   onAttached(): void {
     setTimeout(() => {
-      if (this.isSearchable) this.search?.nativeElement.focus({ preventScroll: true });
+      if (this.isSearchable && !this.openedByTouch) this.search?.nativeElement.focus({ preventScroll: true });
       this.scrollActiveIntoView('center');
     });
   }
@@ -241,6 +264,7 @@ export class PbSelectComponent implements ControlValueAccessor, OnChanges {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Alt'].includes(e.key) && !(e.key === ' ' && this.typeahead)) {
         e.preventDefault();
         e.stopPropagation(); // Enter opens the list; it must not advance/submit the form
+        this.openedByTouch = false; // keyboard users get the search box focused, as before
         this.open();
         return;
       }
@@ -316,10 +340,17 @@ export class PbSelectComponent implements ControlValueAccessor, OnChanges {
     return e.target === this.search?.nativeElement;
   }
 
-  private scrollActiveIntoView(block: ScrollLogicalPosition = 'nearest'): void {
+  /** Scrolls only the option list (scrollIntoView would also move the page on phones). */
+  private scrollActiveIntoView(block: 'center' | 'nearest' = 'nearest'): void {
     setTimeout(() => {
-      const el = this.list?.nativeElement.querySelector<HTMLElement>(`[data-index="${this.activeIndex}"]`);
-      el?.scrollIntoView({ block });
+      const list = this.list?.nativeElement;
+      const el = list?.querySelector<HTMLElement>(`[data-index="${this.activeIndex}"]`);
+      if (!list || !el) return;
+      const top = el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+      const bottom = top + el.offsetHeight;
+      if (block === 'center') list.scrollTop = Math.max(0, top - (list.clientHeight - el.offsetHeight) / 2);
+      else if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
     });
   }
 }

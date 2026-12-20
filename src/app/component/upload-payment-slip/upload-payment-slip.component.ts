@@ -19,7 +19,7 @@ export class UploadPaymentSlipComponent {
     tips: [
       'Make sure the amount, date and reference number are readable.',
       'Upload the complete slip — no cropped corners.',
-      'JPG, PNG or GIF images smaller than 3 MB are accepted.',
+      'JPG, PNG or GIF images, or PDF files, smaller than 3 MB are accepted.',
     ],
   };
 }

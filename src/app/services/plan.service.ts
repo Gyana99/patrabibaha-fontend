@@ -58,10 +58,6 @@ export class PlanService {
   }
 
 
-  managementProfileViewPlanCount(viewuserid: any) {
-    this.http.post(this.AppService.getApipath() + "profileView", { "loginuserid": this.AppService.authStatus ? this.AppService.authStatus.profile_id : '', "viewuserid": viewuserid }).subscribe((res: any) => {
-    })
-  }
 
   fetchPlanInfo(profile_id = '') {
     const simpleObservable = new Observable((observer) => {
@@ -106,20 +102,22 @@ export class PlanService {
 
   }
 
-  contactViewOtherCalculation(data:any){
-    return this.http.post(this.AppService.getApipath()+'contactViewOtherCalculation',data)
-  }
-  contactViewCalculation(data:any){
-    return this.http.post(this.AppService.getApipath()+'contactViewCalculation',data)
-  }
 
 
-  managementSendMessageCount(){
-    this.http.post(this.AppService.getApipath() + "sendMessageCalculation", { "userid": this.AppService.authStatus ? this.AppService.authStatus.profile_id : ''}).subscribe((res: any) => {
-    })
+  // Counters are taken by the server with each activity: see MembershipService (membership.service.ts).
+
+  // ---- Member profile: View Contact / Request for Kundali (all checks run on the server) ----
+  /** Contact state (details only when already unlocked) and Kundali request state for a member. */
+  memberProfileAccess(viewid: string): Observable<any> {
+    return this.http.post(this.AppService.getApipath() + 'memberProfileAccess', { viewid });
   }
-  horscopeCalculation(data:any){
-    return this.http.post(this.AppService.getApipath() + "horscopeCalculation", data)
+  /** Unlock a member's contact: checks the plan, deducts the views once, records the activity. */
+  viewMemberContact(viewid: string): Observable<any> {
+    return this.http.post(this.AppService.getApipath() + 'viewMemberContact', { viewid });
+  }
+  /** Ask a member for their Kundali (one request per member pair). */
+  requestKundali(viewid: string): Observable<any> {
+    return this.http.post(this.AppService.getApipath() + 'requestKundali', { viewid });
   }
 
 

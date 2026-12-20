@@ -9,6 +9,7 @@ import { AbstractControl, ValidatorFn } from '@angular/forms';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ValidationAlertComponent } from 'src/app/shared/validation-alert/validation-alert.component';
 import { LocationService } from 'src/app/shared/pb-search/location.service';
+import { incomeOptions } from 'src/app/shared/occupation-rules';
 
 /** Multi-select preference keys: saved as arrays of names. */
 const MULTI_KEYS = [
@@ -492,17 +493,10 @@ export class PartnerPreferenceComponent implements OnInit, OnDestroy {
       whereConditions: { status: 1 },
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        this.anualIncomeOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return {
-              name: obj.amount + ' ' + obj.annualincome_text,
-              value: obj.annualincome,
-            };
-          } else {
-            return null;
-          }
-        });
-        this.anualIncomeOptions.sort((a: any, b: any) => a.value - b.value);
+        // low to high by amount (shared/occupation-rules.ts); numeric values for p-dropdown
+        this.anualIncomeOptions = incomeOptions(res['data'])
+          .filter((o) => Number.isFinite(o.amount))
+          .map((o) => ({ name: o.name, value: o.amount }));
       }
     });
 

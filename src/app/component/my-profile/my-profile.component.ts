@@ -1,3 +1,4 @@
+import { defaultProfileImage } from 'src/app/shared/img-fallback/img-fallback.directive';
 import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -17,6 +18,9 @@ import Swal from 'sweetalert2';
 import { ImageCropService } from 'src/app/shared/image-crop/image-crop.service';
 import { ProfilePhotoUploadService } from 'src/app/shared/image-crop/profile-photo-upload.service';
 import { PHOTO_LIMIT } from '../upload-photo/upload-photo.component';
+import { MemberRequests, MemberRequestsService, REQUEST_STATE_LABEL, RequestItem } from 'src/app/services/member-requests.service';
+import { bindOccupationRules, hidesWorkFields, incomeOptions, incomeValue, isRequired, reapplyOccupationRules } from 'src/app/shared/occupation-rules';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-my-profile',
@@ -260,17 +264,6 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   //   { name: 'Other' },
   // ];
 
-  noofbrothersisterOptins: any = [
-    { name: '0' },
-    { name: '1' },
-    { name: '2' },
-    { name: '3' },
-    { name: '4' },
-    { name: '5' },
-    { name: '6' },
-    { name: '7' },
-  ];
-
   countryOption: any = [{ name: 'India' }];
 
   stateOption: any = [];
@@ -467,12 +460,14 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     user_caste: new FormControl('', [Validators.required]),
     user_subcaste: new FormControl('', [Validators.required]),
   });
+  /** "Not Working": NA in Employed in / Designation and the five occupation fields optional. */
+  private occupationRulesSub?: Subscription;
   education_occupationDetailsForm = new FormGroup({
     user_ID: new FormControl('', []),
     user_occupation: new FormControl('', [Validators.required]),
     user_employed_In: new FormControl('', [Validators.required]),
     user_anual_income: new FormControl('', [Validators.required]),
-    user_additional_education: new FormControl('', [Validators.required]),
+    user_additional_education: new FormControl('', []), // always optional (shared/occupation-rules.ts)
     user_highest_education: new FormControl('', [Validators.required]),
     user_occupation_details: new FormControl('', [Validators.required]),
     user_occupation_location: new FormControl('', [Validators.required]),
@@ -489,10 +484,11 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     user_mother_name: new FormControl('', [Validators.required]),
     user_father_occupation: new FormControl('', [Validators.required]),
     user_mothers_occupation: new FormControl('', [Validators.required]),
-    user_no_of_unmarried_brother: new FormControl('', [Validators.required]),
-    user_no_of_unmarried_sister: new FormControl('', [Validators.required]),
-    user_no_of_married_sister: new FormControl('', [Validators.required]),
-    user_no_of_married_brother: new FormControl('', [Validators.required]),
+    // Sibling counts: non-negative whole numbers only (DB columns are INT)
+    user_no_of_unmarried_brother: new FormControl('', [Validators.required, Validators.pattern(/^\d+$/)]),
+    user_no_of_unmarried_sister: new FormControl('', [Validators.required, Validators.pattern(/^\d+$/)]),
+    user_no_of_married_sister: new FormControl('', [Validators.required, Validators.pattern(/^\d+$/)]),
+    user_no_of_married_brother: new FormControl('', [Validators.required, Validators.pattern(/^\d+$/)]),
     completed: new FormControl(1, []),
   });
 
@@ -607,13 +603,15 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     public NgbModal: NgbModal,
     private zone: NgZone,
     private imageCrop: ImageCropService,
-    private photoUpload: ProfilePhotoUploadService
+    private photoUpload: ProfilePhotoUploadService,
+    private requestsApi: MemberRequestsService
   ) {
     this.imgURL = this.appservices.getFilePath();
     this.loadingStaticDropDownData();
   }
 
   ngOnInit(): void {
+    this.occupationRulesSub = bindOccupationRules(this.education_occupationDetailsForm as FormGroup);
     //this.profile_image = this.appservices.authProfile.user_info.user_profile_image;
     this.fathersoc.sort((a: any, b: any) => a.name.localeCompare(b.name));
     this.mothersac.sort((a: any, b: any) => a.name.localeCompare(b.name));
@@ -626,6 +624,23 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     this.profileDetailsForm.patchValue(this.appservices.authStatus);
     this.loadProfile();
     this.loadUploadStatus();
+    this.loadRequests();
+  }
+
+  /** Review state of the member's requests (verified-detail changes, documents, photos, deletion). */
+  requests: MemberRequests | null = null;
+  readonly requestStateLabel = REQUEST_STATE_LABEL;
+  loadRequests() {
+    this.requestsApi.requests().subscribe({
+      next: (res) => (this.requests = res?.success ? res : null),
+      error: () => (this.requests = null),
+    });
+  }
+  /** Change request of a verified field (form control name → request kind). */
+  changeOf(ctrl: string): RequestItem | null {
+    const kind = ({ user_gender: 'gender', user_phone_no: 'mobile', user_whatsapp_no: 'whatsapp', user_email: 'email' } as any)[ctrl];
+    const r = kind && this.requests?.changes?.[kind as 'email'];
+    return r && r.state !== 'not_submitted' ? r : null;
   }
   /** Profile data (extracted from ngOnInit so saves can refresh without re-fetching photos). */
   loadProfile() {
@@ -646,9 +661,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
           res['user_info'].user_privacy == 'public' ? true : false;
         this.user_privacystatu = res['user_info'].user_privacy;
         this.user_religionDetailsForm.patchValue(res['user_religion']);
-        this.education_occupationDetailsForm.patchValue(
-          res['user_education_occupations']
-        );
+        this.patchEducation(res['user_education_occupations']);
         this.userAboutDetailsForm.patchValue(res['user_about']);
         this.domaboutus = this.userAboutDetailsForm.value.user_about;
         this.locationDetailsForm.patchValue(res['user_locations']);
@@ -723,17 +736,8 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
 
-        this.anualIncomeOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return {
-              name: obj.amount + ' ' + obj.annualincome_text,
-              value: obj.annualincome,
-            };
-          } else {
-            return null;
-          }
-        });
-        this.anualIncomeOptions.sort((a: any, b: any) => a.value - b.value);
+        // low to high by amount: 0, thousands, lakhs, crores (shared/occupation-rules.ts)
+        this.anualIncomeOptions = incomeOptions(res['data']);
       }
     });
 
@@ -958,7 +962,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
       whereConditions: { user_ID: this.appservices.authStatus.profile_id },
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        this.education_occupationDetailsForm.patchValue(res['data'][0]);
+        this.patchEducation(res['data'][0]);
       }
     });
   }
@@ -1755,6 +1759,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
       whatsap,
       gamil,
     };
+    modalRef.result.then((r) => (r === 'sent' ? this.loadRequests() : null), () => {});
   }
 
   // =====================================================================
@@ -1844,8 +1849,8 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   /** Default avatar by gender (local SVGs; neutral when gender is unknown). */
   get defaultAvatar(): string {
     const g = String(this.info.user_gender || this.basicDetailsForm.value.user_gender || '').toLowerCase();
-    if (g === 'male') return 'assets/img/avatars/avatar-male.svg';
-    if (g === 'female') return 'assets/img/avatars/avatar-female.svg';
+    if (g === 'male') return defaultProfileImage('male');
+    if (g === 'female') return defaultProfileImage('female');
     return 'assets/img/avatars/avatar-neutral.svg';
   }
 
@@ -1992,6 +1997,19 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Family Details: the four sibling counts, in the same order in view and edit mode. */
+  readonly siblingFields = [
+    { id: 'mp-ub', label: 'Unmarried Brothers', ctrl: 'user_no_of_unmarried_brother' },
+    { id: 'mp-mb', label: 'Married Brothers', ctrl: 'user_no_of_married_brother' },
+    { id: 'mp-us', label: 'Unmarried Sisters', ctrl: 'user_no_of_unmarried_sister' },
+    { id: 'mp-ms', label: 'Married Sisters', ctrl: 'user_no_of_married_sister' },
+  ];
+
+  /** Number inputs for counts: block characters that can't be part of a whole number (-, +, ., e). */
+  wholeNumberKey(e: KeyboardEvent) {
+    if (['-', '+', '.', ',', 'e', 'E'].includes(e.key)) e.preventDefault();
+  }
+
   err(form: FormGroup, name: string): boolean {
     const c = form.get(name);
     return !!c && c.invalid && c.touched;
@@ -2105,7 +2123,28 @@ export class MyProfileComponent implements OnInit, OnDestroy {
 
   ngAfterViewInit(): void {}
 
-  ngOnDestroy(): void {}
+  /** Saved education into the form: income as the select's string ("0" stays "0"), then the occupation rules. */
+  private patchEducation(row: any): void {
+    if (!row) return;
+    const education = { ...row };
+    if ('user_anual_income' in education) education.user_anual_income = incomeValue(education.user_anual_income);
+    this.education_occupationDetailsForm.patchValue(education);
+    reapplyOccupationRules(this.education_occupationDetailsForm);
+  }
+
+  /** Whether an Education & Occupation field is required now (the "*" next to its label). */
+  /** Preparing for job / Study continue / Not Working: the five work fields are hidden (see occupation-rules.ts). */
+  workHidden(): boolean {
+    return hidesWorkFields(this.education_occupationDetailsForm);
+  }
+
+  eduRequired(name: string): boolean {
+    return isRequired(this.education_occupationDetailsForm, name);
+  }
+
+  ngOnDestroy(): void {
+    this.occupationRulesSub?.unsubscribe();
+  }
 
   // ---------- photos ----------
   /** Gallery + avatar from user_profile_images (newest first). Also used to refresh after an upload. */

@@ -15,26 +15,26 @@ const routes: Routes = [
   },
   {
     path: 'register',
-    title: 'Register Free | Patarabibaha',
+    title: 'Register Free | {brand}',
     component: RegisterComponent,
     pathMatch: 'full'
   },
   {
     path: 'forgot_password',
-    title: 'Forgot Password | Patarabibaha',
+    title: 'Forgot Password | {brand}',
     component: ForgotpasswordComponent,
     pathMatch: 'full'
   },
   {
     path: 'reset_link/:token',
-    title: 'Reset Password | Patarabibaha',
+    title: 'Reset Password | {brand}',
     component: GenerateLinkComponent,
     pathMatch: 'full'
   },
 
   {
     path: 'login',
-    title: 'Member Login | Patarabibaha',
+    title: 'Member Login | {brand}',
     component: LoginComponent,
     pathMatch: 'full'
   },

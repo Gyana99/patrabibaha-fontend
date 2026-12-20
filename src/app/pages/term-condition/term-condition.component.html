@@ -1,8 +1,8 @@
 <div class="pb-page">
   <header class="pb-page-head pb-container">
-    <span class="pb-eyebrow">Patarabibaha</span>
+    <span class="pb-eyebrow">{{ '{brand}' | brand }}</span>
     <h1>Terms &amp; Conditions</h1>
-    <p>The rules for using Patarabibaha services.</p>
+    <p>{{ 'The rules for using {brand} services.' | brand }}</p>
   </header>
   <div class="pb-container">
     <article class="pb-card pb-prose pb-content-card" *ngIf="termsCondition; else loading" [innerHTML]="termsCondition | richText"></article>

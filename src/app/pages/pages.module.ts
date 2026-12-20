@@ -1,4 +1,6 @@
+import { BrandPipeModule } from '../customPipe/brand.pipe';
 import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
+import { PbPreloaderModule } from '../shared/preloader/preloader.module';
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
 import { PbSearchModule } from '../shared/pb-search/pb-search.module';
 import { PbUploadModule } from '../shared/pb-upload/pb-upload.module';
@@ -51,6 +53,8 @@ import { CustomPipeModule } from '../customPipe/custom-pipe.module';
 
     ],
     imports: [
+    BrandPipeModule,
+    PbPreloaderModule,
     PbSearchModule,
     PbUploadModule,
     ImgFallbackModule,

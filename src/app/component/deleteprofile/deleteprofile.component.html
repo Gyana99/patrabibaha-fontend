@@ -3,7 +3,7 @@
     <span class="pb-acc__drop pb-acc__drop--danger" aria-hidden="true"><i class="fa-solid fa-user-xmark"></i></span>
     <div>
       <h1>Delete Your Profile</h1>
-      <p>Review the information below before deleting your Patarabibaha profile.</p>
+      <p>Review the information below before deleting your {{ '{brand}' | brand }} profile.</p>
     </div>
   </header>
 
@@ -41,6 +41,14 @@
   </section>
 
   <ng-container *ngIf="state === 'form'">
+    <!-- the last request was rejected: show why; the member may ask again -->
+    <section *ngIf="rejected" class="pb-acc__card pb-del__rejected" role="status">
+      <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      <div>
+        <strong>Your earlier delete request was not approved{{ rejected.reviewedAt ? ' on ' + (rejected.reviewedAt | date: 'd MMM y') : '' }}.</strong>
+        <p>{{ rejected.note ? 'Reason: ' + rejected.note : 'No reason was given.' }} Your profile is unchanged. You can send a new request below.</p>
+      </div>
+    </section>
     <!-- what happens -->
     <section class="pb-del__warn" aria-labelledby="del-warn-title">
       <h2 id="del-warn-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> What happens when you delete your profile</h2>

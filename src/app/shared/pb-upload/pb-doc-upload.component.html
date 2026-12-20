@@ -17,9 +17,17 @@
     <div class="pb-st-sec-head">
       <h2 id="pb-dst-title" class="pb-st-sec-title">Your {{ config.docLabel }} files</h2>
       <span *ngIf="!loading && !loadError" class="pb-dst-state" [ngClass]="'is-' + overall">
-        <i [class]="overall === 'verified' ? 'fa-solid fa-circle-check' : overall === 'pending' ? 'fa-regular fa-clock' : 'fa-regular fa-circle'"
+        <i [class]="overall === 'verified' ? 'fa-solid fa-circle-check' : overall === 'pending' ? 'fa-regular fa-clock' : overall === 'rejected' ? 'fa-solid fa-circle-xmark' : 'fa-regular fa-circle'"
           aria-hidden="true"></i>
-        {{ overall === 'verified' ? 'Verified' : overall === 'pending' ? 'Under review' : 'Not uploaded' }}
+        {{ overall === 'verified' ? 'Verified' : overall === 'pending' ? 'Under review' : overall === 'rejected' ? 'Not approved' : 'Not uploaded' }}
+      </span>
+    </div>
+
+    <div *ngIf="!loading && overall === 'rejected'" class="pb-st-alert pb-dst-alert pb-dst-rejected" role="alert">
+      <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      <span>
+        <b>Your {{ config.docLabel }} was not approved{{ review?.reviewedAt ? ' on ' + (review?.reviewedAt | date: 'd MMM y') : '' }}.</b>
+        {{ review?.note ? 'Reason: ' + review?.note : '' }} Please upload a new file; it will be reviewed again.
       </span>
     </div>
 
@@ -58,9 +66,10 @@
             <i class="fa-solid fa-crop-simple" aria-hidden="true"></i>
           </button>
           <div class="pb-st-slot__controls pb-dst-controls">
-            <span class="pb-st-slot__set" [class.is-ok]="f.doc.status === 'verified'" [class.is-wait]="f.doc.status === 'pending'">
+            <span class="pb-st-slot__set" [class.is-ok]="f.doc.status === 'verified'" [class.is-wait]="f.doc.status === 'pending'" [class.is-bad]="f.doc.status === 'rejected'">
               <ng-container *ngIf="f.doc.status === 'verified'"><i class="fa-solid fa-check" aria-hidden="true"></i> Verified</ng-container>
               <ng-container *ngIf="f.doc.status === 'pending'"><i class="fa-regular fa-clock" aria-hidden="true"></i> Under review</ng-container>
+              <ng-container *ngIf="f.doc.status === 'rejected'"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Not approved</ng-container>
             </span>
             <button type="button" class="pb-st-slot__set" (click)="openGallery()" [disabled]="busy"
               [attr.aria-label]="'Replace ' + config.docLabel + ' ' + (i + 1)">

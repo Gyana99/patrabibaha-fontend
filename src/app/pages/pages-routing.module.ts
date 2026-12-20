@@ -24,94 +24,94 @@ const routes: Routes = [
 
   {
     path: "",
-    title: 'Patarabibaha – Find Your Perfect Life Partner',
+    title: '{brand} – {tagline}',
     component: HomeComponent
   },
   {
     path: "home",
-    title: 'Patarabibaha – Find Your Perfect Life Partner',
+    title: '{brand} – {tagline}',
     component: HomeComponent
   },
   {
     path:"error",
-    title: 'Page Not Found | Patarabibaha',
+    title: 'Page Not Found | {brand}',
     component:ErrorPageComponent
   },
   {
     path:"about-us",
-    title: 'About Us | Patarabibaha',
+    title: 'About Us | {brand}',
     //canActivate:[CheckProfileStatusGuard],
     component:AboutUsComponent
   },
   {
     path:"contact-us",
-    title: 'Contact Us | Patarabibaha',
+    title: 'Contact Us | {brand}',
     //canActivate:[CheckProfileStatusGuard],
     component:ContactUsComponent
   },
   {
     path:"privacy-policy",
-    title: 'Return Policy | Patarabibaha',
+    title: 'Return Policy | {brand}',
     //canActivate:[CheckProfileStatusGuard],
     component:ContactUsComponent
   },
   {
     path:"terms_conditions",
-    title: 'Terms & Conditions | Patarabibaha',
+    title: 'Terms & Conditions | {brand}',
     //canActivate:[CheckProfileStatusGuard],
     component:TermConditionComponent
   },
   {
     path:"privacy_policy",
-    title: 'Privacy Policy | Patarabibaha',
+    title: 'Privacy Policy | {brand}',
    // canActivate:[CheckProfileStatusGuard],
     component:PrivacyPolicyComponent
   },
   {
     path:"success_story",
-    title: 'Success Stories | Patarabibaha',
+    title: 'Success Stories | {brand}',
     //canActivate:[CheckProfileStatusGuard],
     component:SuccessStoryComponent
   },
   {
     path:"success_story/:id",
-    title: 'Success Story | Patarabibaha',
+    title: 'Success Story | {brand}',
     //canActivate:[CheckProfileStatusGuard],
     component:SuccessStoryComponent
   },
   {
     path:'add_success_story',
-    title: 'Share Your Story | Patarabibaha',
+    title: 'Share Your Story | {brand}',
     canActivate : [AuthGuard , CheckProfileStatusGuard,SuspendGuard],
     component : AddsucessstoryComponent
   },
   {
     path:'quick-search',
-    title: 'Quick Search | Patarabibaha',
+    title: 'Quick Search | {brand}',
     canActivate:[CheckProfileStatusGuard],
     component:QuickSearchComponent
   },
   {
     path:'advance-search',
-    title: 'Advanced Search | Patarabibaha',
+    title: 'Advanced Search | {brand}',
     canActivate:[CheckProfileStatusGuard],
     component:AdvanceSearchComponent
   },
   {
     path:'keyword-search',
-    title: 'Keyword Search | Patarabibaha',
+    title: 'Keyword Search | {brand}',
     canActivate:[CheckProfileStatusGuard],
     component:KeywordSearchComponent
   },
   {
     path:'id-search',
-    title: 'Search by ID | Patarabibaha',
+    title: 'Search by ID | {brand}',
     canActivate:[CheckProfileStatusGuard],
     component:IdSearchComponent
   },
   {
     path:'contact-to-admin',
-    title: 'Contact Admin | Patarabibaha',
+    title: 'Contact Admin | {brand}',
     canActivate:[CheckProfileStatusGuard],
     component:ContactToAdminComponent
   },

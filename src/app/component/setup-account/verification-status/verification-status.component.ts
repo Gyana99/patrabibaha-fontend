@@ -1,3 +1,4 @@
+import { BrandingService } from 'src/app/services/branding.service';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core';
 
 export type VerificationState = 'pending' | 'approved' | 'attention';
@@ -38,7 +39,7 @@ export class VerificationStatusComponent implements OnDestroy {
   copied = false;
   private copyTimer: any;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  constructor(private cdr: ChangeDetectorRef, private branding: BrandingService) {}
 
   get title(): string {
     return {
@@ -51,7 +52,7 @@ export class VerificationStatusComponent implements OnDestroy {
   get lead(): string {
     return {
       pending: 'Thank you for completing your profile. Our team is reviewing your information to ensure a safe and trusted matrimony experience.',
-      approved: 'Welcome to Patarabibaha! Your profile has been verified and you can now explore your matches.',
+      approved: this.branding.format('Welcome to {brand}! Your profile has been verified and you can now explore your matches.'),
       attention: 'Our team could not complete the verification of your profile yet. Please contact support so we can help you finish it.',
     }[this.state];
   }

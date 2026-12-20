@@ -34,7 +34,7 @@ export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
   // @Input() sectionCategory: String = "Vegetable"
   @Input() matchUserList: any[] = [];
   @Input() loadingSkeltonLoader: boolean = true;
-  @Input() imageURL: string = "https://choicemarriage.com/"
+  @Input() imageURL: string = ""
   @Input() nodataVisible: boolean = false
   @Input() link: any = '';
   @Output() count:number = 0;
@@ -43,7 +43,7 @@ export class RecommendedMatchesProfileComponent implements OnInit, OnDestroy {
   @Input() requiredApiCall: boolean = true
   @Input() sideScollView: boolean = true
   visible: boolean = false;
-  imgURL: string = "https://choicemarriage.com/"
+  imgURL: string = ""
 
   // ---- Previous / Next for the side-scroll slider ----
   readonly railId = 'pb-match-rail-' + ++railSeq;

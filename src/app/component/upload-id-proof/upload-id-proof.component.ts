@@ -21,7 +21,7 @@ export class UploadIdProofComponent {
       'Use a valid government photo ID with your name clearly visible.',
       'You may cover all but the last 4 digits of your ID number.',
       'Take the photo in good light, without glare or cropped edges.',
-      'JPG, PNG or GIF images smaller than 3 MB are accepted.',
+      'JPG, PNG or GIF images, or PDF files, smaller than 3 MB are accepted.',
     ],
   };
 }

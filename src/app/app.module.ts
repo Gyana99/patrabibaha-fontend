@@ -1,3 +1,4 @@
+import { BrandingTitleStrategy } from './services/branding-title.strategy';
 import { ImgFallbackModule } from './shared/img-fallback/img-fallback.module';
 import { ImageCropModule } from './shared/image-crop/image-crop.module';
 import { NgModule, NO_ERRORS_SCHEMA } from '@angular/core';
@@ -15,26 +16,25 @@ import { BlockUIModule } from 'ng-block-ui';
 import { MaterialModule } from './material/material.module';
 import { RegistrationComponent } from './shared/registration/registration.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { AuthModule } from './auth/auth.module';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RegisterService } from './services/register.service';
 import { AppService } from './services/app.service';
 import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { ToastrModule } from 'ngx-toastr';
-import { PagesModule } from './pages/pages.module';
 import { PrimengModule } from './primeng/primeng.module';
-import { ComponentModule } from './component/component.module';
 import { SharedModule } from './shared/shared.module';
 import { CarouselModule } from 'ngx-owl-carousel-o';
 import { ConfirmationService } from 'primeng/api';
 import { NgxPermissionsModule, NgxPermissionsService } from 'ngx-permissions';
-import { APP_INITIALIZER, ErrorHandler } from '@angular/core';
+import { APP_BOOTSTRAP_LISTENER, APP_INITIALIZER, ErrorHandler } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { NavigationCancel, NavigationEnd, NavigationError, Router, TitleStrategy } from '@angular/router';
+import { filter, take } from 'rxjs/operators';
 import { AuthService } from './auth/auth.service';
 import { ImageCropperModule } from 'ngx-image-cropper';
 import { AuthorizationInterceptor } from './utils/authorization.interceptor';
 import { AppInitializationServiceService } from './services/app-initialization-service.service';
 import { AuthViewComponent } from './layout/auth-view/auth-view.component';
-import { DashboardViewComponent } from './layout/dashboard-view/dashboard-view.component';
 import { DefaultViewComponent } from './layout/default-view/default-view.component';
 import { MatDialogModule } from '@angular/material/dialog';
 import { ServiceWorkerModule } from '@angular/service-worker';
@@ -48,6 +48,26 @@ export function SettingOfAppConfiguration(appInitializationServiceService: AppIn
   };
 }
 
+
+/**
+ * Safety net for the boot preloader in index.html: the home page's <pb-preloader> normally takes it over;
+ * if the first navigation ends anywhere else (or fails), it fades out here so it can never stay on screen.
+ */
+export function releaseBootLoader(router: Router, doc: Document) {
+  return () => {
+    router.events
+      .pipe(filter((e) => e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError), take(1))
+      .subscribe(() =>
+        setTimeout(() => {
+          const el = doc.getElementById('pb-boot-loader');
+          if (!el || el.classList.contains('is-leaving')) return;
+          (doc.defaultView as any)?.__pbBootLoader?.stop?.();
+          el.classList.add('is-leaving');
+          setTimeout(() => el.remove(), 500);
+        })
+      );
+  };
+}
 
 export function checkLoginMode(auth: AuthService) {
   return () => {
@@ -66,10 +86,11 @@ export function checkPermission(auth: AuthService) {
   declarations: [
     AppComponent,
     AuthViewComponent,
-    DashboardViewComponent,
     DefaultViewComponent,
 
   ],
+  // PagesModule, ComponentModule and AuthModule are loaded on demand by their routes (app-routing.module.ts);
+  // importing them here put the whole app in main.js.
   imports: [
     ImgFallbackModule,
     ImageCropModule,
@@ -81,11 +102,8 @@ export function checkPermission(auth: AuthService) {
     PrimengModule,
     FormsModule,
     ReactiveFormsModule,
-    AuthModule,
     NgbModule,
     SharedModule,
-    PagesModule,
-    ComponentModule,
     LoadingBarRouterModule,
     NgxUiLoaderModule,
     MatDialogModule,
@@ -106,6 +124,8 @@ export function checkPermission(auth: AuthService) {
   // schemas: [NO_ERRORS_SCHEMA],
   exports: [FooterComponent],
   providers: [
+    // Route titles with "{brand}" filled in from Website Branding.
+    { provide: TitleStrategy, useClass: BrandingTitleStrategy },
     AppService,
     RegisterService,
     ConfirmationService,
@@ -127,6 +147,12 @@ export function checkPermission(auth: AuthService) {
       useFactory: checkPermission,
       deps: [AuthService],
       multi: true, // Indicates that there can be multiple APP_INITIALIZER functions
+    },
+    {
+      provide: APP_BOOTSTRAP_LISTENER,
+      useFactory: releaseBootLoader,
+      deps: [Router, DOCUMENT],
+      multi: true,
     },
     {
       provide: HTTP_INTERCEPTORS,

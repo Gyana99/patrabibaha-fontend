@@ -196,6 +196,8 @@ export function planSpecs(plan: any): PlanSpec[] {
       return { key: d.key, label: d.label, icon: d.icon, value: 'Not provided', state: 'unknown' as SpecState };
     }
     const n = Number(raw);
+    // -1 = unlimited (membership_plan convention, see node-backend-api membershipService)
+    if (n === -1) return { key: d.key, label: d.label, icon: d.icon, value: 'Unlimited', state: 'available' as SpecState };
     if (!isNaN(n) && n <= 0) return { key: d.key, label: d.label, icon: d.icon, value: 'Not included', state: 'unavailable' as SpecState };
     const unit = d.unit ? ' ' + (n === 1 ? d.unit.replace(/s$/, '') : d.unit) : '';
     const value = isNaN(n) ? String(raw) : n.toLocaleString('en-IN') + unit;

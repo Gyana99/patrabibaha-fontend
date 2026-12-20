@@ -32,7 +32,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   loadError = false;
   activeId: string | null = null;
   summaries: Partial<Record<string, ChatSummary>> = {};
-  readonly storageUrl = 'https://choicemarriage.com/storage/'; // same base the list always used
+  readonly storageUrl = this.appService.getFilePath(); // the site's storage (environment.filePath)
 
   private subs = new Subscription();
   private pollTimer: any;

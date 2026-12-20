@@ -190,12 +190,17 @@ export class AddsucessstoryComponent implements OnInit, OnDestroy {
             this.done = true;
             window.scrollTo({ top: 0, behavior: 'smooth' });
           } else {
-            this.serverError = 'We could not submit your story. Please check the details and try again.';
+            // the server explains what to fix (photo type / size, dates, a story already waiting for review)
+            const msg = typeof res?.message === 'string' && res.message && !/^Data not/i.test(res.message) ? res.message : '';
+            this.serverError = msg || 'We could not submit your story. Please check the details and try again.';
           }
         },
-        error: () => {
+        error: (err: any) => {
           this.busy = false;
-          this.serverError = 'We could not submit your story. Please check your connection and try again — your details are kept.';
+          this.serverError =
+            err?.status === 401
+              ? 'Your session has ended. Please sign in again to share your story.'
+              : 'We could not submit your story. Please check your connection and try again — your details are kept.';
         },
       })
     );

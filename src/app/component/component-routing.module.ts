@@ -35,6 +35,8 @@ import { ChangePasswordComponent } from './change-password/change-password.compo
 import { CheckProfileStatusGuard } from './check-profile-status.guard';
 import { ContactComponent } from './contact/contact.component';
 import { SuspendGuard } from './suspend.guard';
+import { MembershipProfileGuard } from './membership-profile.guard';
+import { DashboardViewComponent } from '../layout/dashboard-view/dashboard-view.component';
 
 
 
@@ -47,19 +49,19 @@ const routes: Routes = [
   },
   {
     path: 'setup/profile',
-    title: 'Complete Your Profile | Patarabibaha',
+    title: 'Complete Your Profile | {brand}',
     //canActivate:[SuspendGuard],
     component: SetupAccountComponent
   },
   {
     path: 'ignore_profile_list',
-    title: 'Blocked Profiles | Patarabibaha',
+    title: 'Blocked Profiles | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component: IgnoreProfileListComponent
   },
   {
     path: 'shortlisted_profile_list',
-    title: 'Shortlisted Profiles | Patarabibaha',
+    title: 'Shortlisted Profiles | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component: ShortlistProfileListComponent
   },
@@ -70,36 +72,23 @@ const routes: Routes = [
   },
   {
     path: 'search_match',
-    title: 'My Matches | Patarabibaha',
+    title: 'My Matches | {brand}',
     component: FindmatchesComponent,
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
   },
   {
     path: 'search_match/:search_type',
-    title: 'Matches | Patarabibaha',
+    title: 'Matches | {brand}',
     component: MatchesComponent,
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
   },
 
   {
     path: 'member-profile/:user_id',
-    title: 'Member Profile | Patarabibaha',
+    title: 'Member Profile | {brand}',
     component: MemberProfileComponent,
-    canActivate: [NgxPermissionsGuard],
-    data: {
-      permissions: {
-        only: [Roles.MEMBERSHIP_USER],
-        requiredPermissions: [Permission.PROFILE_PHOTO, Permission.PROFILE_DETAILS],
-        redirectTo: (
-          _rejectedPermissionName: string,
-          _activateRouteSnapshot: ActivatedRouteSnapshot,
-          _routeStateSnapshot: RouterStateSnapshot,
-        ) => {
-          return '/v1/upgrade/plan';
-        },
-      }
-
-    }
+    // Plan, expiry and profile-view balance are checked on the server; blocked -> upgrade prompt.
+    canActivate: [MembershipProfileGuard],
   },
   {
     path: 'upgrade/plan',
@@ -126,24 +115,24 @@ const routes: Routes = [
   },
   {
     path: 'my-profile',
-    title: 'My Profile | Patarabibaha',
+    title: 'My Profile | {brand}',
     component: MyProfileComponent
   },
   {
     path: 'my-preference',
-    title: 'Partner Preferences | Patarabibaha',
+    title: 'Partner Preferences | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component: PartnerPreferenceComponent
   },
   {
     path: 'my-plan',
-    title: 'My Plan | Patarabibaha',
+    title: 'My Plan | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component: MyPlanComponent
   },
   {
     path: 'acceptance',
-    title: 'Requests | Patarabibaha',
+    title: 'Requests | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component: AcceptanceComponent
   },
@@ -191,7 +180,7 @@ const routes: Routes = [
   },
   {
     path: 'upload_photo',
-    title: 'Upload Photos | Patarabibaha',
+    title: 'Upload Photos | {brand}',
     canActivate:[SuspendGuard],
     component: UploadPhotoComponent
   },
@@ -212,7 +201,7 @@ const routes: Routes = [
   // },
   {
     path: 'like-profile',
-    title: 'Liked Profiles | Patarabibaha',
+    title: 'Liked Profiles | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component: LikeProfileComponent
   },
@@ -223,7 +212,7 @@ const routes: Routes = [
   },
   {
     path:'change-password',
-    title: 'Change Password | Patarabibaha',
+    title: 'Change Password | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component : ChangePasswordComponent
   },
@@ -236,7 +225,9 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forChild(routes)],
+  // The member-area layout (sidebar, membership card) wraps every /v1 page. It used to be the component of
+  // the root 'v1' route, which kept it and the components it shows in main.js.
+  imports: [RouterModule.forChild([{ path: '', component: DashboardViewComponent, children: routes }])],
   exports: [RouterModule]
 })
 export class ComponentRoutingModule { }

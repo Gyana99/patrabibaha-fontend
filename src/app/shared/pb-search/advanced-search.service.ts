@@ -3,6 +3,7 @@ import { forkJoin, Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { PbMemberSummary } from '../pb-activity/member-summary.service';
+import { incomeOptions } from '../occupation-rules';
 
 export interface PbOpt { value: string; label: string; }
 
@@ -305,13 +306,10 @@ export class AdvancedSearchService {
     return this.api.fetchdata('annual_income', { projection: ['*'], whereConditions: { status: 1 } }, 0, 500).pipe(
       map((res: any) => {
         if (!res?.success || !Array.isArray(res.data)) throw new Error('income failed');
-        const seen = new Set<string>();
-        return res.data
-          .filter((r: any) => r && isFinite(Number(r.annualincome)))
-          .map((r: any) => ({ n: Number(r.annualincome), label: `${r.amount ?? r.annualincome} ${r.annualincome_text || ''}`.trim() }))
-          .sort((x: any, y: any) => x.n - y.n)
-          .filter((o: any) => !seen.has(String(o.n)) && seen.add(String(o.n)))
-          .map((o: any) => ({ value: String(o.n), label: o.label }));
+        // the shared low-to-high income list (shared/occupation-rules.ts), as search options
+        return incomeOptions(res.data)
+          .filter((o) => Number.isFinite(o.amount))
+          .map((o) => ({ value: o.value, label: o.name }));
       })
     );
   }

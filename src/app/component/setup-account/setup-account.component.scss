@@ -1150,3 +1150,20 @@ body.pb-verify-screen {
   .pb-crop-preview { aspect-ratio: 3 / 3.65; }
   .pb-btn { margin-top: 8px; }
 }
+
+// Education & Occupation: "*" follows the field's current rule (shared/occupation-rules.ts)
+.pb-req {
+  color: var(--primary);
+  margin-left: 2px;
+}
+.pb-optional {
+  color: var(--text-muted, #6b7280);
+  font-weight: 400;
+}
+
+/* Work fields hidden for an occupation without a job (Preparing for job, Study continue, Not Working):
+   the whole container goes, so the next fields move up with no gap. Kept in the page (not *ngIf)
+   so the country / state choices of the job location survive a switch back. */
+.pb-work-hidden {
+  display: none !important;
+}

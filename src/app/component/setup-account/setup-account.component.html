@@ -42,7 +42,7 @@
               <div class="row">
                 <div class="col-12 col-md-12 mb-3">
                   <label for="Highest_Education" class="form-label fs-12 fw-medium">Highest
-                    Education</label>
+                    Education <span class="pb-req" aria-hidden="true">*</span></label>
                   <div>
                     <!-- <p-dropdown [options]="allDropDownList['aducationalOptions1']" formControlName="user_highest_education" variant="filled" optionLabel="name"
                     placeholder="Select Highest Education" styleClass="w-100" ></p-dropdown> -->
@@ -64,7 +64,7 @@
                 <div class="col-12 col-md-12 mb-3">
                   <div>
                     <label for="Additional_Degree" class="form-label fs-12 fw-medium">Additional
-                      Degree</label>
+                      Degree <span class="pb-optional">(optional)</span></label>
                     <div class="d-block">
                       <select placeholder="Select Additional Degree" id="Additional_Degree" name="AdditionalDegree[]"
                         formControlName="user_additional_education" class="chosen-select form-control w-100"
@@ -75,10 +75,6 @@
                         </option>
 
                       </select>
-                      <div class="pb-error" role="alert"
-                        *ngIf="education_occupationDetailsForm.controls['user_additional_education']?.invalid && education_occupationDetailsForm.controls['user_additional_education']?.touched">
-                        Additional Degree is required.
-                      </div>
 
                     </div>
                   </div>
@@ -86,7 +82,7 @@
               </div>
               <div class="row">
                 <div class="col-12 col-md-12 mb-3">
-                  <label for="Occupation" class="form-label fs-12 fw-medium">Occupation</label>
+                  <label for="Occupation" class="form-label fs-12 fw-medium">Occupation <span class="pb-req" aria-hidden="true">*</span></label>
                   <div class="d-block">
                     <select placeholder="Select Occupation" formControlName="user_occupation" id="Occupation"
                       name="Occupation[]" class="chosen-select form-control w-100" tabindex="-1" width="100px"
@@ -101,9 +97,9 @@
                     </div>
                   </div>
                 </div>
-                <div class="col-12 col-md-12 mb-3">
+                <div class="col-12 col-md-12 mb-3" [class.pb-work-hidden]="workHidden()" [attr.aria-hidden]="workHidden() || null">
                   <div>
-                    <label for="Employeed_in" class="form-label fs-12 fw-medium">Employed In</label>
+                    <label for="Employeed_in" class="form-label fs-12 fw-medium">Employed In <span class="pb-req" aria-hidden="true" *ngIf="eduRequired('user_employed_In')">*</span></label>
                     <div class="d-block">
                       <select placeholder="Select Employed In" formControlName="user_employed_In" id="Employeed_in"
                         name="Employeed in[]" class="chosen-select form-control w-100" tabindex="-1" width="100px"
@@ -120,7 +116,7 @@
                     </div>
                   </div>
                   <div>
-                    <label for="user_deg" class="form-label fs-12 fw-medium">Designation</label>
+                    <label for="user_deg" class="form-label fs-12 fw-medium">Designation <span class="pb-req" aria-hidden="true" *ngIf="eduRequired('user_deg')">*</span></label>
                     <div class="d-block">
                       <select placeholder="Select designation in" formControlName="user_deg" id="user_deg"
                         name="designation" class="chosen-select form-control w-100" tabindex="-1" width="100px"
@@ -137,10 +133,10 @@
                 </div>
               </div>
 
-              <div class="row">
+              <div class="row" [class.pb-work-hidden]="workHidden()" [attr.aria-hidden]="workHidden() || null">
                 <div class="col-12 col-md-12 mb-3">
                   <div>
-                    <label for="occupation-details" class="form-label fs-12 fw-medium">Details of Occupation</label>
+                    <label for="occupation-details" class="form-label fs-12 fw-medium">Details of Occupation <span class="pb-req" aria-hidden="true" *ngIf="eduRequired('user_occupation_details')">*</span></label>
                     <input type="text" class="form-control" formControlName="user_occupation_details"
                       id="occupation-details" placeholder="e.g. Software engineer at a private company">
                     <div class="pb-error" role="alert"
@@ -164,7 +160,7 @@
               </div> -->
                 <div class="col-12 mb-3">
                 <fieldset class="pb-subgroup">
-                <legend class="form-label fs-12 fw-medium">Job / business location</legend>
+                <legend class="form-label fs-12 fw-medium">Job / business location <span class="pb-req" aria-hidden="true" *ngIf="eduRequired('user_occupation_location')">*</span></legend>
                 <div class="row g-3">
                   <div class="col-12 col-md-4">
                     <div>
@@ -213,18 +209,18 @@
                 </fieldset>
                 </div>
               </div>
-              <div class="row">
+              <div class="row" [class.pb-work-hidden]="workHidden()" [attr.aria-hidden]="workHidden() || null">
 
                 <div class="col-12 col-md-12 mb-3">
                   <div>
                     <label for="AnnualIncome" class="form-label fs-12 fw-medium">Annual
-                      Income</label>
+                      Income <span class="pb-req" aria-hidden="true" *ngIf="eduRequired('user_anual_income')">*</span></label>
                     <div class="d-block">
                       <select placeholder="Select Annual Income" formControlName="user_anual_income" id="AnnualIncome"
                         name="AnnualIncome[]" class="chosen-select form-control w-100" tabindex="-1" width="100px"
                         multiselect-search="true" multiselect-hide-x="true">
                         <option value="" hidden>select</option>
-                        <option *ngFor="let value of anualIncomeOptions;trackBy: trackByFn " value="{{ value.value }}">
+                        <option *ngFor="let value of anualIncomeOptions" [value]="value.value">
                           {{
                           value.name }}
                         </option>

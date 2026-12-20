@@ -15,6 +15,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ForgetComponent } from 'src/app/auth/forget/forget.component';
 import { AppInitializationServiceService } from 'src/app/services/app-initialization-service.service';
 import { ApiService } from 'src/app/services/api.service';
+import { AD_POSITION, Advertisement, AdvertisementService } from 'src/app/services/advertisement.service';
+import { PageLoadingService } from 'src/app/services/page-loading.service';
+import { Subscription } from 'rxjs';
 
 /** Hero background photos (existing project photos, resized copies in assets/img/hero-slides). */
 interface HeroSlide {
@@ -62,10 +65,14 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   signAndRegisterBtnClick: boolean = true;
   maritalstatus: any[] = [];
+  /** Success stories are optional content: skeleton cards while they load, never part of the preloader. */
+  storiesLoading = true;
+  private subs = new Subscription();
+  private removeRetry?: () => void;
   urlsstory: any = environment.filePath + 'successstory/';
   whatsapp: any;
-  adv2: any;
-  adv1: any;
+  adv2: Advertisement[] = [];
+  adv1: Advertisement[] = [];
   city: any[] = [];
   latitude: number;
   longitude: number;
@@ -135,8 +142,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private AppInitializationServiceService: AppInitializationServiceService,
     private ApiService: ApiService,
+    private advertisementService: AdvertisementService,
     private zone: NgZone,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private pageLoading: PageLoadingService
   ) { }
   customOptionsMainBanner: OwlOptions = {
     loop: true,
@@ -237,24 +246,22 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       this.activeRouter.snapshot.queryParamMap.get('redirectUrl') || '/';
     // A guest who taps a member-only item (e.g. in the mobile bottom bar) is sent here by AuthGuard
     // with ?redirectUrl=…; show the Sign In panel instead of silently staying on the page.
-    this.activeRouter.queryParamMap.subscribe((q) => {
+    this.subs.add(this.activeRouter.queryParamMap.subscribe((q) => {
       const target = q.get('redirectUrl');
       if (target && !this.isLogin) {
         this.redirectUrl = target;
         this.openAuth(true);
       }
+    }));
+    this.applyConfig();
+    // Settings refreshed after the page opened (background refresh, or a first visit that is still waiting).
+    this.subs.add(this.AppInitializationServiceService.settingsUpdated.subscribe(() => this.applyConfig()));
+    // Preloader Retry: re-request what the page is still missing.
+    this.removeRetry = this.pageLoading.onRetry(() => {
+      if (!this.app.appConfig) this.AppInitializationServiceService.loadSettings(true).subscribe({ error: () => {} });
+      if (!this.maritalstatus.length && !this.storiesLoading) this.getAllData();
     });
-    this.applik = this.app['appConfig']
-      ? this.app['appConfig']['socialMediaList']['application_link']
-      : {};
-    this.homepagecontent = this.app['appConfig']
-      ? this.app['appConfig']['homePageContent']['home_page_content']
-      : '<h1>Connecting <span class="text-danger">Hearts <i class="fa-solid fa-hand-holding-heart" style="color: #ff0505;"></i></span> Creating Futures: Your Matrimonial Destiny!</h1>';
-    this.homepageicon = this.app['appConfig']
-      ? this.app['appConfig']['homePageMainImage']['image']
-      : 'relationship_cuple.png';
-    this.whatsapp = this.app['appConfig']?.socialMediaList?.whatsapp_no;
-    this.auth.authCredential.subscribe((res: any) => {
+    this.subs.add(this.auth.authCredential.subscribe((res: any) => {
       if (res) {
         this.isLogin = res.token ? true : false;
         this.authInfo = this.auth.getAuthStatus()
@@ -269,7 +276,18 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           waitForAuthProfile(this.app).then(() => this.router.navigateByUrl(target));
         }
       }
-    });
+    }));
+  }
+
+  /** Values the page takes from the admin settings (stored AppConfig), with the previous fallbacks. */
+  private applyConfig(): void {
+    const config = this.app.appConfig;
+    this.applik = config?.socialMediaList?.application_link ?? {};
+    this.homepagecontent =
+      config?.homePageContent?.home_page_content ??
+      '<h1>Connecting <span class="text-danger">Hearts <i class="fa-solid fa-hand-holding-heart" style="color: #ff0505;"></i></span> Creating Futures: Your Matrimonial Destiny!</h1>';
+    this.homepageicon = config?.homePageMainImage?.image ?? 'relationship_cuple.png';
+    this.whatsapp = config?.socialMediaList?.whatsapp_no;
   }
 
   // ---------------- Hero background slider ----------------
@@ -290,6 +308,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.removeRetry?.();
     this.storyRailCleanup?.();
     this.stopHeroTimer();
     document.removeEventListener('visibilitychange', this.onVisibility);
@@ -356,41 +376,28 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   promptForLocation(): void {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          this.latitude = position.coords.latitude;
-          this.longitude = position.coords.longitude;
-
-          let param = {
-            latitude: this.latitude,
-            longitude: this.longitude,
-          };
-          this.ApiService.getcitynamefromlogitudeandlatitude(param).subscribe(
-            (res: any) => {
-              if (res.status) {
-                this.city = res?.city_name;
-                this.upAdv(this.city);
-                this.downAdv(this.city);
-              } else {
-                this.city = [];
-                this.upAdv(this.city);
-                this.downAdv(this.city);
-              }
-            }
-          );
-        },
-        (error) => {
-          this.city = [];
-          this.upAdv(this.city);
-          this.downAdv(this.city);
-        }
-      );
-    } else {
-      this.city = [];
-      this.upAdv(this.city);
-      this.downAdv(this.city);
-    }
+    this.city = [];
+    this.loadAds([]);
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        this.latitude = position.coords.latitude;
+        this.longitude = position.coords.longitude;
+        this.ApiService.getcitynamefromlogitudeandlatitude({
+          latitude: this.latitude,
+          longitude: this.longitude,
+        }).subscribe({
+          next: (res: any) => {
+            this.city = res?.status && Array.isArray(res.city_name) ? res.city_name : [];
+            const names = this.city.map((c: any) => c?.city_name).filter(Boolean);
+            if (names.length) this.loadAds(names);
+          },
+          error: () => {},
+        });
+      },
+      () => {},
+      { timeout: 10000, maximumAge: 30 * 60 * 1000 }
+    );
   }
 
   public letsBegin() {
@@ -458,188 +465,42 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getAllData() {
-    this.ApiParameter.unsecuredFatchquary('success_story_by_user', {
+    this.storiesLoading = true;
+    this.subs.add(this.ApiParameter.unsecuredFatchquary('success_story_by_user', {
       projection: ['*'],
       whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.maritalstatus = res['data'];
-      }
-    });
+    }).subscribe({
+      next: (res: any) => {
+        if (res.success && res['data'].length > 0) {
+          this.maritalstatus = res['data'];
+        }
+        this.storiesLoading = false;
+      },
+      // optional content: without it the section simply stays hidden
+      error: () => (this.storiesLoading = false),
+    }));
   }
-  upAdv(data: any) {
 
-    if (data.length == 0) {
-      this.ApiParameter.unsecuredFatchquary('advertisement', {
-        projection: ['*'],
-        whereConditions: { type: 1, status: 1, global: 1 },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.adv1 = res['data'];
-        }
+  /**
+   * Home page banners (admin positions 1 = above "How it works", 2 = above the footer).
+   * Global ads load at once; when the visitor's nearest cities are known the list is
+   * refreshed to add city-wise ads. Only active, started and unexpired ads are returned.
+   */
+  private adsRequest = 0;
+  loadAds(cities: string[] = []) {
+    const req = ++this.adsRequest;
+    this.advertisementService
+      .getActive([AD_POSITION.HOME_TOP, AD_POSITION.HOME_BOTTOM], cities)
+      .subscribe((ads) => {
+        if (req !== this.adsRequest) return; // a newer request (with cities) already answered
+        this.adv1 = ads[AD_POSITION.HOME_TOP];
+        this.adv2 = ads[AD_POSITION.HOME_BOTTOM];
       });
-    } else {
-      var query = `
-      (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 1
-   )
-UNION
-(SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[0]?.city_name}%')
-UNION
-(SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[1]?.city_name}%')
-   UNION
-(SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[2]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[3]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[4]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[5]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[6]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[7]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[8]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 1
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[9]?.city_name}%')
-
-   `;
-
-      this.ApiService.dynaquayunsequary(query).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.adv1 = res['data'];
-        }
-      });
-    }
   }
-  downAdv(data: any) {
-
-    if (data.length == 0) {
-      this.ApiParameter.unsecuredFatchquary('advertisement', {
-        projection: ['*'],
-        whereConditions: { type: 2, status: 1, global: 1 },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.adv2 = res['data'];
-        }
-      });
-    } else {
-      var query = `
-        (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 1
-   )
-UNION
-(SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[0]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[1]?.city_name}%')
-   UNION
-   (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[2]?.city_name}%')
-      UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[3]?.city_name}%')
-   UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[4]?.city_name}%')
-   UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[5]?.city_name}%')
-   UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[6]?.city_name}%')
-   UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[7]?.city_name}%')
-   UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[8]?.city_name}%')
-   UNION
-      (SELECT * FROM advertisement
- WHERE type = 2
-   AND status = 1
-   AND global = 0
-   AND city LIKE '%${data[9]?.city_name}%')
-
-   `;
-      this.ApiService.dynaquayunsequary(query).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.adv2 = res['data'];
-        }
-      });
-    }
+  openAd(event: MouseEvent, ad: Advertisement) {
+    this.advertisementService.openInternal(event, ad);
+  }
+  trackAd(_: number, ad: Advertisement) {
+    return ad.id;
   }
 }

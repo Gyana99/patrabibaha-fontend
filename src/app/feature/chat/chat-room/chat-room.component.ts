@@ -8,6 +8,7 @@ import { AppService } from 'src/app/services/app.service';
 import { AuthService } from 'src/app/auth/auth.service';
 import { PlanService } from 'src/app/services/plan.service';
 import { CommonService } from 'src/app/services/common.service';
+import { MembershipService } from 'src/app/services/membership.service';
 import { ChatComponent } from '../chat.component';
 
 type SendState = 'pending' | 'sent' | 'failed';
@@ -40,7 +41,7 @@ interface Row {
  *  - chat_connection_details → room members, block_status
  *  - chat_messages (paged, newest first) → history; savedata → send
  *  - predefined messages from the `message` table (members pick, they don't free-type)
- *  - PROFILE_SEND_MESSAGE permission gates the composer; plan counter + notification on send
+ *  - PROFILE_SEND_MESSAGE permission gates the composer; the server checks the plan, counts and saves on send
  * Added on top of the existing backend (no sockets): 10 s refresh while visible,
  * mark-as-read on open, pending/failed send states with retry.
  */
@@ -88,6 +89,7 @@ export class ChatRoomComponent implements OnInit, AfterViewInit, OnDestroy {
     private apiParameterScript: ApiParameterScript,
     private AUTH: AuthService,
     private plan: PlanService,
+    private membership: MembershipService,
     private commonService: CommonService,
     private zone: NgZone,
     @Optional() private shell: ChatComponent | null
@@ -307,13 +309,24 @@ export class ChatRoomComponent implements OnInit, AfterViewInit, OnDestroy {
     this.deliver(msg);
   }
 
+  /**
+   * Send through the server: it checks the plan, takes one message from the balance and saves the
+   * message in one step. A plan problem removes the bubble and shows the upgrade prompt.
+   */
   private deliver(msg: ChatMessage) {
     const { _key, _state, ...data } = msg;
-    this.apiParameterScript.savedata('chat_messages', { data }).subscribe(
+    this.membership.sendMessage(this.chat_rome_id, data.message_content).subscribe(
       (res: any) => {
+        if (this.membership.isBlocked(res)) {
+          this.messages = this.messages.filter((m) => m !== msg);
+          this.buildRows();
+          this.AUTH.setupPermissionForViewProfile().subscribe(); // hide the composer when nothing is left
+          this.membership.showUpgradePrompt(res);
+          return;
+        }
         if (res?.success) {
           msg._state = 'sent';
-          this.plan.managementSendMessageCount();
+          if (res.data?.message_id) (msg as any).message_id = res.data.message_id;
           this.commonService.createNotification(data, 'SEND_MESSAGE_NOTIFICATION_OPERATION', data.message_content);
           this.shell?.roomUpdated(this.chat_rome_id, {
             lastContent: data.message_content, lastAt: data.created_At, lastFromMe: true, unread: 0,

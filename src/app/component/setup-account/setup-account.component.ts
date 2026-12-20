@@ -38,6 +38,7 @@ import { ToastrService } from 'ngx-toastr';
 import { pbLogger } from 'src/app/services/logger';
 import { AuthService } from 'src/app/auth/auth.service';
 import { DependentList } from './dependent-list';
+import { bindOccupationRules, hidesWorkFields, incomeOptions, incomeValue, isRequired, reapplyOccupationRules } from 'src/app/shared/occupation-rules';
 /** Dropdown lists are managed in the admin panel: keep them cached only briefly so admin changes show up. */
 const LOOKUP_TTL = 60 * 1000;
 /** A request that takes longer than this counts as failed, so the page never waits forever. */
@@ -387,6 +388,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
   profileDetailsForm: FormGroup;
   basicDetailsForm: FormGroup;
   education_occupationDetailsForm: FormGroup;
+  private occupationRulesSub?: Subscription;
   userFamilyDetailsForm: FormGroup;
   locationDetailsForm: FormGroup;
   userAboutDetailsForm: FormGroup;
@@ -590,13 +592,16 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
       user_occupation: ['', Validators.required],
       user_employed_In: ['', Validators.required],
       user_anual_income: ['', Validators.required],
-      user_additional_education: ['', Validators.required],
+      // always optional (shared/occupation-rules.ts)
+      user_additional_education: [''],
       user_highest_education: ['', Validators.required],
       user_occupation_details: ['', Validators.required],
       user_occupation_location: ['', Validators.required],
       user_deg: ['', Validators.required],
       completed: [0, Validators.required],
     });
+    // "Not Working": NA in Employed In / Designation, the five occupation fields optional
+    this.occupationRulesSub = bindOccupationRules(this.education_occupationDetailsForm);
 
     this.userFamilyDetailsForm = this.fb.group({
       user_ID: [''],
@@ -897,11 +902,18 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
 
   setValue(userInfo: any) {
     this.userAllData = userInfo;
-    this.education_occupationDetailsForm.patchValue(
-      this.userAllData['user_education_occupations']
-    );
+    const education = { ...(this.userAllData['user_education_occupations'] || {}) };
+    // the income select holds strings: a saved 0 must show "₹0", not "select"
+    if ('user_anual_income' in education) education.user_anual_income = incomeValue(education.user_anual_income);
+    this.education_occupationDetailsForm.patchValue(education);
+    reapplyOccupationRules(this.education_occupationDetailsForm);
     this.userAboutDetailsForm.patchValue(this.userAllData['user_about']);
-    this.userFamilyDetailsForm.patchValue(this.userAllData['user_family']);
+    // Sibling counts come back as INT (0, 1…) but the selects use string values ("0", "1"…):
+    // patch them as strings so a saved value, including 0, is shown selected.
+    const family = { ...(this.userAllData['user_family'] || {}) };
+    ['user_no_of_unmarried_brother', 'user_no_of_married_brother', 'user_no_of_unmarried_sister', 'user_no_of_married_sister']
+      .forEach((k) => { if (family[k] !== null && family[k] !== undefined) family[k] = String(family[k]); });
+    this.userFamilyDetailsForm.patchValue(family);
     this.habitHobbiesForm.patchValue(this.userAllData['user_diet_hobbies']);
     this.physicalDeatilsForm.patchValue(
       this.userAllData['user_physical_details']
@@ -946,7 +958,7 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
       ).pipe(
         map((res: any) =>
           res.success && res['data'].length > 0
-            ? this.mapAndSort(res['data'], 'amount', 'annualincome_text')
+            ? incomeOptions(res['data']) // low to high by amount (shared/occupation-rules.ts)
             : []
         )
       ),
@@ -1353,7 +1365,18 @@ export class SetupAccountComponent implements OnInit, OnDestroy {
     }, 25);
   }
 
+  /** Whether a field of the Education & Occupation step is required now (shows the "*"). */
+  /** Preparing for job / Study continue / Not Working: the five work fields are hidden (see occupation-rules.ts). */
+  workHidden(): boolean {
+    return hidesWorkFields(this.education_occupationDetailsForm);
+  }
+
+  eduRequired(name: string): boolean {
+    return isRequired(this.education_occupationDetailsForm, name);
+  }
+
   ngOnDestroy(): void {
+    this.occupationRulesSub?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
     [this.liveStates, this.liveCities, this.permanentStates, this.permanentCities].forEach((list) => list.destroy());

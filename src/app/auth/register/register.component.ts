@@ -1,3 +1,4 @@
+import { BrandingService } from 'src/app/services/branding.service';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormBuilder, Validators, NgForm } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -193,7 +194,8 @@ export class RegisterComponent implements OnInit {
     private router: Router,
     private auth: AuthService,
     private http: HttpClient,
-    private ApiParameterScript: ApiParameterScript
+    private ApiParameterScript: ApiParameterScript,
+    private branding: BrandingService
   ) {
     this.form1 = this.formBuilder.group({
       profileType: ['', Validators.required],
@@ -504,7 +506,7 @@ export class RegisterComponent implements OnInit {
       (res: any) => {
         this.blockUI.stop();
         if (res.success) {
-          Swal.fire('Welcome to Patarabibaha!', res.message, 'success').then(() => {
+          Swal.fire(this.branding.format('Welcome to {brand}!'), res.message, 'success').then(() => {
             var credential = {
               userID: formData.value.email,
               password: formData.value.password,

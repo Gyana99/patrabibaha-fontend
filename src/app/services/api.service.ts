@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import Dexie from 'dexie';
 import { asapScheduler, catchError, defer, finalize, from, map, Observable, scheduled, shareReplay, switchMap, tap, throwError } from 'rxjs';
@@ -107,15 +107,16 @@ export class ApiService {
     this.db.table('getCache').clear().catch(() => {});
   }
 
-  public dynamicGetApi(apiPath: any, cacheConfig?: ApiCacheConfig): Observable<any> {
+  /** `context`: optional request context, e.g. essentialRequest() so the page preloader waits for it. */
+  public dynamicGetApi(apiPath: any, cacheConfig?: ApiCacheConfig, context?: HttpContext): Observable<any> {
     if (cacheConfig?.cacheEnable) {
       const cacheKey = `${this.appservices.getApipath()}${apiPath}`;
       return this.cachedRequest('getCache', cacheKey, cacheConfig, () =>
-        this.http.get(this.appservices.getApipath() + apiPath).pipe(catchError(this.handleError))
+        this.http.get(this.appservices.getApipath() + apiPath, { context }).pipe(catchError(this.handleError))
       );
     }
     // Directly make HTTP request if caching is not enabled
-    return this.http.get(this.appservices.getApipath() + apiPath);
+    return this.http.get(this.appservices.getApipath() + apiPath, { context });
   }
 
   public getdata(apiData: any, cacheConfig?: ApiCacheConfig): Observable<any> {

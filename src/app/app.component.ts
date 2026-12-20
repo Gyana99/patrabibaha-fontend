@@ -12,7 +12,7 @@ import { AppService } from './services/app.service';
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent {
-  title = 'Patarabibaha :-Find Your Perfect Match, Together Forever!';
+  title = ''; // browser title: BrandingTitleStrategy
   sidebarVisible:boolean=false
   constructor(
     public _router: Router,

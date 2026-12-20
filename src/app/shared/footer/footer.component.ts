@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { AppService } from 'src/app/services/app.service';
+import { BrandingService } from 'src/app/services/branding.service';
 
 @Component({
   selector: 'app-footer',
@@ -15,7 +16,13 @@ export class FooterComponent implements OnInit {
   Twitter: any;
   YouTube: any;
   Instagram: any;
+  LinkedIn: any;
   whatsappthis: any;
+  description = '';
+  copyright = '';
+  contactNumber = '';
+  supportEmail = '';
+  officeAddress = '';
   @HostListener('window:resize', ['$event'])
   onResizes(event: any) {
     this.screenWidth = window.innerWidth;
@@ -31,15 +38,30 @@ export class FooterComponent implements OnInit {
     private router: Router,
     private auth: AuthService,
     private app: AppService,
-    private ApiParameterScript: ApiParameterScript
+    private ApiParameterScript: ApiParameterScript,
+    private branding: BrandingService
   ) { }
 
   onLogoError(event: Event) {
-    this.app.useFallbackLogo(event);
+    this.branding.useFallbackLogo(event);
   }
 
   ngOnInit() {
-    this.logoSrc = this.app.getLogoUrl();
+    // Logo, text, contact details and social links from Website Branding (no extra request).
+    this.branding.branding$.subscribe((b) => {
+      this.logoSrc = this.branding.logo('footer');
+      this.description = b.general.description;
+      this.copyright = this.branding.copyright();
+      this.contactNumber = b.general.contactNumber;
+      this.supportEmail = b.general.supportEmail;
+      this.officeAddress = b.general.officeAddress;
+      this.Facebook = b.social.facebook;
+      this.Twitter = b.social.twitter;
+      this.YouTube = b.social.youtube;
+      this.Instagram = b.social.instagram;
+      this.LinkedIn = b.social.linkedin;
+      this.whatsappthis = (b.general.whatsappNumber || '').replace(/[^0-9]/g, '');
+    });
     this.socialMediaLink = this.app['appConfig'] ? this.app['appConfig']['socialMediaList'] : {}
     this.screenWidth = window.innerWidth;
     this.auth.authCredential.subscribe((res: any) => {
@@ -48,7 +70,6 @@ export class FooterComponent implements OnInit {
         this.authInfo = this.auth.getAuthStatus() ? this.auth.getAuthStatus() : res;
       }
     });
-     this.getSocialMedia();
   }
   getPath() {
     return this.router.url;

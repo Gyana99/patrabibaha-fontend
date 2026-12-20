@@ -1,9 +1,11 @@
+import { BrandPipeModule } from '../customPipe/brand.pipe';
 import { ImgFallbackModule } from '../shared/img-fallback/img-fallback.module';
 import { VerificationStatusModule } from './setup-account/verification-status/verification-status.module';
 import { PbSelectModule } from '../shared/pb-select/pb-select.module';
 import { PbUploadModule } from '../shared/pb-upload/pb-upload.module';
 import { PbActivityModule } from '../shared/pb-activity/pb-activity.module';
 import { PbMembershipModule } from '../shared/pb-membership/pb-membership.module';
+import { DashboardViewComponent } from '../layout/dashboard-view/dashboard-view.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -68,6 +70,7 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
 
 @NgModule({
   declarations: [
+    DashboardViewComponent,
     PbPasswordInputComponent,
     SetupAccountComponent,
     ProfileComponent,
@@ -115,6 +118,7 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
 
   ],
   imports: [
+    BrandPipeModule,
     ImgFallbackModule,
     PbSelectModule,
     PbUploadModule,

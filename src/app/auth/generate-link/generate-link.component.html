@@ -3,7 +3,7 @@
     <header class="pb-recover__head">
       <span class="pb-icon-disc" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
       <h1>Set a new password</h1>
-      <p>Choose a new password for your Patarabibaha account.</p>
+      <p>{{ 'Choose a new password for your {brand} account.' | brand }}</p>
     </header>
 
     <form class="pb-form pb-recover__form" [formGroup]="changePasswordForm" (ngSubmit)="changePassword()" novalidate>

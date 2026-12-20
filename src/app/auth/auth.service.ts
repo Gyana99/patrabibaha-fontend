@@ -1,5 +1,6 @@
 import { pbLogger } from '../services/logger';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { MembershipService } from '../services/membership.service';
 import { Injectable } from '@angular/core';
 import * as moment from 'moment';
 import { BehaviorSubject, Observable, Subject, map, take, tap } from 'rxjs';
@@ -49,7 +50,8 @@ export class AuthService {
     private ngxRolesService: NgxRolesService,
     private permissionsService: NgxPermissionsService,
     private app: AppService,
-    private crypto: CryptographyService
+    private crypto: CryptographyService,
+    private membership: MembershipService
   ) {
     this.httpOptions = {
       withCredentials: true,
@@ -206,82 +208,50 @@ export class AuthService {
 
 
 
+  /**
+   * Roles and permissions from the member's plan, as the server reports it (/membership/status):
+   * MEMBERSHIP_USER while the plan is active, and one permission per activity with a balance left
+   * (or unlimited). Used only to show or hide buttons; every action is checked again on the server.
+   */
   public setupPermissionForViewProfile() {
-
-    const simpleObservable = new Observable((observer) => {
-      try {
-        var LOGIN_INFO = this.getAuthStatus();
-        if (LOGIN_INFO) {
-          this.PlanService.fetchPlanInfo(LOGIN_INFO.profile_id).subscribe((planInfo: any) => {
-            if (planInfo && planInfo.success) {
-              let plan_expire_in_days = planInfo.plan_expire_in_days ? planInfo.plan_expire_in_days : 0;
-              let current_active_plan = planInfo.current_active_plan ? planInfo.current_active_plan : {}
-
-              if (plan_expire_in_days >= 1 && current_active_plan['active_status']) {
-
-                this.ngxRolesService.addRole(Roles.MEMBERSHIP_USER, [])
-                let param = {
-                  "projection": ['*'],
-                  "whereConditions": { "user_id": LOGIN_INFO.profile_id }
-                }
-                this.ApiParameterScript.fetchdata('edited_plan_details', param).subscribe((edited_plan_details: any) => {
-
-                  if (edited_plan_details.success && edited_plan_details['data'].length > 0) {
-                    const edited_plan_detailsRes = edited_plan_details['data'][0];
-                    this.permissionsService.addPermission([Permission.PROFILE_PHOTO], (): boolean => {
-                      return planInfo.currect_active_plan_information ? planInfo.currect_active_plan_information.membership_plan_no_of_photo > 0 : false
-                    });
-                    this.permissionsService.addPermission([Permission.PROFILE_CONTACT], (): boolean => {
-                      return planInfo.currect_active_plan_information ? planInfo.currect_active_plan_information.membership_plan_no_of_contact > 0 : false
-                    });
-                    this.permissionsService.addPermission([Permission.PROFILE_PHOTO], (): boolean => {
-                      return edited_plan_detailsRes.profile_viwe > 0 && edited_plan_detailsRes.photoviwe > 0
-                    });
-                    this.permissionsService.addPermission([Permission.PROFILE_CONTACT], (): boolean => {
-                      return edited_plan_detailsRes.profile_viwe > 0 && edited_plan_detailsRes.contact_view > 0
-                    });
-                    this.permissionsService.addPermission([Permission.PROFILE_DETAILS], (): boolean => {
-                      return edited_plan_detailsRes.profile_viwe > 0
-                    });
-                    this.permissionsService.addPermission([Permission.PROFILE_SEND_MESSAGE], (): boolean => {
-                      return edited_plan_detailsRes.sendmessage > 0
-                    });
-                  }
-                })
-                observer.next(true);
-                observer.complete();
-              } else {
-                this.ngxRolesService.flushRolesAndPermissions()
-                observer.next(false);
-                observer.complete();
-              }
-
-            } else {
-              this.ngxRolesService.addRole(Roles.NOTMEMBERSHIP_USER, [])
-              observer.next(false);
-              observer.complete();
-            }
-
-          }, (error: any) => {
-            this.ngxRolesService.addRole(Roles.NOTMEMBERSHIP_USER, [])
-            observer.next(false);
-            observer.complete();
-
-          })
-        } else {
-          observer.next(false);
-          observer.complete();
-        }
-
-
-      } catch (error) {
-        observer.next(false);
+    const usable = (s: any, key: string) => {
+      const a = (s?.activities || []).find((x: any) => x.key === key);
+      return !!a && a.included && (a.unlimited || a.remaining > 0);
+    };
+    return new Observable((observer) => {
+      const done = (v: boolean) => {
+        observer.next(v);
         observer.complete();
-      }
+      };
+      if (!this.getAuthStatus()) return done(false);
+      this.membership.status().subscribe({
+        next: (s: any) => {
+          const active = !!s?.status && s.membership?.status === 'active';
+          const perms: Record<string, boolean> = {
+            [Permission.PROFILE_DETAILS]: active && usable(s, 'profile_view'),
+            [Permission.PROFILE_PHOTO]: active && usable(s, 'photo_view'),
+            [Permission.PROFILE_CONTACT]: active && usable(s, 'contact_view'),
+            [Permission.PROFILE_SEND_MESSAGE]: active && usable(s, 'send_message'),
+          };
+          for (const [name, ok] of Object.entries(perms)) {
+            if (ok) this.permissionsService.addPermission(name);
+            else this.permissionsService.removePermission(name);
+          }
+          if (active) {
+            this.ngxRolesService.removeRole(Roles.NOTMEMBERSHIP_USER);
+            this.ngxRolesService.addRole(Roles.MEMBERSHIP_USER, []);
+          } else {
+            this.ngxRolesService.removeRole(Roles.MEMBERSHIP_USER);
+            this.ngxRolesService.addRole(Roles.NOTMEMBERSHIP_USER, []);
+          }
+          done(active);
+        },
+        error: () => {
+          this.ngxRolesService.addRole(Roles.NOTMEMBERSHIP_USER, []);
+          done(false);
+        },
+      });
     });
-
-
-    return simpleObservable;
   }
 
 

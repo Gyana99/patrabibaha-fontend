@@ -261,6 +261,16 @@
     object-fit: contain;
     object-position: center;
   }
+  // clickable banner (redirect URL set in the admin panel)
+  .pb-ad__link {
+    display: block;
+    color: inherit;
+    cursor: pointer;
+    &:focus-visible {
+      outline: 3px solid var(--brand, #c2185b);
+      outline-offset: -3px;
+    }
+  }
 
   // dots: centred, brand colour (global owl theme), compact spacing
   ::ng-deep .owl-theme .owl-dots {
@@ -384,6 +394,16 @@
   }
   .pb-link { align-self: flex-start; margin-top: auto; padding-left: 0; }
 }
+
+// Success-story skeleton (while the stories load)
+.pb-story--skeleton {
+  pointer-events: none;
+  &:hover { transform: none; box-shadow: var(--shadow-raised); }
+  .pb-story__media { border-radius: 0; }
+}
+.pb-story-rail--skeleton { overflow: hidden; }
+.pb-story-skeleton__title { display: block; width: min(260px, 70%); height: 1.3rem; margin-top: 4px; border-radius: 8px; }
+.pb-story-skeleton__line { display: block; height: 0.8rem; border-radius: 6px; }
 
 // ---------------- CTA ----------------
 .pb-cta {

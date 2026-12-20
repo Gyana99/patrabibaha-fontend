@@ -5,6 +5,7 @@ import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { ApiService } from 'src/app/services/api.service';
 import { AppService } from 'src/app/services/app.service';
 import { PlanService } from 'src/app/services/plan.service';
+import { MemberRequestsService, RequestItem } from 'src/app/services/member-requests.service';
 import { MembershipTheme, assignThemes, isFreePlan, planName, themeForSingle, themeVars } from 'src/app/shared/pb-membership/membership-theme';
 
 /**
@@ -50,8 +51,12 @@ export class DeleteprofileComponent implements OnInit, OnDestroy {
     private AppService: AppService,
     private ApiParameterScript: ApiParameterScript,
     private planService: PlanService,
-    private api: ApiService
+    private api: ApiService,
+    private requestsApi: MemberRequestsService
   ) {}
+
+  /** The member's last request when the admin rejected it (reason shown above the form). */
+  rejected: RequestItem | null = null;
 
   get reasonError(): string {
     return this.touched && !this.reason.trim() ? 'Please tell us why you want to delete your profile.' : '';
@@ -72,15 +77,29 @@ export class DeleteprofileComponent implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
-  /** Same check as before: an existing request means it is waiting for the admin. */
+  /**
+   * An existing request means it is waiting for the admin, unless the admin rejected it
+   * (review_status = 'rejected'): then the member may ask again.
+   */
   loadRequest() {
     this.state = 'loading';
     this.subs.add(
       this.ApiParameterScript.fetchdata('user_delete_request', {
-        projection: ['user_id'],
+        projection: ['*'],
         whereConditions: { user_id: this.userid },
       }).subscribe({
-        next: (res: any) => (this.state = res?.success && res.data?.length ? 'pending' : 'form'),
+        next: (res: any) => {
+          const open = res?.success && Array.isArray(res.data) ? res.data.filter((r: any) => r?.review_status !== 'rejected') : [];
+          this.state = open.length ? 'pending' : 'form';
+          if (!open.length && res?.data?.length) {
+            this.subs.add(
+              this.requestsApi.requests().subscribe({
+                next: (r) => (this.rejected = r?.success && r.deleteRequest?.state === 'rejected' ? r.deleteRequest : null),
+                error: () => {},
+              })
+            );
+          }
+        },
         error: () => (this.state = 'error'),
       })
     );
@@ -153,8 +172,10 @@ export class DeleteprofileComponent implements OnInit, OnDestroy {
             this.justSubmitted = true;
             this.state = 'pending';
             window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (/already waiting/i.test(res?.message || '')) {
+            this.state = 'pending';
           } else {
-            this.serverError = 'We could not send your request. Please try again.';
+            this.serverError = res?.message || 'We could not send your request. Please try again.';
           }
         },
         error: () => {

@@ -1,17 +1,9 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { HomeComponent } from './pages/home/home.component';
-import { LoginComponent } from './auth/login/login.component';
 import { AuthGuard } from './auth/auth.guard';
-import { SubscriptionComponent } from './component/subscription/subscription.component';
 import { RegistrationPageComponent } from './shared/registration-page/registration-page.component';
-import { PartnerPreferenceComponent } from './component/partner-preference/partner-preference.component';
 
-import { NotificationComponent } from './component/notification/notification.component';
-import { PaymentPageComponent } from './component/payment-page/payment-page.component';
 import { AuthViewComponent } from './layout/auth-view/auth-view.component';
-import { DashboardViewComponent } from './layout/dashboard-view/dashboard-view.component';
-import { DefaultViewComponent } from './layout/default-view/default-view.component';
 import { CheckProfileStatusGuard } from './component/check-profile-status.guard';
 import { SuspendGuard } from './component/suspend.guard';
 import { IdlePreloadStrategy } from './utils/idle-preload.strategy';
@@ -31,7 +23,7 @@ const routes: Routes = [
       {
         path:'v1',
         canActivate: [AuthGuard],
-        component:DashboardViewComponent,
+        // the member-area layout (DashboardViewComponent) is part of ComponentModule's routes
         loadChildren: () => import('./component/component.module').then(m => m.ComponentModule),
       }
 
@@ -49,7 +41,7 @@ const routes: Routes = [
 
   {
     path: "chat",
-    title: 'Messages | Patarabibaha',
+    title: 'Messages | {brand}',
     canActivate: [AuthGuard,CheckProfileStatusGuard,SuspendGuard],
     loadChildren: () => import('./feature/chat/chat.module').then(m => m.ChatModule)
   },
@@ -60,29 +52,22 @@ const routes: Routes = [
   // },
 
   {
-    path: 'subscription/plan',
-    title: 'Membership Plans | Patarabibaha',
-    //canActivate: [CheckProfileStatusGuard],
-    component: SubscriptionComponent
-  },
-  {
-    path: 'subscription/payment/:plan_id',
-    title: 'Payment | Patarabibaha',
-    canActivate: [CheckProfileStatusGuard,SuspendGuard],
-    component: PaymentPageComponent
+    // /subscription/plan and /subscription/payment/:plan_id (titles and guards are on the child routes)
+    path: 'subscription',
+    loadChildren: () => import('./component/subscription-pages.module').then(m => m.SubscriptionPagesModule)
   },
   {
     path: 'register',
-    title: 'Register Free | Patarabibaha',
+    title: 'Register Free | {brand}',
     component: RegistrationPageComponent
   },
 
 
   {
     path: 'notification',
-    title: 'Notifications | Patarabibaha',
+    title: 'Notifications | {brand}',
     canActivate: [AuthGuard,CheckProfileStatusGuard,SuspendGuard],
-    component: NotificationComponent
+    loadChildren: () => import('./component/notification-page.module').then(m => m.NotificationPageModule)
   },
   {
     path: "**",

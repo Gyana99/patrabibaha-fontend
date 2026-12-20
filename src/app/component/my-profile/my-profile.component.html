@@ -220,6 +220,12 @@
                       Request change
                     </button>
                   </div>
+                  <div class="pb-mp-request" *ngIf="changeOf(v.ctrl) as cr" [ngClass]="'is-' + cr.state">
+                    <span class="pb-mp-request__badge">{{ requestStateLabel[cr.state] }}</span>
+                    <span *ngIf="cr.state === 'pending'">Requested: <b>{{ cr.code ? '+' + cr.code + ' ' : '' }}{{ cr.requested }}</b>{{ cr.submittedAt ? ' · ' + (cr.submittedAt | date: 'd MMM y') : '' }}</span>
+                    <span *ngIf="cr.state === 'rejected'">{{ cr.requested }} — {{ cr.note || 'no reason given' }}</span>
+                    <span *ngIf="cr.state === 'approved'">Changed{{ cr.reviewedAt ? ' on ' + (cr.reviewedAt | date: 'd MMM y') : '' }}</span>
+                  </div>
                   <div class="pb-error" role="alert" *ngIf="v.ctrl === 'user_whatsapp_no' && err(basicDetailsForm, 'user_whatsapp_no')">
                     Enter a valid 10-digit WhatsApp number.
                   </div>
@@ -295,12 +301,11 @@
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_highest_education')">Highest education is required.</div>
           </div>
           <div class="col-12 col-md-6 pb-f">
-            <label class="form-label" for="mp-adeg">Additional degree <span class="pb-req">*</span></label>
+            <label class="form-label" for="mp-adeg">Additional degree <span class="pb-mp-optional">(optional)</span></label>
             <select id="mp-adeg" class="form-control" formControlName="user_additional_education">
               <option value="" hidden>Select</option>
               <ng-container *ngFor="let o of aducationalOptions2"><option *ngIf="o" [value]="o.name">{{ o.name }}</option></ng-container>
             </select>
-            <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_additional_education')">Additional degree is required.</div>
           </div>
           <div class="col-12 col-md-6 pb-f">
             <label class="form-label" for="mp-occ">Occupation <span class="pb-req">*</span></label>
@@ -310,37 +315,37 @@
             </select>
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_occupation')">Occupation is required.</div>
           </div>
-          <div class="col-12 col-md-6 pb-f">
-            <label class="form-label" for="mp-emp">Employed in <span class="pb-req">*</span></label>
+          <div class="col-12 col-md-6 pb-f" *ngIf="!workHidden()">
+            <label class="form-label" for="mp-emp">Employed in <span class="pb-req" *ngIf="eduRequired('user_employed_In')">*</span></label>
             <select id="mp-emp" class="form-control" formControlName="user_employed_In">
               <option value="" hidden>Select</option>
               <ng-container *ngFor="let o of employeeInOptions"><option *ngIf="o" [value]="o.name">{{ o.name }}</option></ng-container>
             </select>
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_employed_In')">Employed in is required.</div>
           </div>
-          <div class="col-12 col-md-6 pb-f">
-            <label class="form-label" for="mp-deg">Designation <span class="pb-req">*</span></label>
+          <div class="col-12 col-md-6 pb-f" *ngIf="!workHidden()">
+            <label class="form-label" for="mp-deg">Designation <span class="pb-req" *ngIf="eduRequired('user_deg')">*</span></label>
             <select id="mp-deg" class="form-control" formControlName="user_deg">
               <option value="" hidden>Select</option>
               <ng-container *ngFor="let o of degOptions"><option *ngIf="o" [value]="o.name">{{ o.name }}</option></ng-container>
             </select>
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_deg')">Designation is required.</div>
           </div>
-          <div class="col-12 col-md-6 pb-f">
-            <label class="form-label" for="mp-income">Annual income <span class="pb-req">*</span></label>
+          <div class="col-12 col-md-6 pb-f" *ngIf="!workHidden()">
+            <label class="form-label" for="mp-income">Annual income <span class="pb-req" *ngIf="eduRequired('user_anual_income')">*</span></label>
             <select id="mp-income" class="form-control" formControlName="user_anual_income">
               <option value="" hidden>Select</option>
               <ng-container *ngFor="let o of anualIncomeOptions"><option *ngIf="o" [value]="o.value">{{ o.name }}</option></ng-container>
             </select>
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_anual_income')">Annual income is required.</div>
           </div>
-          <div class="col-12 col-md-6 pb-f">
-            <label class="form-label" for="mp-occd">Occupation details <span class="pb-req">*</span></label>
+          <div class="col-12 col-md-6 pb-f" *ngIf="!workHidden()">
+            <label class="form-label" for="mp-occd">Occupation details <span class="pb-req" *ngIf="eduRequired('user_occupation_details')">*</span></label>
             <input id="mp-occd" class="form-control" formControlName="user_occupation_details" placeholder="Details of job / business" />
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_occupation_details')">Occupation details are required.</div>
           </div>
-          <div class="col-12 col-md-6 pb-f">
-            <label class="form-label" for="mp-occl">Work location <span class="pb-req">*</span></label>
+          <div class="col-12 col-md-6 pb-f" *ngIf="!workHidden()">
+            <label class="form-label" for="mp-occl">Work location <span class="pb-req" *ngIf="eduRequired('user_occupation_location')">*</span></label>
             <input id="mp-occl" class="form-control" formControlName="user_occupation_location" placeholder="City / place of work" />
             <div class="pb-error" role="alert" *ngIf="err(education_occupationDetailsForm, 'user_occupation_location')">Work location is required.</div>
           </div>
@@ -457,8 +462,12 @@
         <ng-container *ngTemplateOutlet="row; context: { label: 'Father\'s occupation', value: show(userFamilyDetailsForm.value.user_father_occupation) }"></ng-container>
         <ng-container *ngTemplateOutlet="row; context: { label: 'Mother\'s name', value: show(userFamilyDetailsForm.value.user_mother_name) }"></ng-container>
         <ng-container *ngTemplateOutlet="row; context: { label: 'Mother\'s occupation', value: show(userFamilyDetailsForm.value.user_mothers_occupation) }"></ng-container>
-        <ng-container *ngTemplateOutlet="row; context: { label: 'Brothers (unmarried / married)', value: (show(userFamilyDetailsForm.value.user_no_of_unmarried_brother) || '–') + ' / ' + (show(userFamilyDetailsForm.value.user_no_of_married_brother) || '–') }"></ng-container>
-        <ng-container *ngTemplateOutlet="row; context: { label: 'Sisters (unmarried / married)', value: (show(userFamilyDetailsForm.value.user_no_of_unmarried_sister) || '–') + ' / ' + (show(userFamilyDetailsForm.value.user_no_of_married_sister) || '–') }"></ng-container>
+      </dl>
+      <!-- Brothers / sisters: four separate counts, two per row (one on mobile), same order as the edit form -->
+      <dl class="pb-mp-dl pb-mp-dl--pairs" *ngIf="editing !== 'family'">
+        <ng-container *ngFor="let s of siblingFields">
+          <ng-container *ngTemplateOutlet="row; context: { label: s.label, value: show(userFamilyDetailsForm.get(s.ctrl)?.value) }"></ng-container>
+        </ng-container>
       </dl>
       <form *ngIf="editing === 'family'" class="pb-mp-form" [formGroup]="userFamilyDetailsForm" (ngSubmit)="save('family')" novalidate>
         <div class="row g-3">
@@ -512,18 +521,13 @@
             </select>
             <div class="pb-error" role="alert" *ngIf="err(userFamilyDetailsForm, 'user_mothers_occupation')">Mother's occupation is required.</div>
           </div>
-          <div class="col-6 col-md-3 pb-f" *ngFor="let s of [
-              { id: 'mp-ub', label: 'Unmarried brothers', ctrl: 'user_no_of_unmarried_brother' },
-              { id: 'mp-mb', label: 'Married brothers', ctrl: 'user_no_of_married_brother' },
-              { id: 'mp-us', label: 'Unmarried sisters', ctrl: 'user_no_of_unmarried_sister' },
-              { id: 'mp-ms', label: 'Married sisters', ctrl: 'user_no_of_married_sister' }
-            ]">
+          <div class="col-12 col-md-6 pb-f" *ngFor="let s of siblingFields">
             <label class="form-label" [attr.for]="s.id">{{ s.label }} <span class="pb-req">*</span></label>
-            <select [id]="s.id" class="form-control" [formControlName]="s.ctrl">
-              <option value="" hidden>Select</option>
-              <ng-container *ngFor="let o of noofbrothersisterOptins"><option *ngIf="o" [value]="o.name">{{ o.name }}</option></ng-container>
-            </select>
-            <div class="pb-error" role="alert" *ngIf="err(userFamilyDetailsForm, s.ctrl)">Required.</div>
+            <input [id]="s.id" type="number" class="form-control" [formControlName]="s.ctrl" min="0" step="1"
+              inputmode="numeric" placeholder="0" (keydown)="wholeNumberKey($event)" />
+            <div class="pb-error" role="alert" *ngIf="err(userFamilyDetailsForm, s.ctrl)">
+              {{ userFamilyDetailsForm.get(s.ctrl)?.hasError('required') ? s.label + ' is required.' : 'Enter a whole number, 0 or more.' }}
+            </div>
           </div>
         </div>
         <ng-container *ngTemplateOutlet="actions; context: { key: 'family' }"></ng-container>

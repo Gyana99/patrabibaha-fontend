@@ -7,6 +7,7 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { CommonService } from './common.service';
 import { pbLogger } from './logger';
+import { BrandingService, FALLBACK_LOGO } from './branding.service';
 var SECRET_KEY = '1E99412323A4ED2WAYWALASECRET_KEY';
 var secureCryptoStorage = new SecureStorage(localStorage, {
   hash: function hash(key: any) {
@@ -38,11 +39,7 @@ export class AppService {
   /** Unread chat messages for the signed-in member (bottom-nav Messages badge; the chat page keeps it exact). */
   messageCount: BehaviorSubject<number> = new BehaviorSubject<number>(0)
   private _authorizationTokenKey: any;
-  constructor(
-
-  ) {
-
-  }
+  constructor(private branding: BrandingService) {}
   public getApipath() {
     return environment.baseApiURL;
   }
@@ -50,19 +47,17 @@ export class AppService {
     return environment.filePath;
   }
 
-  /** Bundled brand mark, shown when no logo is published or its file cannot be loaded. */
-  readonly fallbackLogo = 'assets/img/brand/patarabibaha-logo.png';
+  /** Bundled brand mark, shown when no logo is set or its file cannot be loaded. */
+  readonly fallbackLogo = FALLBACK_LOGO;
 
-  /** Logo published in the admin panel (Logo page), or the bundled brand mark. */
+  /** Main logo from Website Branding (falls back to the Logo page image, then the bundled mark). */
   getLogoUrl(): string {
-    const image = this.appConfig?.logoList?.image;
-    return image ? this.getFilePath() + 'logo_image/' + image : this.fallbackLogo;
+    return this.branding.logo('main');
   }
 
   /** (error) handler for logo images. */
   useFallbackLogo(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    if (!img.src.endsWith(this.fallbackLogo)) img.src = this.fallbackLogo;
+    this.branding.useFallbackLogo(event);
   }
 
 

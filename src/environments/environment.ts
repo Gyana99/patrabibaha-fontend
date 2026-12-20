@@ -15,7 +15,7 @@ export const environment = {
   // filePath:"https://choicemarriage.com/storage/",
   filePath:"http://localhost:3000/storage/",
   
-  application_url:"http://localhost:64590/"
+  application_url:"http://localhost:4200/"
 
 
 

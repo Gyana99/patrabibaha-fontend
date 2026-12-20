@@ -1,3 +1,4 @@
+import { BrandingService } from 'src/app/services/branding.service';
 import { Component, OnInit } from '@angular/core';
 import * as moment from 'moment';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
@@ -16,7 +17,7 @@ export class ContactToAdminComponent implements OnInit {
   constructor(
     private ApiParameterScript: ApiParameterScript,
     private AppService: AppService,
-
+    private branding: BrandingService
   ) { }
   query: string = '';
   ngOnInit(): void {
@@ -89,7 +90,7 @@ export class ContactToAdminComponent implements OnInit {
       projection: ['admin_message'],whereConditions: { id: data },
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        Swal.fire({ title: 'Message from Patarabibaha', text: String(res['data'][0].admin_message ?? ''), icon: 'info' });
+        Swal.fire({ title: this.branding.format('Message from {brand}'), text: String(res['data'][0].admin_message ?? ''), icon: 'info' });
       }
     })
 

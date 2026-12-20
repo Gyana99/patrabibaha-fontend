@@ -92,7 +92,7 @@
       <div class="pb-as__field" [class.is-invalid]="showError('life_after_marriage')">
         <label class="pb-label" for="as-text">Your story <span class="pb-req" aria-hidden="true">*</span></label>
         <textarea id="as-text" class="pb-field pb-as__textarea" formControlName="life_after_marriage" rows="8"
-          placeholder="Tell us how your beautiful journey began and how Patarabibaha helped you find your life partner."></textarea>
+          [placeholder]="('Tell us how your beautiful journey began and how {brand} helped you find your life partner.' | brand)"></textarea>
         <div class="pb-as__meta">
           <p class="pb-error" role="alert" *ngIf="showError('life_after_marriage')">Please write a few lines about your journey.</p>
           <span class="pb-as__count" aria-live="polite">{{ storyLength }} characters</span>
@@ -103,7 +103,7 @@
     <!-- photo -->
     <section class="pb-as__card" aria-labelledby="as-photo">
       <h2 id="as-photo" class="pb-as__title"><span><i class="fa-regular fa-image" aria-hidden="true"></i></span> Wedding photograph <span class="pb-req" aria-hidden="true">*</span></h2>
-      <pb-file-drop [accept]="['image/*']" acceptLabel="image (JPG, PNG…)" label="Drag & drop your wedding photo here"
+      <pb-file-drop [accept]="['image/jpeg', 'image/png', 'image/webp']" acceptLabel="JPG, PNG or WebP, up to 5 MB" [maxBytes]="5242880" label="Drag & drop your wedding photo here"
         icon="fa-solid fa-camera" [externalError]="showError('wedding_photo') ? 'Please add a wedding photograph.' : ''"
         cropSlot="Wedding photo" (fileChange)="onPhoto($event)"></pb-file-drop>
     </section>

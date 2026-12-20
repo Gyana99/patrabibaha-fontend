@@ -25,6 +25,7 @@
   &.is-none { border: 1px solid var(--st-border); background: var(--st-soft); color: var(--text-secondary); }
   &.is-pending { border: 1px solid rgba(216, 135, 34, 0.3); background: #fdf4e7; color: #9a5b12; }
   &.is-verified { border: 1px solid rgba(47, 125, 85, 0.28); background: #eaf6ef; color: var(--success); }
+  &.is-rejected { border: 1px solid rgba(220, 38, 38, 0.28); background: #fdecec; color: #b42318; }
 }
 .pb-dst-alert { margin-bottom: 12px; }
 
@@ -113,3 +114,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pb-dst-grid > li, .pb-dst-progress { animation: none; }
 }
+
+.pb-dst-rejected { border-color: rgba(220, 38, 38, 0.28) !important; background: #fdecec !important; color: #8f1d14 !important; }
+:host ::ng-deep .pb-st-slot__set.is-bad { background: #fdecec; color: #b42318; }

@@ -9,7 +9,7 @@ import { AppService } from 'src/app/services/app.service';
 import { CommonService } from 'src/app/services/common.service';
 import { notificationTheme, NotificationTheme, safeInternalPath } from './notification-theme';
 
-type ActionKey = 'view' | 'accept' | 'decline' | 'likeBack' | 'openChat' | 'message' | 'contactViews';
+type ActionKey = 'view' | 'accept' | 'decline' | 'likeBack' | 'openChat' | 'message' | 'contactViews' | 'uploadKundali';
 
 interface NotificationAction {
   key: ActionKey;
@@ -205,6 +205,8 @@ export class NotificationComponent implements OnInit, OnDestroy {
         return [{ key: 'message', label: 'Send message', icon: 'fa-regular fa-paper-plane', primary: true }, view];
       case 'CONTACT_VIEW_NOTIFICATION_OPERATION':
         return [view, { key: 'contactViews', label: 'Who viewed my contact', icon: 'fa-solid fa-address-book' }];
+      case 'KUNDALI_REQUEST_NOTIFICATION_OPERATION':
+        return [{ key: 'uploadKundali', label: 'Upload Kundali', icon: 'fa-solid fa-upload', primary: true }, view];
       case 'PROFILE_VIEW_NOTIFICATION_OPERATION':
       default:
         return [view];
@@ -338,6 +340,9 @@ export class NotificationComponent implements OnInit, OnDestroy {
         break;
       case 'contactViews':
         this.router.navigateByUrl('/v1/contact/viewed_my_contact');
+        break;
+      case 'uploadKundali':
+        this.router.navigateByUrl('/v1/upload-horoscope');
         break;
       case 'likeBack':
         this.commonService.likeDislikeProfile({ user_id: n.fromId, isLiked: 1 });

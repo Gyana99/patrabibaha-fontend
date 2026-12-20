@@ -41,6 +41,18 @@
   strong { font-size: 1.25rem; font-weight: 800; color: var(--primary); }
 }
 
+.pb-footer__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  font-style: normal;
+  font-size: 0.875rem;
+  a, span { display: inline-flex; align-items: flex-start; gap: 8px; color: inherit; text-decoration: none; word-break: break-word; }
+  a:hover { color: var(--primary); }
+  i { margin-top: 3px; color: var(--primary); width: 14px; }
+}
+
 .pb-footer__social {
   display: flex;
   flex-wrap: wrap;

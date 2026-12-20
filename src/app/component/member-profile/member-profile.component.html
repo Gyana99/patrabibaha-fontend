@@ -1,6 +1,6 @@
 <div class="pb-member">
   <!-- ================= Loading ================= -->
-  <div class="pb-mp-top" *ngIf="loading && !notFound" aria-busy="true" aria-label="Loading profile">
+  <div class="pb-mp-top" *ngIf="loading && !notFound && !loadError" aria-busy="true" aria-label="Loading profile">
     <div class="pb-mp-gallery pb-glass"><div class="pb-skeleton" style="aspect-ratio: 4 / 5; border-radius: 18px 18px 0 0"></div></div>
     <div class="pb-mp-summary pb-glass">
       <div class="pb-skeleton" style="height: 30px; width: 60%"></div>
@@ -17,11 +17,22 @@
     <a class="pb-btn pb-btn--primary pb-btn--sm mt-1" routerLink="/v1/search_match">Back to matches</a>
   </div>
 
-  <ng-container *ngIf="!loading && !notFound">
+  <!-- ================= Load error (server / network): retry, the profile itself is fine ================= -->
+  <div class="pb-empty pb-member__state" *ngIf="loadError && !notFound" role="alert">
+    <span class="pb-empty__icon" aria-hidden="true"><i class="fa-solid fa-rotate-right"></i></span>
+    <h3>We couldn't load this profile</h3>
+    <p>Something went wrong on our side. Nothing was deducted from your plan. Please try again.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-1">
+      <button type="button" class="pb-btn pb-btn--primary pb-btn--sm" (click)="retryLoad()">Try again</button>
+      <a class="pb-btn pb-btn--secondary pb-btn--sm" routerLink="/v1/search_match">Back to matches</a>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading && !notFound && !loadError">
     <!-- ================= Header: photos + summary ================= -->
     <div class="pb-mp-top">
       <section class="pb-mp-gallery pb-glass" aria-label="Profile photos">
-        <ng-container *ngxPermissionsOnly="'PROFILE_PHOTO'; else noAccess">
+        <ng-container *ngIf="canSeePhotos; else noAccess">
           <div #photoViewer class="pb-mp-viewer" (touchstart)="onPhotoTouchStart($event)" (touchmove)="onPhotoTouchMove($event)"
             (touchend)="onPhotoTouchEnd()" (touchcancel)="onPhotoTouchEnd()" (keydown)="onPhotoKey($event)"
             [class.is-dragging]="photoDragX !== 0" [class.drag-next]="photoDragX < 0" [class.drag-prev]="photoDragX > 0"
@@ -74,15 +85,17 @@
           <div class="pb-mp-locked-photo">
             <img pbFallback="profile" [pbGender]="member_profile_Data?.user_gender" src="" alt="" width="240" height="300" />
             <div>
-              <h3><i class="fa-solid fa-lock" aria-hidden="true"></i> Photos are for members</h3>
-              <p>Upgrade your plan to view this member's photos.</p>
-              <a class="pb-btn pb-btn--primary pb-btn--sm" routerLink="/subscription/plan">View Plans</a>
+              <h3><i class="fa-solid fa-lock" aria-hidden="true"></i> {{ photoAccess?.title || 'Photos are for members' }}</h3>
+              <p>{{ photoAccess?.prompt?.message || "Upgrade your plan to view this member's photos." }}</p>
+              <button type="button" class="pb-btn pb-btn--primary pb-btn--sm" (click)="unlockPhotos()">
+                <i class="fa-solid fa-crown" aria-hidden="true"></i> Upgrade
+              </button>
             </div>
           </div>
         </ng-template>
       </section>
 
-      <section class="pb-mp-summary pb-glass" aria-label="Profile summary" *ngxPermissionsOnly="'PROFILE_DETAILS'">
+      <section class="pb-mp-summary pb-glass" aria-label="Profile summary" *ngIf="canSeeDetails">
         <!-- name on the left, profile ID on the right -->
         <div class="pb-mp-summary__head">
           <h1>
@@ -96,11 +109,13 @@
 
         <!-- primary actions -->
         <div class="pb-mp-actions">
-          <button type="button" class="pb-btn pb-btn--secondary pb-mp-actions__contact" (click)="viewContact()">
-            <i class="fa-solid fa-phone" aria-hidden="true"></i> View Contact
+          <button type="button" class="pb-btn pb-btn--secondary pb-mp-actions__contact" (click)="viewContact()"
+            [disabled]="contactLoading" [attr.aria-busy]="contactLoading">
+            <i [class]="contactLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-phone'" aria-hidden="true"></i> View Contact
           </button>
-          <button type="button" class="pb-btn pb-btn--primary" (click)="initiateChatConnection(member_profile_Data)">
-            <i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Send Message
+          <button type="button" class="pb-btn pb-btn--primary" (click)="initiateChatConnection(member_profile_Data)"
+            [disabled]="chatLoading" [attr.aria-busy]="chatLoading">
+            <i [class]="chatLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-comment-dots'" aria-hidden="true"></i> Send Message
           </button>
         </div>
 
@@ -124,7 +139,7 @@
     </div>
 
     <!-- ================= Details ================= -->
-    <div class="pb-mp-details" *ngxPermissionsOnly="'PROFILE_DETAILS'; else noAccessForPROFILE_Header">
+    <div class="pb-mp-details" *ngIf="canSeeDetails; else noAccessForPROFILE_Header">
       <ng-template #row let-label="label" let-value="value">
         <div class="pb-mp-dl__row">
           <dt>{{ label }}</dt>
@@ -187,8 +202,10 @@
           <ng-container *ngTemplateOutlet="row; context: { label: 'Father\'s occupation', value: val(member_profile_Data?.user_father_occupation) }"></ng-container>
           <ng-container *ngTemplateOutlet="row; context: { label: 'Mother\'s name', value: val(member_profile_Data?.user_mother_name) }"></ng-container>
           <ng-container *ngTemplateOutlet="row; context: { label: 'Mother\'s occupation', value: val(member_profile_Data?.user_mothers_occupation) }"></ng-container>
-          <ng-container *ngTemplateOutlet="row; context: { label: 'Brothers (unmarried / married)', value: (val(member_profile_Data?.user_no_of_unmarried_brother) || val(member_profile_Data?.user_no_of_married_brother)) ? (val(member_profile_Data?.user_no_of_unmarried_brother) || '–') + ' / ' + (val(member_profile_Data?.user_no_of_married_brother) || '–') : '' }"></ng-container>
-          <ng-container *ngTemplateOutlet="row; context: { label: 'Sisters (unmarried / married)', value: (val(member_profile_Data?.user_no_of_unmarried_sister) || val(member_profile_Data?.user_no_of_married_sister)) ? (val(member_profile_Data?.user_no_of_unmarried_sister) || '–') + ' / ' + (val(member_profile_Data?.user_no_of_married_sister) || '–') : '' }"></ng-container>
+          <ng-container *ngTemplateOutlet="row; context: { label: 'Unmarried Brothers', value: val(member_profile_Data?.user_no_of_unmarried_brother) }"></ng-container>
+          <ng-container *ngTemplateOutlet="row; context: { label: 'Married Brothers', value: val(member_profile_Data?.user_no_of_married_brother) }"></ng-container>
+          <ng-container *ngTemplateOutlet="row; context: { label: 'Unmarried Sisters', value: val(member_profile_Data?.user_no_of_unmarried_sister) }"></ng-container>
+          <ng-container *ngTemplateOutlet="row; context: { label: 'Married Sisters', value: val(member_profile_Data?.user_no_of_married_sister) }"></ng-container>
         </dl>
       </section>
 
@@ -213,8 +230,12 @@
           <ng-container *ngTemplateOutlet="row; context: { label: 'Time of birth', value: val(member_profile_Data?.user_dateoftime) ? (member_profile_Data?.user_dateoftime | timeConversion) : '' }"></ng-container>
           <ng-container *ngTemplateOutlet="row; context: { label: 'Place of birth', value: val(member_profile_Data?.user_dateofplace) }"></ng-container>
         </dl>
-        <button type="button" class="pb-btn pb-btn--outline pb-btn--sm mt-3" (click)="showHoroscopeDetails()">
-          <i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ Requestkundali }}
+        <button type="button" class="pb-btn pb-btn--outline pb-btn--sm mt-3" (click)="onKundaliClick()"
+          [disabled]="kundaliLoading || horoscopeLoading || (kundaliRequested && !kundaliAvailable)" [attr.aria-busy]="kundaliLoading || horoscopeLoading">
+          <i *ngIf="kundaliLoading || horoscopeLoading" class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          <i *ngIf="!kundaliLoading && !horoscopeLoading && kundaliRequested && !kundaliAvailable" class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <i *ngIf="!kundaliLoading && !horoscopeLoading && (!kundaliRequested || kundaliAvailable)" class="fa-solid fa-scroll" aria-hidden="true"></i>
+          {{ kundaliLoading ? 'Sending…' : kundaliLabel }}
         </button>
       </section>
 
@@ -228,12 +249,14 @@
         <dl class="pb-mp-dl">
           <ng-container *ngTemplateOutlet="row; context: { label: 'Current location', value: join(member_profile_Data?.user_city, member_profile_Data?.user_state, member_profile_Data?.user_country) }"></ng-container>
           <ng-container *ngTemplateOutlet="row; context: { label: 'Permanent location', value: join(member_profile_Data?.user_Permanent_city, member_profile_Data?.user_Permanent_state, member_profile_Data?.user_Permanent_country) }"></ng-container>
-          <ng-container *ngIf="contactcontent">
-            <ng-container *ngTemplateOutlet="row; context: { label: 'Name', value: fullName || val(member_profile_Data?.user_full_name) }"></ng-container>
-            <ng-container *ngTemplateOutlet="row; context: { label: 'Email', value: val(member_profile_Data?.user_email) }"></ng-container>
-            <ng-container *ngTemplateOutlet="row; context: { label: 'WhatsApp / phone', value: val(member_profile_Data?.user_whatsapp_no) }"></ng-container>
-            <ng-container *ngTemplateOutlet="row; context: { label: 'Current address', value: val(member_profile_Data?.user_Address) }"></ng-container>
-            <ng-container *ngTemplateOutlet="row; context: { label: 'Permanent address', value: val(member_profile_Data?.user_Permanent_Address) }"></ng-container>
+          <!-- contact rows come only from the server, after the plan check (never in the profile data) -->
+          <ng-container *ngIf="contactcontent && contactDetails">
+            <ng-container *ngTemplateOutlet="row; context: { label: 'Name', value: contactDetails.name || fullName }"></ng-container>
+            <ng-container *ngTemplateOutlet="row; context: { label: 'Mobile', value: contactDetails.mobile }"></ng-container>
+            <ng-container *ngTemplateOutlet="row; context: { label: 'WhatsApp', value: contactDetails.whatsapp }"></ng-container>
+            <ng-container *ngTemplateOutlet="row; context: { label: 'Email', value: contactDetails.email }"></ng-container>
+            <ng-container *ngTemplateOutlet="row; context: { label: 'Current address', value: contactDetails.address }"></ng-container>
+            <ng-container *ngTemplateOutlet="row; context: { label: 'Permanent address', value: contactDetails.permanentAddress }"></ng-container>
           </ng-container>
         </dl>
         <div class="pb-mp-contact-lock" *ngIf="!contactcontent">
@@ -241,8 +264,10 @@
           <span>Contact details are shared according to your membership plan.</span>
         </div>
         <div class="pb-mp-card__actions">
-          <button type="button" class="pb-btn pb-btn--primary pb-btn--sm" *ngIf="contactbtn" (click)="showContactDetails()">
-            <i class="fa-solid fa-address-book" aria-hidden="true"></i> View contact
+          <button type="button" class="pb-btn pb-btn--primary pb-btn--sm" *ngIf="contactbtn" (click)="showContactDetails()"
+            [disabled]="contactLoading" [attr.aria-busy]="contactLoading">
+            <i [class]="contactLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-address-book'" aria-hidden="true"></i>
+            {{ contactLoading ? 'Checking…' : 'View contact' }}
           </button>
           <button type="button" class="pb-btn pb-btn--secondary pb-btn--sm" *ngIf="viewadminbtn" (click)="contactAdmin()">
             <i class="fa-solid fa-headset" aria-hidden="true"></i> Contact admin
@@ -254,10 +279,12 @@
 
   <ng-template #noAccessForPROFILE_Header>
     <div class="pb-empty mt-3">
-      <span class="pb-empty__icon" aria-hidden="true"><i class="fa-regular fa-gem"></i></span>
-      <h3>Profile details are for members</h3>
-      <p>Your current plan doesn't include viewing profile details.</p>
-      <a class="pb-btn pb-btn--primary pb-btn--sm mt-1" routerLink="/subscription/plan">Upgrade plan</a>
+      <span class="pb-empty__icon" aria-hidden="true"><i [class]="planBlocked?.code === 'PLAN_EXPIRED' ? 'fa-solid fa-hourglass-end' : 'fa-regular fa-gem'"></i></span>
+      <h3>{{ planBlocked?.title || 'Profile details are for members' }}</h3>
+      <p>{{ planBlocked?.message || "Your current plan doesn't include viewing profile details." }}</p>
+      <a class="pb-btn pb-btn--primary pb-btn--sm mt-1" routerLink="/subscription/plan">
+        <i class="fa-solid fa-crown" aria-hidden="true"></i> {{ planBlocked?.code === 'PLAN_EXPIRED' ? 'Renew or upgrade' : 'Upgrade plan' }}
+      </a>
     </div>
   </ng-template>
 </div>
