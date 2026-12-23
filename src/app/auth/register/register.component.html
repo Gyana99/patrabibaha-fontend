@@ -201,8 +201,8 @@
       <div class="pb-span-2 pb-terms pb-share" *ngIf="branding.snapshot.centralSharing">
         <label class="pb-check" for="reg-central">
           <input id="reg-central" type="checkbox" [checked]="centralConsent" (change)="centralConsent = $any($event.target).checked" />
-          <span><strong>Show my profile on ChoiceMarriage too</strong> (optional). Your profile, contact details, approved photos and the result of our document checks are sent to
-            ChoiceMarriage, where more families can find you. You can stop this at any time in your account.</span>
+          <span><strong>Show my profile on ChoiceMarriage too</strong> (optional). Your profile, contact details, photos, success stories, change and delete requests, and the
+            result of our document checks are sent to ChoiceMarriage, where more families can find you. Photos and stories are shown only after our team has approved them. You can stop this at any time in your account.</span>
         </label>
         <label class="pb-check" for="reg-central-docs" *ngIf="centralConsent && branding.snapshot.centralDocuments">
           <input id="reg-central-docs" type="checkbox" [checked]="centralDocumentsConsent" (change)="centralDocumentsConsent = $any($event.target).checked" />

@@ -23,14 +23,13 @@
   <form *ngIf="state === 'form'" class="pb-acc__card" (ngSubmit)="save()">
     <label class="pb-check" for="cs-profile">
       <input id="cs-profile" type="checkbox" name="profile" [(ngModel)]="profile" [disabled]="busy" />
-      <span><strong>Show my profile on ChoiceMarriage</strong><br />Your profile, contact details, approved photos and the result of our document checks are sent there, and later changes too. Your password is not sent: to sign in there, use “Forgot password” once.</span>
+      <span><strong>Show my profile on ChoiceMarriage</strong><br />Your profile, contact details, photos, success stories, change and delete requests, and the result of our document checks are sent there, and later changes too. Photos and stories are shown there only after our team has approved them. Your password is not sent: to sign in there, use “Forgot password” once.</span>
     </label>
     <label class="pb-check" for="cs-documents" [class.is-off]="!profile" *ngIf="saved?.documentsAvailable">
       <input id="cs-documents" type="checkbox" name="documents" [ngModel]="profile && documents" (ngModelChange)="documents = $event" [disabled]="busy || !profile" />
       <span><strong>Also share my verified documents</strong><br />ID proof, salary slip and horoscope, after our team has verified them.</span>
     </label>
     <p class="cs-note">Your membership plan and payments stay on this website. If you switch sharing off, your profile is hidden on ChoiceMarriage. To have it deleted there, ask for your profile to be deleted.</p>
-    <p class="cs-note" *ngIf="saved?.centralId">Your profile ID on ChoiceMarriage: <strong>{{ saved?.centralId }}</strong></p>
 
     <div *ngIf="error" class="pb-acc__alert" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ error }}</div>
     <p *ngIf="message && !changed" class="cs-ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ message }}</p>

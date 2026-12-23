@@ -39,8 +39,6 @@ export interface CentralSharing {
   profile?: boolean;
   documents?: boolean;
   documentsAvailable?: boolean;
-  /** Profile id on ChoiceMarriage, once it arrived there. */
-  centralId?: string | null;
   changedAt?: string | null;
 }
 

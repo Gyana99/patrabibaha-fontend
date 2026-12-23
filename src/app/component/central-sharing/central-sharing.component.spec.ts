@@ -66,7 +66,7 @@ describe('CentralSharingComponent', () => {
     expect([documents.disabled, save.disabled]).toEqual([false, false]);
     documents.click();
     await settle();
-    s.centralSharing.and.returnValue(of({ success: true, available: true, documentsAvailable: true, profile: true, documents: true, centralId: 'CM1' }));
+    s.centralSharing.and.returnValue(of({ success: true, available: true, documentsAvailable: true, profile: true, documents: true }));
     save.click();
     await settle();
     expect(s.centralSharing).toHaveBeenCalledWith({ profile: true, documents: true });
