@@ -72,9 +72,6 @@ export class RegisterComponent implements OnInit {
   @ViewChild('registerFormData', { static: true }) registerFormData: NgForm;
   childshowvar: boolean = false;
   termsChecked: boolean = false;
-  /** Own decision of the member, never ticked in advance: appear on ChoiceMarriage too. */
-  centralConsent = false;
-  centralDocumentsConsent = false;
 
   // ---- Multi-step registration (UI only; API payload unchanged) ----
   readonly steps = ['Account', 'Personal', 'Community'];
@@ -488,9 +485,7 @@ export class RegisterComponent implements OnInit {
       wccode: this.defultcountrycodew,
       wno: formData.value.WhatsApp,
       userchild: formData.value.userchildstates,
-      ...(this.branding.snapshot.centralSharing && this.centralConsent
-        ? { central_consent: true, central_documents_consent: this.centralDocumentsConsent }
-        : {}),
+      terms_accepted: this.termsChecked, // checked again below: no registration without it
     };
 
     // Send the user back to the first step that still has a problem.

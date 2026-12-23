@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { BrandingService } from 'src/app/services/branding.service';
 
 @Component({
   selector: 'app-privacy-policy',
@@ -8,7 +9,7 @@ import { ApiParameterScript } from 'src/app/script/api-parameter';
 })
 export class PrivacyPolicyComponent implements OnInit {
   privacy_policy_context:any;
-  constructor(private ApiParameter:ApiParameterScript) { }
+  constructor(private ApiParameter:ApiParameterScript, public branding: BrandingService) { }
 
   ngOnInit(): void {
     this.ApiParameter.unsecuredFatchquary('privacy_policy', { "projection": ["*"] }).subscribe((res: any) => {
