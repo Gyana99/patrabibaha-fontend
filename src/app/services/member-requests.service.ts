@@ -32,6 +32,17 @@ export interface MemberRequests {
   stories: (RequestItem & { id: number; partner: string; published: boolean })[];
 }
 
+export interface CentralSharing {
+  success: boolean;
+  message?: string;
+  available: boolean;
+  profile?: boolean;
+  documents?: boolean;
+  /** Profile id on ChoiceMarriage, once it arrived there. */
+  centralId?: string | null;
+  changedAt?: string | null;
+}
+
 /** Labels shown to members for each state (rejected: they may send again). */
 export const REQUEST_STATE_LABEL: Record<RequestState, string> = {
   not_submitted: 'Not submitted',
@@ -51,6 +62,11 @@ export class MemberRequestsService {
 
   requests(): Observable<MemberRequests> {
     return this.http.post<MemberRequests>(this.app.getApipath() + 'member/requests', {});
+  }
+
+  /** Sharing with ChoiceMarriage: without values the current decision, with values the new one. */
+  centralSharing(choice: { profile?: boolean; documents?: boolean } = {}): Observable<CentralSharing> {
+    return this.http.post<CentralSharing>(this.app.getApipath() + 'member/centralSharing', choice);
   }
 
   changeRequest(kind: ChangeKind, value: string, code?: string): Observable<any> {

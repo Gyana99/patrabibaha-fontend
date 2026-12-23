@@ -197,6 +197,18 @@
         </label>
         <p class="pb-error" role="alert" *ngIf="formSubmitted && !termsChecked">Please accept the Terms &amp; Conditions.</p>
       </div>
+
+      <div class="pb-span-2 pb-terms pb-share" *ngIf="branding.snapshot.centralSharing">
+        <label class="pb-check" for="reg-central">
+          <input id="reg-central" type="checkbox" [checked]="centralConsent" (change)="centralConsent = $any($event.target).checked" />
+          <span><strong>Show my profile on ChoiceMarriage too</strong> (optional). Your profile, contact details and approved photos are sent to
+            ChoiceMarriage, where more families can find you. You can stop this at any time in your account.</span>
+        </label>
+        <label class="pb-check" for="reg-central-docs" *ngIf="centralConsent">
+          <input id="reg-central-docs" type="checkbox" [checked]="centralDocumentsConsent" (change)="centralDocumentsConsent = $any($event.target).checked" />
+          <span>Also send my verified ID proof, salary slip and horoscope (optional).</span>
+        </label>
+      </div>
     </div>
   </fieldset>
 

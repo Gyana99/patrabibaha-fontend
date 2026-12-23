@@ -1,0 +1,6 @@
+// Shared account-page shell (.pb-acc*) lives in src/styles/_account.scss.
+:host { display: block; }
+
+.is-off { opacity: 0.6; }
+.cs-note { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+.cs-ok { margin: 0; color: #15803d; font-weight: 600; }

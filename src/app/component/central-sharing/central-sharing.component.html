@@ -1,0 +1,42 @@
+<div class="pb-acc">
+  <header class="pb-acc__head">
+    <span class="pb-acc__drop" aria-hidden="true"><i class="fa-solid fa-share-nodes"></i></span>
+    <div>
+      <h1>ChoiceMarriage Sharing</h1>
+      <p>Choose whether your profile also appears on ChoiceMarriage.</p>
+    </div>
+  </header>
+
+  <div *ngIf="state === 'loading'" class="pb-acc__card" aria-busy="true" aria-label="Loading">
+    <div class="pb-skeleton" style="height: 64px"></div><div class="pb-skeleton" style="height: 64px"></div>
+  </div>
+
+  <section *ngIf="state === 'error'" class="pb-acc__card" role="alert">
+    <p>Your choice could not be loaded.</p>
+    <div class="pb-acc__actions"><button type="button" class="pb-btn pb-btn--primary" (click)="load()">Try again</button></div>
+  </section>
+
+  <section *ngIf="state === 'unavailable'" class="pb-acc__card">
+    <p>Sharing with ChoiceMarriage is not available at the moment. Your profile appears on this website only.</p>
+  </section>
+
+  <form *ngIf="state === 'form'" class="pb-acc__card" (ngSubmit)="save()">
+    <label class="pb-check" for="cs-profile">
+      <input id="cs-profile" type="checkbox" name="profile" [(ngModel)]="profile" [disabled]="busy" />
+      <span><strong>Show my profile on ChoiceMarriage</strong><br />Your profile, contact details and approved photos are sent there, and later changes too. You sign in there with the same password.</span>
+    </label>
+    <label class="pb-check" for="cs-documents" [class.is-off]="!profile">
+      <input id="cs-documents" type="checkbox" name="documents" [ngModel]="profile && documents" (ngModelChange)="documents = $event" [disabled]="busy || !profile" />
+      <span><strong>Also share my verified documents</strong><br />ID proof, salary slip and horoscope, after our team has verified them.</span>
+    </label>
+    <p class="cs-note">Your membership plan and payments stay on this website. If you switch sharing off, your profile is hidden on ChoiceMarriage. To have it deleted there, ask for your profile to be deleted.</p>
+    <p class="cs-note" *ngIf="saved?.centralId">Your profile ID on ChoiceMarriage: <strong>{{ saved?.centralId }}</strong></p>
+
+    <div *ngIf="error" class="pb-acc__alert" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ error }}</div>
+    <p *ngIf="message && !changed" class="cs-ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ message }}</p>
+
+    <div class="pb-acc__actions">
+      <button type="submit" class="pb-btn pb-btn--primary" [disabled]="busy || !changed" [attr.aria-busy]="busy">{{ busy ? 'Saving…' : 'Save my choice' }}</button>
+    </div>
+  </form>
+</div>

@@ -92,9 +92,19 @@ export class NavBarComponent implements OnInit, OnDestroy {
   /** Key of the one open header dropdown ('account' = profile menu); null when all are closed. */
   openDrop: string | null = null;
 
-  readonly accountItems = [
+  /** The member can choose to appear on ChoiceMarriage (switched on for this website). */
+  get centralSharing(): boolean {
+    return !!this.branding.snapshot.centralSharing;
+  }
+
+  get accountItems() {
+    return this.centralSharing ? this.accountLinks : this.accountLinks.filter((i) => i.link !== '/v1/central-sharing');
+  }
+
+  private readonly accountLinks = [
     { label: 'My Profile', link: '/v1/my-profile', icon: 'fa-regular fa-user' },
     { label: 'Change Password', link: '/v1/change-password', icon: 'fa-solid fa-key' },
+    { label: 'ChoiceMarriage Sharing', link: '/v1/central-sharing', icon: 'fa-solid fa-share-nodes' },
     { label: 'Delete Profile', link: '/v1/delete-profile', icon: 'fa-regular fa-trash-can' },
   ];
 

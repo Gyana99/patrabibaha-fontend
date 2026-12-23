@@ -169,6 +169,7 @@
         </button>
         <div class="pb-drawer__sub">
           <a routerLink="/v1/change-password" routerLinkActive="is-active"><i class="fa-solid fa-key" aria-hidden="true"></i><span>Change Password</span></a>
+          <a *ngIf="centralSharing" routerLink="/v1/central-sharing" routerLinkActive="is-active"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>ChoiceMarriage Sharing</span></a>
           <a routerLink="/v1/delete-profile" routerLinkActive="is-active"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete Profile</span></a>
         </div>
       </div>

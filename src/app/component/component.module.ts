@@ -58,6 +58,7 @@ import { ImageCropperModule } from 'ngx-image-cropper';
 import { LikeProfileComponent } from './like-profile/like-profile.component';
 import { SharedModule } from '../shared/shared.module';
 import { DeleteprofileComponent } from './deleteprofile/deleteprofile.component';
+import { CentralSharingComponent } from './central-sharing/central-sharing.component';
 import { ChangePasswordComponent } from './change-password/change-password.component';
 import { PbPasswordInputComponent } from './change-password/pb-password-input.component';
 import { ContactComponent } from './contact/contact.component';
@@ -109,6 +110,7 @@ import { LockprofilealertComponent } from './lockprofilealert/lockprofilealert.c
     LikeProfileComponent,
     DeleteprofileComponent,
     ChangePasswordComponent,
+    CentralSharingComponent,
     ContactComponent,
     ShowkundaliComponent,
     FormatAnnualPipe,

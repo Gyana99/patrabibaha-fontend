@@ -31,6 +31,7 @@ import { UploadVideoComponent } from './upload-video/upload-video.component';
 import { NotificationComponent } from './notification/notification.component';
 import { LikeProfileComponent } from './like-profile/like-profile.component';
 import { DeleteprofileComponent } from './deleteprofile/deleteprofile.component';
+import { CentralSharingComponent } from './central-sharing/central-sharing.component';
 import { ChangePasswordComponent } from './change-password/change-password.component';
 import { CheckProfileStatusGuard } from './check-profile-status.guard';
 import { ContactComponent } from './contact/contact.component';
@@ -215,6 +216,13 @@ const routes: Routes = [
     title: 'Change Password | {brand}',
     canActivate:[CheckProfileStatusGuard,SuspendGuard],
     component : ChangePasswordComponent
+  },
+  {
+    // also before the approval: the choice can always be withdrawn
+    path: 'central-sharing',
+    title: 'ChoiceMarriage Sharing | {brand}',
+    canActivate: [SuspendGuard],
+    component: CentralSharingComponent
   },
   {
     path:'contact/:ide',

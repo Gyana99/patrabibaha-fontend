@@ -17,6 +17,8 @@ export interface Branding {
   watermark: { enabled: boolean };
   seo: { title: string; description: string; keywords: string; ogTitle: string; ogDescription: string; ogImage: string };
   social: { facebook: string; instagram: string; youtube: string; linkedin: string; twitter: string };
+  /** Members may choose to appear on ChoiceMarriage too (the server sends them; no address or key here). */
+  centralSharing?: boolean;
 }
 
 /** Bundled brand mark, shown when no logo is set or its file cannot be loaded. */
@@ -149,6 +151,7 @@ export class BrandingService {
       watermark: { ...d.watermark, ...(src.watermark || {}) },
       seo: { ...d.seo, ...(src.seo || {}) },
       social: { ...d.social, ...(src.social || {}) },
+      centralSharing: src.centralSharing === true,
     };
     const legacyLogo = config?.logoList?.image;
     if (!out.logos['main'] && legacyLogo) out.logos['main'] = `logo_image/${legacyLogo}`;
