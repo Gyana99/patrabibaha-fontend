@@ -35,9 +35,19 @@ describe('CentralSharingComponent', () => {
     expect(c.error).toContain('could not be saved');
   });
 
+  it('asks about documents only where they are really sent', () => {
+    const s = api();
+    s.centralSharing.and.returnValue(of({ success: true, available: true, documentsAvailable: false, profile: true, documents: false }));
+    TestBed.configureTestingModule({ imports: [FormsModule], declarations: [CentralSharingComponent], providers: [{ provide: MemberRequestsService, useValue: s }], schemas: [NO_ERRORS_SCHEMA] });
+    const fixture = TestBed.createComponent(CentralSharingComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#cs-profile')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#cs-documents')).toBeNull();
+  });
+
   it('renders both choices; documents need the profile', async () => {
     const s = api();
-    s.centralSharing.and.returnValue(of({ success: true, available: true, profile: false, documents: false }));
+    s.centralSharing.and.returnValue(of({ success: true, available: true, documentsAvailable: true, profile: false, documents: false }));
     TestBed.configureTestingModule({ imports: [FormsModule], declarations: [CentralSharingComponent], providers: [{ provide: MemberRequestsService, useValue: s }], schemas: [NO_ERRORS_SCHEMA] });
     const fixture = TestBed.createComponent(CentralSharingComponent);
     const page: HTMLElement = fixture.nativeElement;
@@ -56,7 +66,7 @@ describe('CentralSharingComponent', () => {
     expect([documents.disabled, save.disabled]).toEqual([false, false]);
     documents.click();
     await settle();
-    s.centralSharing.and.returnValue(of({ success: true, available: true, profile: true, documents: true, centralId: 'CM1' }));
+    s.centralSharing.and.returnValue(of({ success: true, available: true, documentsAvailable: true, profile: true, documents: true, centralId: 'CM1' }));
     save.click();
     await settle();
     expect(s.centralSharing).toHaveBeenCalledWith({ profile: true, documents: true });
