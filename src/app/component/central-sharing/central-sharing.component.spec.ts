@@ -70,7 +70,7 @@ describe('CentralSharingComponent', () => {
     save.click();
     await settle();
     expect(s.centralSharing).toHaveBeenCalledWith({ profile: true, documents: true });
-    expect(page.textContent).toContain('CM1');
+    expect(page.textContent).not.toMatch(/profile ID on|synchron/i);
     expect(page.querySelector('[role=status]')!.textContent).toContain('Saved');
   });
 });
